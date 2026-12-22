@@ -104,14 +104,14 @@ describe('layoutSpread (architecture §6.4)', () => {
   });
 
   it('lays out 8 photos in under 50 ms', () => {
-    const photos = randomPhotos(rng(5), 8, 3);
+    const inputs = [5, 6, 7, 8, 9].map((seed) => randomPhotos(rng(seed), 8, seed % 8));
     const first = performance.now();
-    layoutSpread(photos, zone, magazine);
+    layoutSpread(inputs[0]!, zone, magazine);
     const cold = performance.now() - first;
-    const runs = 20;
+    const runs = 4;
     const start = performance.now();
-    for (let i = 0; i < runs; i++) layoutSpread(photos, zone, magazine);
-    const warm = (performance.now() - start) / runs;
+    for (let i = 0; i < runs; i++) for (const photos of inputs) layoutSpread(photos, zone, magazine);
+    const warm = (performance.now() - start) / (runs * inputs.length);
     expect(warm).toBeLessThan(50);
     expect(cold).toBeLessThan(250); // includes building the topology library once
   });

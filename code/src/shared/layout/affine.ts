@@ -17,16 +17,28 @@ export type AspectOf = (frameId: string) => number;
 
 export function affineOf(node: LayoutNode, aspectOf: AspectOf, gap: number): Affine {
   if (node.kind === 'cell') return { alpha: aspectOf(node.frameId), beta: 0 };
-  const parts = node.children.map((c) => affineOf(c, aspectOf, gap));
-  const gaps = (parts.length - 1) * gap;
+  // Hot path of the layout search: plain loops, no intermediate arrays.
+  const n = node.children.length;
+  const gaps = (n - 1) * gap;
   if (node.dir === 'row') {
-    return {
-      alpha: parts.reduce((s, p) => s + p.alpha, 0),
-      beta: parts.reduce((s, p) => s + p.beta, 0) + gaps,
-    };
+    let alpha = 0;
+    let beta = gaps;
+    for (const child of node.children) {
+      const p = affineOf(child, aspectOf, gap);
+      alpha += p.alpha;
+      beta += p.beta;
+    }
+    return { alpha, beta };
   }
-  const alpha = 1 / parts.reduce((s, p) => s + 1 / p.alpha, 0);
-  return { alpha, beta: alpha * (parts.reduce((s, p) => s + p.beta / p.alpha, 0) - gaps) };
+  let inv = 0;
+  let ratio = 0;
+  for (const child of node.children) {
+    const p = affineOf(child, aspectOf, gap);
+    inv += 1 / p.alpha;
+    ratio += p.beta / p.alpha;
+  }
+  const alpha = 1 / inv;
+  return { alpha, beta: alpha * (ratio - gaps) };
 }
 
 /** Width of a subtree at height h. */

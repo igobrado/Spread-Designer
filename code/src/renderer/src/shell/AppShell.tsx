@@ -2,6 +2,8 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import type { LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
+import { AutoDesignDialog } from '../album/AutoDesignDialog';
+import { SpreadsSummary } from '../album/SpreadsSummary';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
@@ -53,6 +55,7 @@ export function AppShell(): JSX.Element {
   const [profiles, setProfiles] = useState<LabProfile[]>();
   const [newOpen, setNewOpen] = useState(false);
   const [clocksOpen, setClocksOpen] = useState(false);
+  const [designOpen, setDesignOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
   const loads = useProjectStore((s) => s.loads);
@@ -75,6 +78,8 @@ export function AppShell(): JSX.Element {
   useEffect(() => {
     document.title = project ? `${project.name} — ${strings.appName}` : strings.appName;
   }, [project]);
+
+  const projectProfile = profiles?.find((p) => p.id === project?.lab.profileId);
 
   const create = async (created: Project): Promise<void> => {
     const path = await window.api.project.saveAs(created);
@@ -100,6 +105,7 @@ export function AppShell(): JSX.Element {
     'photo.cameraClocks': () => project && setClocksOpen(true),
     'photo.relink': () => void relinkMissing(),
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
+    'album.autoDesign': () => project && setDesignOpen(true),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -180,11 +186,14 @@ export function AppShell(): JSX.Element {
 
       {bottom && (
         <Panel area="bottom" title={strings.panels.spreads}>
-          <p className="empty">{strings.empty.spreads}</p>
+          <SpreadsSummary />
         </Panel>
       )}
 
       {dragging && <div className="drop-overlay">{strings.import.dropHint}</div>}
+      {designOpen && projectProfile && (
+        <AutoDesignDialog profile={projectProfile} onClose={() => setDesignOpen(false)} />
+      )}
       {clocksOpen && project && <CameraClocksDialog onClose={() => setClocksOpen(false)} />}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {newOpen && profiles && (

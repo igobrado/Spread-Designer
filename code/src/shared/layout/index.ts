@@ -4,3 +4,4 @@ export * from './crop';
 export * from './fit';
 export * from './spread';
 export * from './topologies';
+export * from './album';

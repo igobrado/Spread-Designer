@@ -27,7 +27,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | --- | --- | --- | --- | --- | --- |
 | 09 | [Layout engine: stablo, uklapanje, obrez](09-layout-jezgra.md) | 02 | E7 (izračun) | done | `shared/layout`: `affineOf`, `fitTree(tree, aspectOf, zone, gap)` → `rects` po frameId + stablo s `ratios`, `cropForCell`, `effectiveDpi`, `LOW_DPI`. Popuna zone: zajednički faktor omjera svih ćelija (bisekcija) unutar ±15 %; inače centrirano (`filled: false`). Primjer iz kriterija: 3:2 + 2:3 + 2:3. |
 | 10 | [Layout engine: kandidati, ocjena i varijante](10-layout-kandidati.md) | 09 | A3, A4, A5 | done | `layoutSpread(photos, zone, {gapMm, gutterZoneMm, maxCandidates})` → kandidati po ocjeni (`tree` s id-evima fotki, `rects`, `crops`, `parts`). Biblioteka: `topologies(n)` (sva uređena stabla, ≤4 dijela po čvoru, memoizirano); za n>6 predizbor 300 po brzoj procjeni popune. 8 fotki ~10–20 ms. |
-| 11 | [Auto-dizajn cijelog albuma](11-auto-dizajn.md) | 06, 10 | A1, A2 | todo | |
+| 11 | [Auto-dizajn cijelog albuma](11-auto-dizajn.md) | 06, 10 | A1, A2 | done | `autoDesign(photos, options)` u `shared/layout/album.ts` (DP raspodjela `planSpreads`, `suggestedSpreads`); renderer: `album/AutoDesignDialog` → Web Worker `autoDesign.worker.ts` → jedan `update` (postavke + spreadovi). Spread s istaknutom fotkom je `mode: 'free'` (dvije stranice). Ploča Spreads zasad prikazuje samo sažetak (`SpreadsSummary`) do faze 4. |
 
 ## 4. Editor
 
@@ -79,3 +79,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 10 | Biblioteka topologija je generirana (sva uređena stabla do 8 fotki, najviše 4 dijela po čvoru), ne ručno složena | Pokriva sve ručne rasporede; ocjena bira dobre, a kronologija je očuvana po konstrukciji |
 | 10 | Lice u pregibu ima prednost pred pravilom "istaknuta je najveća" | Kad se pravila sukobe, lice u pregibu je greška u tisku; test provjerava istaknutu kad god je to moguće bez lica u pregibu |
 | 10 | Dodana kazna za premale ćelije (ispod 35 % prosjeka) | Bez nje su rasporedi imali jednu ogromnu i sitne fotke; spada pod "ravnotežu" |
+| 11 | Spread s istaknutom fotkom ima `mode: 'free'` (bez stabla): istaknuta sama na stranici, ostale na drugoj | Dvije neovisne stranice nisu jedno stablo podjele preko spreada |
+| 11 | Ako min…max fotki po spreadu ne može točno stati, min se spušta na 1 | Inače bi album ostao prazan (npr. 30 fotki po točno 4) |
+| 11 | Auto-dizajn koristi sve fotke projekta | Opseg ne traži odabir; fotke se biraju pri uvozu |
+| 11 | `layoutSpread` ubrzan (afini izračun bez alokacija, jedna brza procjena, 30 koraka bisekcije): 8 fotki ~19 ms umjesto ~58 ms | Kriterij taska 10 (50 ms) nije vrijedio za sve ulaze; test sada mjeri više ulaza |

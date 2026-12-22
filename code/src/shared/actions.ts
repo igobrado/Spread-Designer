@@ -6,7 +6,7 @@ import { strings } from './strings';
 
 export type ActionId = keyof typeof strings.actions;
 
-export type MenuId = 'file' | 'view' | 'photo' | 'help';
+export type MenuId = 'file' | 'view' | 'photo' | 'album' | 'help';
 
 export interface ActionDef {
   id: ActionId;
@@ -38,6 +38,7 @@ export const actions: readonly ActionDef[] = [
   { id: 'photo.cameraClocks', menu: 'photo' },
   { id: 'photo.relink', menu: 'photo' },
   { id: 'photo.replaceEdited', menu: 'photo' },
+  { id: 'album.autoDesign', menu: 'album', accelerator: 'CmdOrCtrl+Shift+D' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 

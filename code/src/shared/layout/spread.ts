@@ -73,28 +73,43 @@ function overlap(a1: number, a2: number, b1: number, b2: number): number {
   return Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
 }
 
+/** Depth of each leaf in each library tree, by leaf number; computed once per tree. */
+const leafDepths = new WeakMap<LayoutNode, number[]>();
+function depthsOf(tree: LayoutNode): number[] {
+  let depths = leafDepths.get(tree);
+  if (!depths) {
+    const out: number[] = [];
+    const walk = (node: LayoutNode, depth: number): void => {
+      if (node.kind === 'cell') out[Number(node.frameId)] = depth;
+      else for (const c of node.children) walk(c, depth + 1);
+    };
+    walk(tree, 0);
+    depths = out;
+    leafDepths.set(tree, depths);
+  }
+  return depths;
+}
+
+/** Fill mismatch the crop limit cannot absorb, as a log ratio. */
+const CROP_SLACK = -Math.log(1 - MAX_CROP);
+
 /** Cheap ranking before the full fit: how far the tree is from filling the zone, and hero depth. */
-function quickScore(tree: LayoutNode, photos: readonly LayoutPhoto[], zone: RectMm, gap: number): number {
-  const aspect = (id: string): number => aspectOfPhoto(photos[Number(id)] as LayoutPhoto);
-  const natural = widthAt(affineOf(tree, aspect, gap), zone.h);
-  const lo = widthAt(
-    affineOf(tree, (id) => aspect(id) * (1 - MAX_CROP), gap),
+function quickScore(
+  tree: LayoutNode,
+  aspects: readonly number[],
+  heroes: readonly number[],
+  zone: RectMm,
+  gap: number,
+): number {
+  const natural = widthAt(
+    affineOf(tree, (id) => aspects[Number(id)] as number, gap),
     zone.h,
   );
-  const hi = widthAt(
-    affineOf(tree, (id) => aspect(id) / (1 - MAX_CROP), gap),
-    zone.h,
-  );
-  let estimate = Math.abs(Math.log(natural / zone.w));
-  if (zone.w > hi) estimate += 4 * (1 - hi / zone.w);
-  if (zone.w < lo) estimate += 4 * (1 - zone.w / lo);
-  const heroDepth = (node: LayoutNode, depth: number): number =>
-    node.kind === 'cell'
-      ? photos[Number(node.frameId)]?.hero
-        ? depth
-        : 0
-      : node.children.reduce((s, c) => s + heroDepth(c, depth + 1), 0);
-  return estimate + 0.5 * heroDepth(tree, 0);
+  const mismatch = Math.abs(Math.log(natural / zone.w));
+  let estimate = mismatch + 4 * Math.max(0, mismatch - CROP_SLACK);
+  const depths = depthsOf(tree);
+  for (const h of heroes) estimate += 0.5 * (depths[h] ?? 0);
+  return estimate;
 }
 
 function renumber(node: LayoutNode, photos: readonly LayoutPhoto[]): LayoutNode {
@@ -188,12 +203,14 @@ export function layoutSpread(
 ): SpreadCandidate[] {
   const library = topologies(photos.length);
   const gap = options.gapMm;
-  const aspect = (id: string): number => aspectOfPhoto(photos[Number(id)] as LayoutPhoto);
+  const aspects = photos.map(aspectOfPhoto);
+  const heroes = photos.flatMap((p, i) => (p.hero ? [i] : []));
+  const aspect = (id: string): number => aspects[Number(id)] as number;
 
   let shortlist = library.map((tree, index) => ({ tree, index }));
   if (shortlist.length > SHORTLIST) {
     shortlist = shortlist
-      .map((c) => ({ ...c, quick: quickScore(c.tree, photos, zone, gap) }))
+      .map((c) => ({ ...c, quick: quickScore(c.tree, aspects, heroes, zone, gap) }))
       .sort((a, b) => a.quick - b.quick || a.index - b.index)
       .slice(0, SHORTLIST);
   }

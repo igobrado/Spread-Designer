@@ -6,6 +6,7 @@ export const strings = {
     edit: 'Edit',
     view: 'View',
     photo: 'Photo',
+    album: 'Album',
     window: 'Window',
     help: 'Help',
     theme: 'Theme',
@@ -30,6 +31,7 @@ export const strings = {
     'photo.cameraClocks': 'Camera Clocks…',
     'photo.relink': 'Relink Missing Photos…',
     'photo.replaceEdited': 'Replace with Edited Version',
+    'album.autoDesign': 'Auto Design Album…',
     'help.shortcuts': 'Keyboard Shortcuts',
   },
   panels: {
@@ -127,6 +129,31 @@ export const strings = {
     missingBadge: 'File not found',
     dismiss: 'Dismiss',
     exportBlocked: 'Photos in the album are missing. Relink them before exporting:',
+  },
+  autoDesign: {
+    title: 'Auto Design Album',
+    spreads: 'Spreads',
+    minPhotos: 'Min photos per spread',
+    maxPhotos: 'Max photos per spread',
+    margin: 'Margin (mm)',
+    gap: 'Gap (mm)',
+    productRange: 'This product takes',
+    spreadsWord: 'spreads',
+    photosWord: 'photos',
+    replaces: 'This replaces the current spreads:',
+    noPhotos: 'Import photos before designing the album.',
+    invalid: 'Check the numbers: min photos must not exceed max, max is at most 8.',
+    cancel: 'Cancel',
+    run: 'Design Album',
+    running: 'Designing…',
+    failed: 'Auto-design failed:',
+    summary: 'spreads',
+    targetChanged: (target: number, count: number) =>
+      `The photos fit in ${count} spreads, not ${target}; ${count} were made.`,
+    tooMany: (count: number, max: number) =>
+      `${count} spreads is more than this product allows (${max}). Allow more photos per spread or leave out photos.`,
+    tooFew: (count: number, min: number) =>
+      `${count} spreads is fewer than this product needs (${min}). Allow fewer photos per spread or add photos.`,
   },
   cameraClocks: {
     title: 'Camera Clocks',

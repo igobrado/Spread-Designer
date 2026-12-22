@@ -18,10 +18,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Album od 300 fotki u 40 spreadova složi se ispod 5 s.
-- [ ] Redoslijed fotki u albumu prati vrijeme snimanja.
-- [ ] Broj spreadova je unutar raspona proizvoda ili korisnik dobije upozorenje.
-- [ ] Nijedna fotka nije bliže rubu platna od margine.
+- [x] Album od 300 fotki u 40 spreadova složi se ispod 5 s.
+- [x] Redoslijed fotki u albumu prati vrijeme snimanja.
+- [x] Broj spreadova je unutar raspona proizvoda ili korisnik dobije upozorenje.
+- [x] Nijedna fotka nije bliže rubu platna od margine.
 
 ## Verifikacija
 

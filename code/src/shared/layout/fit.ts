@@ -24,7 +24,8 @@ export function zoneOf(canvas: { w: number; h: number }, margin: number): RectMm
   return { x: margin, y: margin, w: canvas.w - 2 * margin, h: canvas.h - 2 * margin };
 }
 
-const BISECT_STEPS = 50;
+/** 30 halvings of a ±15 % range leave an error far below a micrometre. */
+const BISECT_STEPS = 30;
 
 export function fitTree(
   tree: LayoutNode,
