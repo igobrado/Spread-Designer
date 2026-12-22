@@ -72,6 +72,7 @@ export function buildMenu(deps: MenuDeps, platform: string = process.platform): 
         { role: 'toggleDevTools' },
       ],
     },
+    { label: strings.menu.photo, submenu: of('photo').map((a) => itemFor(a, deps)) },
     { label: strings.menu.window, role: 'windowMenu' },
     { label: strings.menu.help, role: 'help', submenu: of('help').map((a) => itemFor(a, deps)) },
   ];

@@ -17,7 +17,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | --- | --- | --- | --- | --- | --- |
 | 04 | [Novi projekt, otvaranje i automatsko spremanje](04-projekt-spremanje.md) | 02, 03 | P1, P8 | done | Projekt je u Zustand storeu (`renderer/src/project/store.ts`); svaka izmjena ide kroz `update(recipe)`, što povećava `revision` i pokreće autosave (2 s). Main sprema samo na putanje odabrane u dijalogu ili otvorene u sesiji. Oporavak: noviji, ispravan `<file>.tmp` nudi se pri otvaranju. Povijest je u `<file>-history/`. |
 | 05 | [Uvoz fotki, sličice, pregledi i cache](05-uvoz-i-cache.md) | 04 | P2 | done | Uvoz u `utilityProcess` poolu (jezgre−1); cache `userData/cache/<h2>/<hash>/thumb\|preview.jpg`, renderer ih čita preko `sdimg://`. Fotke ulaze u projekt u serijama od 200 ms (`addImportedPhotos`, dedupe po putanji). Fixture fotke: `tests/fixtures/images.ts`. `PhotosPanel` je privremena mreža, zamjenjuje je task 06. |
-| 06 | [Traka s fotkama, sortiranje i filteri](06-traka-s-fotkama.md) | 05 | P4, P5, P6 | todo | |
+| 06 | [Traka s fotkama, sortiranje i filteri](06-traka-s-fotkama.md) | 05 | P4, P5, P6 | done | Logika trake u `shared/photoBrowser.ts` (`photoUsage`, `sortPhotos`, `filterPhotos`, `markPhotos`, `setCameraOffsets`); pomaci sata u `settings.cameraOffsetsSec`. `VirtualGrid` montira samo vidljive redove; e2e čita redoslijed preko `stripNames`. `store.update` ne povećava reviziju kad recept vrati isti projekt. |
 | 07 | [Ponovno povezivanje i zamjena uređenom verzijom](07-ponovno-povezivanje.md) | 05 | P7 | todo | |
 | 08 | [Prepoznavanje lica](08-lica.md) | 05 | A5 (podaci) | todo | |
 
@@ -62,3 +62,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 03 | Tema se prenosi atributom `data-theme` umjesto `prefers-color-scheme` | Na Linuxu (WSLg) `nativeTheme.themeSource` ne mijenja `prefers-color-scheme` u rendereru |
 | 01 | Sigurnost prozora provjerena Vitest testom nad `secureWebPreferences` | Electron 45 nema API za čitanje webPreferences iz e2e testa; e2e i dalje provjerava da renderer nema `require` ni `process` |
 | 05 | Dijalog za uvoz bira samo mape; pojedinačne datoteke idu povlačenjem | Jedan dijalog ne može birati i mape i datoteke na Windowsu/Linuxu; povlačenje pokriva datoteke |
+| 06 | Virtualizirana mreža je vlastita komponenta (`VirtualGrid`), bez nove ovisnosti | Kvadratne ćelije su jednostavne; 2000 fotki pomiče se bez dugih zadataka |
+| 06 | Oznake boja su četiri (crvena, žuta, zelena, plava, tipke 6–9) kao u Lightroomu; `Photo.color` je taj skup umjesto slobodnog stringa | Task traži tipke 6–9; četiri tipke daju četiri boje |
+| 06 | Tipke 0–9 i H su radnje bez stavke u meniju (`menu` je opcionalan); obrađuje ih renderer na odabranim fotkama | Jednoslovni akceleratori u meniju bi gutali tipkanje u poljima |
+| 06 | Sortiranje, filteri i veličina sličica nisu spremljeni u projekt | Stanje prikaza, ne podatak albuma |

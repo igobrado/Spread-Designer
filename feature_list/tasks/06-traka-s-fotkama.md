@@ -19,9 +19,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] 2000 fotki se pomiče glatko (provjera: nema dugih zadataka iznad 50 ms u Performance snimci).
-- [ ] Pomak sata za jedan fotoaparat promijeni redoslijed samo njegovih fotki.
-- [ ] Filteri se kombiniraju (npr. 4+ zvjezdice i nekorištene).
+- [x] 2000 fotki se pomiče glatko (provjera: nema dugih zadataka iznad 50 ms u Performance snimci).
+- [x] Pomak sata za jedan fotoaparat promijeni redoslijed samo njegovih fotki.
+- [x] Filteri se kombiniraju (npr. 4+ zvjezdice i nekorištene).
 
 ## Verifikacija
 

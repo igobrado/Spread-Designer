@@ -32,6 +32,8 @@ export interface ProjectSettings {
   /** CSS colour of the spread background. */
   background: string;
   photosPerSpread: { min: number; max: number };
+  /** Clock correction per camera in seconds, keyed by `Photo.camera` ('' for photos without one) (P5). */
+  cameraOffsetsSec?: Record<string, number>;
 }
 
 export interface FaceBox {
@@ -41,6 +43,12 @@ export interface FaceBox {
   w: number;
   h: number;
 }
+
+export type Rating = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Colour labels, set with keys 6–9 as in Lightroom. */
+export const COLOR_LABELS = ['red', 'yellow', 'green', 'blue'] as const;
+export type ColorLabel = (typeof COLOR_LABELS)[number];
 
 export interface Photo {
   id: string;
@@ -53,8 +61,9 @@ export interface Photo {
   heightPx: number;
   takenAt?: string;
   camera?: string;
-  rating?: 0 | 1 | 2 | 3 | 4 | 5;
-  color?: string;
+  rating?: Rating;
+  color?: ColorLabel;
+  /** Hero photo (A3): auto-design gives it a whole page or spread. */
   hero?: boolean;
   faces: FaceBox[];
 }

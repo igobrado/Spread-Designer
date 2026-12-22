@@ -2,11 +2,13 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import type { LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
+import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { PhotosPanel } from '../photos/PhotosPanel';
 import { startImport, useImport } from '../photos/useImport';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore, type SaveState } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
+import { isTyping } from '../lib/keys';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { useActions } from './useActions';
 
@@ -24,13 +26,6 @@ function Panel(props: {
       <header className="panel-header">{props.title}</header>
       <div className="panel-body">{props.children}</div>
     </section>
-  );
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
   );
 }
 
@@ -55,6 +50,7 @@ export function AppShell(): JSX.Element {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [profiles, setProfiles] = useState<LabProfile[]>();
   const [newOpen, setNewOpen] = useState(false);
+  const [clocksOpen, setClocksOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
   const file = useProjectFile();
@@ -92,6 +88,7 @@ export function AppShell(): JSX.Element {
     'file.save': () => void file.save(),
     'file.saveAs': () => void file.saveAs(),
     'file.import': () => void startImport(),
+    'photo.cameraClocks': () => project && setClocksOpen(true),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -144,7 +141,7 @@ export function AppShell(): JSX.Element {
 
       {left && (
         <Panel area="left" title={strings.panels.photos}>
-          <PhotosPanel />
+          <PhotosPanel onCameraClocks={() => setClocksOpen(true)} />
         </Panel>
       )}
 
@@ -177,6 +174,7 @@ export function AppShell(): JSX.Element {
       )}
 
       {dragging && <div className="drop-overlay">{strings.import.dropHint}</div>}
+      {clocksOpen && project && <CameraClocksDialog onClose={() => setClocksOpen(false)} />}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {newOpen && profiles && (
         <NewProjectDialog

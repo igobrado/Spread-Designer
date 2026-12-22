@@ -8,6 +8,10 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
+    // `const { a: _a, ...rest } = x` is how an optional field is removed under exactOptionalPropertyTypes.
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }] },
+  },
+  {
     files: [
       'src/main/**/*.ts',
       'src/preload/**/*.ts',

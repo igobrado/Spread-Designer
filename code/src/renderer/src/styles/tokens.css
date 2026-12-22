@@ -35,7 +35,10 @@
   --size-panel-right: 280px;
   --size-panel-bottom: 132px;
   --size-dialog: 480px;
-  --size-thumb: 72px;
+  --size-thumb: 96px;
+  --size-thumb-min: 56px;
+  --size-thumb-max: 200px;
+  --size-badge: 18px;
 
   /* Motion */
   --duration-fast: 120ms;
@@ -54,6 +57,13 @@
   --color-focus: #4c9aff;
   --color-danger: #ff6b6b;
   --color-overlay: rgb(0 0 0 / 55%);
+  --color-badge-bg: rgb(0 0 0 / 65%);
+  --color-badge-text: #ffffff;
+  --color-rating: #f2c94c;
+  --color-label-red: #e5484d;
+  --color-label-yellow: #f5c400;
+  --color-label-green: #30a46c;
+  --color-label-blue: #3e8ef7;
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 50%);
 }
 
@@ -72,5 +82,12 @@
   --color-focus: #1f6fe5;
   --color-danger: #c62828;
   --color-overlay: rgb(0 0 0 / 30%);
+  --color-badge-bg: rgb(0 0 0 / 60%);
+  --color-badge-text: #ffffff;
+  --color-rating: #f2c94c;
+  --color-label-red: #d93036;
+  --color-label-yellow: #e0b000;
+  --color-label-green: #218358;
+  --color-label-blue: #1f6fe5;
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 20%);
 }

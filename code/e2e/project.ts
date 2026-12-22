@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ElectronApplication, Page } from '@playwright/test';
+import { expect, type ElectronApplication, type Page } from '@playwright/test';
 import { stubSaveDialog } from './menu';
 
 /** Creates a Soft book 30×20 project through the New Project dialog and returns its file path. */
@@ -20,4 +20,30 @@ export async function createProjectViaUi(
   await dialog.getByRole('button', { name: 'Create…' }).click();
   await page.getByTestId('project-name').waitFor();
   return file;
+}
+
+/** Imports `dir` and waits until the strip shows `expected` photos in total. */
+export async function importFolder(
+  page: Page,
+  dir: string,
+  expected: number,
+  timeout = 60_000,
+): Promise<void> {
+  await page.evaluate(
+    (path) =>
+      (
+        globalThis as unknown as { api: { photos: { import(p: string[]): Promise<unknown> } } }
+      ).api.photos.import([path]),
+    dir,
+  );
+  await expect(page.getByTestId('photo-count')).toHaveText(`${expected} photos`, { timeout });
+  await expect(page.getByTestId('import-progress')).toHaveCount(0, { timeout });
+}
+
+/** File names of the photos in the strip, in display order (only rows in view are mounted). */
+export async function stripNames(page: Page): Promise<string[]> {
+  return page
+    .getByTestId('photo-grid')
+    .getByRole('option')
+    .evaluateAll((cells) => cells.map((c) => c.getAttribute('aria-label') ?? ''));
 }

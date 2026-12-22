@@ -41,7 +41,7 @@ test('imports 1000 photos without blocking the UI, reuses the cache and reports 
   await clickMenu(app, 'view.toggleRightPanel');
 
   await expect(page.getByTestId('import-progress')).toHaveCount(0, { timeout: 120_000 });
-  await expect(page.getByTestId('photo-grid').locator('img')).toHaveCount(1000);
+  await expect(page.getByTestId('photo-count')).toHaveText('1000 photos');
   await expect(page.getByTestId('import-errors')).toContainText('1 could not be imported');
 
   // Thumbnails load through sdimg:// from the cache.
@@ -69,7 +69,7 @@ test('imports 1000 photos without blocking the UI, reuses the cache and reports 
     photos,
   );
   await expect(page.getByTestId('import-progress')).toHaveCount(0, { timeout: 60_000 });
-  await expect(page.getByTestId('photo-grid').locator('img')).toHaveCount(1000);
+  await expect(page.getByTestId('photo-count')).toHaveText('1000 photos');
   expect(countCacheFiles(join(userData, 'cache'))).toBe(cacheBefore);
 
   await app.close();

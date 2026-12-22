@@ -22,8 +22,11 @@ export const useProjectStore = create<ProjectState>((set) => ({
   save: { kind: 'idle' },
   load: (path, project) => set({ path, project, revision: 0, save: { kind: 'saved', at: new Date() } }),
   update: (recipe) =>
-    set((state) =>
-      state.project ? { project: recipe(state.project), revision: state.revision + 1 } : state,
-    ),
+    set((state) => {
+      if (!state.project) return state;
+      const project = recipe(state.project);
+      // A recipe that changes nothing returns the same object: no new revision, no autosave.
+      return project === state.project ? state : { project, revision: state.revision + 1 };
+    }),
   setSave: (save) => set({ save }),
 }));

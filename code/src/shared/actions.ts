@@ -6,11 +6,12 @@ import { strings } from './strings';
 
 export type ActionId = keyof typeof strings.actions;
 
-export type MenuId = 'file' | 'view' | 'help';
+export type MenuId = 'file' | 'view' | 'photo' | 'help';
 
 export interface ActionDef {
   id: ActionId;
-  menu: MenuId;
+  /** Omitted for keys handled only in the renderer (single keys would block typing as accelerators). */
+  menu?: MenuId;
   /** Electron accelerator; `CmdOrCtrl` is ⌘ on macOS and Ctrl on Windows. */
   accelerator?: string;
   /** Shown in the shortcut list when the key is handled in the renderer rather than by the menu. */
@@ -31,6 +32,10 @@ export const actions: readonly ActionDef[] = [
   { id: 'view.theme.system', menu: 'view', group: 'theme' },
   { id: 'view.theme.light', menu: 'view', group: 'theme' },
   { id: 'view.theme.dark', menu: 'view', group: 'theme' },
+  { id: 'photo.rate', rendererKey: '0–5' },
+  { id: 'photo.color', rendererKey: '6–9' },
+  { id: 'photo.hero', rendererKey: 'H' },
+  { id: 'photo.cameraClocks', menu: 'photo' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 
