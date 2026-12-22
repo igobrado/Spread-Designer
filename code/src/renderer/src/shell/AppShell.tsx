@@ -4,6 +4,7 @@ import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
+import { ChangeFormatDialog } from '../album/ChangeFormatDialog';
 import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
@@ -16,6 +17,7 @@ import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photo
 import { PhotosPanel } from '../photos/PhotosPanel';
 import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
+import { LabProfilesDialog } from '../project/LabProfilesDialog';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore, type SaveState } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
@@ -63,6 +65,8 @@ export function AppShell(): JSX.Element {
   const [newOpen, setNewOpen] = useState(false);
   const [clocksOpen, setClocksOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
   const loads = useProjectStore((s) => s.loads);
@@ -148,6 +152,8 @@ export function AppShell(): JSX.Element {
     'album.addSpread': () => project && addSpreadAfterCurrent(),
     'album.deleteSpread': () => project && deleteCurrentSpread(),
     'layout.saveTemplate': () => project && saveCurrentTemplate(),
+    'album.changeFormat': () => project && setFormatOpen(true),
+    'lab.profiles': () => setLabOpen(true),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -262,6 +268,16 @@ export function AppShell(): JSX.Element {
         <AutoDesignDialog profile={projectProfile} onClose={() => setDesignOpen(false)} />
       )}
       {clocksOpen && project && <CameraClocksDialog onClose={() => setClocksOpen(false)} />}
+      {formatOpen && profiles && (
+        <ChangeFormatDialog profiles={profiles} onClose={() => setFormatOpen(false)} />
+      )}
+      {labOpen && profiles && (
+        <LabProfilesDialog
+          profiles={profiles}
+          onSaved={() => void window.api.lab.listProfiles().then(setProfiles)}
+          onClose={() => setLabOpen(false)}
+        />
+      )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {newOpen && profiles && (
         <NewProjectDialog

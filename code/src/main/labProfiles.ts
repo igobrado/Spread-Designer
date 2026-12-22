@@ -1,6 +1,7 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { validateLabProfile, type LabProfile } from '@shared/lab';
+import { profileFileName, USER_PROFILE_PREFIX } from '@shared/labEdit';
 
 export interface ProfileLoadError {
   file: string;
@@ -45,4 +46,25 @@ export async function loadLabProfiles(dirs: { builtin: string; user: string }): 
     }
   }
   return { profiles: [...byId.values()], errors };
+}
+
+/**
+ * Saves a user's own profile (L3) into `dir` after the same validation as every other profile.
+ * Built-in profiles are never written; nothing is written when validation fails.
+ */
+export async function saveUserProfile(
+  dir: string,
+  raw: unknown,
+): Promise<{ ok: true; id: string } | { ok: false; errors: string[] }> {
+  const result = validateLabProfile(raw);
+  if (!result.ok) return result;
+  const { id } = result.value;
+  if (!id.startsWith(USER_PROFILE_PREFIX))
+    return { ok: false, errors: [`id: must start with "${USER_PROFILE_PREFIX}"`] };
+  await mkdir(dir, { recursive: true });
+  const file = join(dir, profileFileName(id));
+  const tmp = `${file}.tmp`;
+  await writeFile(tmp, `${JSON.stringify(result.value, null, 2)}\n`, 'utf-8');
+  await rename(tmp, file);
+  return { ok: true, id };
 }

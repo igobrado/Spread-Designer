@@ -38,7 +38,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 14 | [Slobodni način](14-slobodni-nacin.md) | 13 | E5 | done | Logika u `shared/freeEdit.ts` (`toFreeMode`/`toGridMode`, `setFrameRect`, `moveLayer`, `setLocked`, `addFreeFrame`, `snapMove`/`resizeRect`, `SNAP_MM = 2`). E2e pomoćnici za spreadove su u `e2e/spreads.ts`. |
 | 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | done | `shared/albumEdit.ts` (`moveSpread`, `addSpread`, `deleteSpread`, `saveTemplate`, `applyTemplate`, `templatesFor`). Pregled je `album/AlbumOverview.tsx` (View → Album Overview); sličica spreada je `editor/SpreadThumbPaper.tsx`. E2e `openAlbum` u `e2e/spreads.ts` gradi više spreadova. |
 | 16 | [Tekst i boja pozadine](16-tekst-i-pozadina.md) | 12 | T1, T2 | done | `shared/text.ts`: `textBoxStyle` (mm, pt → mm) je jedini opis crtanja teksta; **izvoz (task 18) ga mora koristiti** i provjeriti ±0,5 mm. Pipeta: IPC `photos:sample-pixel` čita piksel pregleda preko `sharp` u mainu. Fontovi: `editor/fonts.ts` (`queryLocalFonts`). |
-| 17 | [Promjena formata i vlastiti lab profil](17-format-i-vlastiti-profil.md) | 13 | L3, L4 | todo | |
+| 17 | [Promjena formata i vlastiti lab profil](17-format-i-vlastiti-profil.md) | 13 | L3, L4 | done | `changeFormat` (shared/formatChange.ts): grid spreadovi se ponovno slože u novu zonu, slobodni okviri i tekstovi se skaliraju i stisnu u sigurnu zonu; jedan undo korak. Vlastiti profili su `userData/lab-profiles/user-*.json`, prolaze `validateLabProfile`; px se računa iz mm i DPI. |
 
 ## 5. Izvoz i izdanje
 
@@ -107,3 +107,5 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 16 | Pipeta ne koristi `EyeDropper` API ni canvas: main čita piksel spremljenog pregleda (`sharp`), a renderer preračuna točku kroz obrez, zum i rotaciju okvira | Kriterij traži piksel pregleda; `sdimg://` slike bi zagadile canvas |
 | 16 | Tekst se upisuje dvoklikom (`contenteditable="plaintext-only"`), a sprema kad okvir izgubi fokus (jedan undo korak); novi tekst dobiva Georgiju ako je instalirana, inače prvi instalirani font | Jednostavno i bez sukoba s Reactom pri tipkanju |
 | 16 | Upozorenje za font koji nije instaliran prikazuje se u panelu svojstava teksta | Task ne kaže gdje |
+| 17 | Pri promjeni formata slobodni okviri i tekstovi zadržavaju omjer stranica (skala = min(sx, sy)), središte se skalira po osima, pa se okvir stisne u sigurnu zonu | Najjednostavnije bez izobličenja fotke |
+| 17 | Vlastiti profil se uređuje kao kopija (ugrađenog ili postojećeg vlastitog); id mu dobiva prefiks `user-` da ne pregazi ugrađeni; brisanje profila nije u sučelju | Task traži samo stvaranje i validaciju |

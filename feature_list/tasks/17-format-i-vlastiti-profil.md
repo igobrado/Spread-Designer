@@ -16,8 +16,8 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Promjena 30×20 u 20×20 ne ostavi nijedan okvir izvan sigurne zone.
-- [ ] Vlastiti profil prođe istu validaciju kao ugrađeni.
+- [x] Promjena 30×20 u 20×20 ne ostavi nijedan okvir izvan sigurne zone.
+- [x] Vlastiti profil prođe istu validaciju kao ugrađeni.
 
 ## Verifikacija
 

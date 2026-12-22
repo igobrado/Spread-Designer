@@ -16,6 +16,8 @@ const api: RendererApi = {
   lab: {
     listProfiles: () =>
       ipcRenderer.invoke(IpcChannel.labListProfiles) as ReturnType<RendererApi['lab']['listProfiles']>,
+    saveProfile: (profile) =>
+      ipcRenderer.invoke(IpcChannel.labSaveProfile, profile) as ReturnType<RendererApi['lab']['saveProfile']>,
   },
   project: {
     saveAs: (project) => ipcRenderer.invoke(IpcChannel.projectSaveAs, project) as Promise<string | null>,

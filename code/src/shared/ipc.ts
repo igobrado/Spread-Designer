@@ -32,6 +32,8 @@ export interface RendererApi {
   lab: {
     /** Valid built-in and user lab profiles; invalid files are logged by main. */
     listProfiles(): Promise<LabProfile[]>;
+    /** Validates and saves the user's own profile (L3); the errors are the validator's. */
+    saveProfile(profile: LabProfile): Promise<{ ok: true; id: string } | { ok: false; errors: string[] }>;
   };
   project: {
     /** Asks where to save and writes the project there. Resolves to the path, or null if cancelled. */
@@ -82,6 +84,7 @@ export interface RendererApi {
 export const IpcChannel = {
   appGetVersion: 'app:get-version',
   labListProfiles: 'lab:list-profiles',
+  labSaveProfile: 'lab:save-profile',
   actionRun: 'action:run',
   themeGet: 'theme:get',
   themeChanged: 'theme:changed',

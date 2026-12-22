@@ -18,7 +18,7 @@ import { strings } from '@shared/strings';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
 import { ImportService, type WorkerLike } from './importService';
 import { findEditedVersions, findRelinks, missingPaths } from './relink';
-import { loadLabProfiles } from './labProfiles';
+import { loadLabProfiles, saveUserProfile } from './labProfiles';
 import { buildMenu } from './menu';
 import { samplePixel } from './samplePixel';
 import { restrictPermissions, secureWebPreferences } from './security';
@@ -211,6 +211,9 @@ function registerIpc(): void {
     defaultDir: () => app.getPath('documents'),
     onOpened: rememberRecent,
   });
+  ipcMain.handle(IpcChannel.labSaveProfile, (_e, raw: unknown) =>
+    saveUserProfile(join(app.getPath('userData'), 'lab-profiles'), raw),
+  );
   ipcMain.handle(IpcChannel.labListProfiles, async () => {
     const { profiles, errors } = await loadLabProfiles({
       builtin: join(resourcesDir(), 'presets'),
