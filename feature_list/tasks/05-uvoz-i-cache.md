@@ -21,10 +21,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] 1000 generiranih JPG-ova se uveze bez blokiranja sučelja (UI odgovara na klik tijekom uvoza).
-- [ ] Ponovni uvoz iste fotke ne pravi novu sličicu.
-- [ ] Pokvarena datoteka ne zaustavi uvoz i vidi se u popisu grešaka.
-- [ ] Renderer dobiva slike samo preko `sdimg://`.
+- [x] 1000 generiranih JPG-ova se uveze bez blokiranja sučelja (UI odgovara na klik tijekom uvoza).
+- [x] Ponovni uvoz iste fotke ne pravi novu sličicu.
+- [x] Pokvarena datoteka ne zaustavi uvoz i vidi se u popisu grešaka.
+- [x] Renderer dobiva slike samo preko `sdimg://`.
 
 ## Verifikacija
 

@@ -1,5 +1,6 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { ActionId } from '@shared/actions';
+import type { ImportEvent } from '@shared/importProtocol';
 import { IpcChannel, type OpenedProject, type RendererApi, type ResolvedTheme } from '@shared/ipc';
 
 const api: RendererApi = {
@@ -27,6 +28,17 @@ const api: RendererApi = {
       ipcRenderer.on(IpcChannel.projectFlushRequest, handler);
       return () => ipcRenderer.removeListener(IpcChannel.projectFlushRequest, handler);
     },
+  },
+  photos: {
+    import: (paths) => ipcRenderer.invoke(IpcChannel.photosImport, paths) as Promise<number | null>,
+    onImportEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, e: ImportEvent): void => listener(e);
+      ipcRenderer.on(IpcChannel.photosImportEvent, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.photosImportEvent, handler);
+    },
+  },
+  files: {
+    pathForFile: (file) => webUtils.getPathForFile(file),
   },
   theme: {
     get: () => ipcRenderer.invoke(IpcChannel.themeGet) as Promise<ResolvedTheme>,

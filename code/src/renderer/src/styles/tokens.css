@@ -35,6 +35,7 @@
   --size-panel-right: 280px;
   --size-panel-bottom: 132px;
   --size-dialog: 480px;
+  --size-thumb: 72px;
 
   /* Motion */
   --duration-fast: 120ms;

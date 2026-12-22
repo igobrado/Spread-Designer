@@ -13,6 +13,10 @@ extraResources:
       - '**/*'
       - '!**/.gitkeep'
 asar: true
+# Native image libraries must be real files on disk.
+asarUnpack:
+  - '**/node_modules/sharp/**'
+  - '**/node_modules/@img/**'
 win:
   target:
     - target: nsis

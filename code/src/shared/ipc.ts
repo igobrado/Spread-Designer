@@ -1,4 +1,5 @@
 import type { ActionId } from './actions';
+import type { ImportEvent } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
 
@@ -31,6 +32,15 @@ export interface RendererApi {
     /** Main asks the renderer to write pending changes before the window closes. */
     onFlushRequest(listener: () => Promise<void>): () => void;
   };
+  photos: {
+    /** Imports files or folders; without paths it asks for folders. Resolves to the job id, or null if cancelled. */
+    import(paths?: string[]): Promise<number | null>;
+    onImportEvent(listener: (event: ImportEvent) => void): () => void;
+  };
+  files: {
+    /** Absolute path of a file dropped onto the window. */
+    pathForFile(file: File): string;
+  };
   theme: {
     /** Resolved theme: the user's choice, or the OS setting when the choice is "system". */
     get(): Promise<ResolvedTheme>;
@@ -57,4 +67,6 @@ export const IpcChannel = {
   projectOpenRequest: 'project:open-request',
   projectFlushRequest: 'project:flush-request',
   projectFlushed: 'project:flushed',
+  photosImport: 'photos:import',
+  photosImportEvent: 'photos:import-event',
 } as const;

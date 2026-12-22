@@ -2,6 +2,8 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import type { LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
+import { PhotosPanel } from '../photos/PhotosPanel';
+import { startImport, useImport } from '../photos/useImport';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore, type SaveState } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
@@ -56,6 +58,8 @@ export function AppShell(): JSX.Element {
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
   const file = useProjectFile();
+  const [dragging, setDragging] = useState(false);
+  useImport();
 
   useEffect(() => {
     void window.api.lab.listProfiles().then(setProfiles);
@@ -87,6 +91,7 @@ export function AppShell(): JSX.Element {
     'file.open': () => void file.open(),
     'file.save': () => void file.save(),
     'file.saveAs': () => void file.saveAs(),
+    'file.import': () => void startImport(),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -99,7 +104,24 @@ export function AppShell(): JSX.Element {
   }, []);
 
   return (
-    <div className="shell">
+    <div
+      className="shell"
+      onDragOver={(e) => {
+        if (!project || !e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.relatedTarget) setDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        if (!project) return;
+        const paths = [...e.dataTransfer.files].map((f) => window.api.files.pathForFile(f)).filter(Boolean);
+        if (paths.length) void startImport(paths);
+      }}
+    >
       <header className="topbar">
         <span className="topbar-title">{strings.appName}</span>
         {version && (
@@ -122,7 +144,7 @@ export function AppShell(): JSX.Element {
 
       {left && (
         <Panel area="left" title={strings.panels.photos}>
-          <p className="empty">{strings.empty.photos}</p>
+          <PhotosPanel />
         </Panel>
       )}
 
@@ -154,6 +176,7 @@ export function AppShell(): JSX.Element {
         </Panel>
       )}
 
+      {dragging && <div className="drop-overlay">{strings.import.dropHint}</div>}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       {newOpen && profiles && (
         <NewProjectDialog

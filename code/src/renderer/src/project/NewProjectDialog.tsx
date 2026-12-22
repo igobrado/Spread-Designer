@@ -78,6 +78,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
         onSubmit={submit}
         onKeyDown={(e) => e.key === 'Escape' && onCancel()}
         noValidate
+        autoComplete="off"
       >
         <h2 id={field('title')} className="dialog-title">
           {t.title}
@@ -91,6 +92,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
               id={field('name')}
               ref={nameRef}
               className="input"
+              spellCheck={false}
               value={name}
               onChange={(e) => setName(e.target.value)}
               aria-invalid={Boolean(error)}
@@ -101,6 +103,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <input
               id={field('client')}
               className="input"
+              spellCheck={false}
               value={client}
               onChange={(e) => setClient(e.target.value)}
             />
@@ -109,6 +112,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <input
               id={field('date')}
               className="input"
+              spellCheck={false}
               type="date"
               value={weddingDate}
               onChange={(e) => setWeddingDate(e.target.value)}
@@ -118,6 +122,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <select
               id={field('lab')}
               className="input"
+              spellCheck={false}
               value={profileId}
               onChange={(e) => chooseProfile(e.target.value)}
             >
@@ -132,6 +137,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <select
               id={field('product')}
               className="input"
+              spellCheck={false}
               value={productId}
               onChange={(e) => chooseProduct(profile, e.target.value)}
             >
@@ -146,6 +152,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <select
               id={field('format')}
               className="input"
+              spellCheck={false}
               value={formatId}
               onChange={(e) => setFormatId(e.target.value)}
             >
@@ -160,6 +167,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
             <select
               id={field('paper')}
               className="input"
+              spellCheck={false}
               value={paper}
               onChange={(e) => setPaper(e.target.value)}
             >

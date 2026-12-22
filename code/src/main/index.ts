@@ -1,8 +1,11 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron';
+import { availableParallelism } from 'node:os';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, utilityProcess } from 'electron';
 import type { ThemeSource } from '@shared/actions';
 import { IpcChannel, type ResolvedTheme } from '@shared/ipc';
 import { strings } from '@shared/strings';
+import { handleImageScheme, registerImageScheme } from './imageProtocol';
+import { ImportService, type WorkerLike } from './importService';
 import { loadLabProfiles } from './labProfiles';
 import { buildMenu } from './menu';
 import { secureWebPreferences } from './security';
@@ -13,7 +16,15 @@ import { addRecent, readSettings, writeSettings, type AppSettings } from './sett
 const userDataOverride = process.env['SD_USER_DATA_DIR'];
 if (userDataOverride) app.setPath('userData', userDataOverride);
 
+registerImageScheme();
+
 let mainWindow: BrowserWindow | undefined;
+let importService: ImportService | undefined;
+
+const cacheDir = (): string => join(app.getPath('userData'), 'cache');
+
+/** One worker per core, leaving one for the UI; at least one. */
+const importWorkerCount = (): number => Math.max(1, availableParallelism() - 1);
 let settings: AppSettings;
 
 const settingsFile = (): string => join(app.getPath('userData'), 'settings.json');
@@ -106,9 +117,39 @@ function resourcesDir(): string {
   return app.isPackaged ? join(process.resourcesPath, 'resources') : join(app.getAppPath(), 'resources');
 }
 
+function getImportService(): ImportService {
+  importService ??= new ImportService(
+    () =>
+      utilityProcess.fork(join(__dirname, 'importWorker.js'), [], {
+        serviceName: 'Photo import',
+      }) as unknown as WorkerLike,
+    cacheDir(),
+    importWorkerCount(),
+    (event) => mainWindow?.webContents.send(IpcChannel.photosImportEvent, event),
+  );
+  return importService;
+}
+
 function registerIpc(): void {
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
+  ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
+    let chosen = paths;
+    if (!chosen) {
+      const options = {
+        title: strings.import.dialogTitle,
+        buttonLabel: strings.import.choose,
+        defaultPath: app.getPath('pictures'),
+        properties: ['openDirectory' as const, 'multiSelections' as const],
+      };
+      const result = mainWindow
+        ? await dialog.showOpenDialog(mainWindow, options)
+        : await dialog.showOpenDialog(options);
+      if (result.canceled || result.filePaths.length === 0) return null;
+      chosen = result.filePaths;
+    }
+    return getImportService().start(chosen);
+  });
   registerProjectIpc({
     getWindow: () => mainWindow,
     defaultDir: () => app.getPath('documents'),
@@ -126,6 +167,7 @@ function registerIpc(): void {
 
 void app.whenReady().then(async () => {
   settings = await readSettings(settingsFile());
+  handleImageScheme(cacheDir());
   applyTheme(settings.theme);
   registerIpc();
   installMenu();
@@ -136,6 +178,8 @@ void app.whenReady().then(async () => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
   });
 });
+
+app.on('will-quit', () => importService?.dispose());
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

@@ -7,7 +7,16 @@ const shared = { '@shared': resolve(__dirname, 'src/shared') };
 export default defineConfig({
   main: {
     resolve: { alias: shared },
-    build: { externalizeDeps: true },
+    build: {
+      externalizeDeps: true,
+      rollupOptions: {
+        input: {
+          index: resolve(__dirname, 'src/main/index.ts'),
+          // utilityProcess entry, forked by ImportService
+          importWorker: resolve(__dirname, 'src/workers/import.ts'),
+        },
+      },
+    },
   },
   preload: {
     resolve: { alias: shared },
