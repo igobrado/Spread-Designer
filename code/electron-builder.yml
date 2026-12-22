@@ -13,11 +13,16 @@ extraResources:
       - '**/*'
       - '!**/.gitkeep'
 asar: true
-# Native image libraries must be real files on disk.
+# Native libraries (images, face detection) must be real files on disk.
 asarUnpack:
   - '**/node_modules/sharp/**'
   - '**/node_modules/@img/**'
+  - '**/node_modules/onnxruntime-node/**'
 win:
+  # onnxruntime-node ships binaries for every platform; keep only this one's.
+  files:
+    - '!**/node_modules/onnxruntime-node/bin/napi-v*/{linux,darwin}/**'
+    - '!**/node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**'
   target:
     - target: nsis
       arch: [x64]
@@ -25,6 +30,8 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 mac:
+  files:
+    - '!**/node_modules/onnxruntime-node/bin/napi-v*/{linux,win32}/**'
   target:
     - target: dmg
   category: public.app-category.photography

@@ -38,6 +38,34 @@ function HeroFlag(): JSX.Element {
   );
 }
 
+/** Development aid (task 08): outlines detected faces over the thumbnail. */
+function FaceBoxes({ photo }: { photo: Photo }): JSX.Element {
+  const landscape = photo.widthPx >= photo.heightPx;
+  return (
+    <div
+      className="thumb-faces"
+      data-testid="face-boxes"
+      style={{
+        aspectRatio: `${photo.widthPx} / ${photo.heightPx}`,
+        ...(landscape ? { width: '100%' } : { height: '100%' }),
+      }}
+    >
+      {photo.faces.map((f, i) => (
+        <span
+          key={i}
+          className="thumb-face"
+          style={{
+            left: `${f.x * 100}%`,
+            top: `${f.y * 100}%`,
+            width: `${f.w * 100}%`,
+            height: `${f.h * 100}%`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function PhotoCell(props: {
   photo: Photo;
   uses: number;
@@ -65,6 +93,7 @@ function PhotoCell(props: {
         decoding="async"
         draggable={false}
       />
+      {import.meta.env.DEV && photo.faces.length > 0 && <FaceBoxes photo={photo} />}
       {photo.hero && (
         <span className="thumb-hero" title={tp.hero} data-testid="hero-flag">
           <HeroFlag />

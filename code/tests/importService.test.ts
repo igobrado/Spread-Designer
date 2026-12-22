@@ -1,9 +1,18 @@
 import { EventEmitter } from 'node:events';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import type { ImportEvent, WorkerRequest, WorkerResponse } from '@shared/importProtocol';
+import { copyFileSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  FACE_MODEL_FILE,
+  type FacesEvent,
+  type ImportEvent,
+  type WorkerRequest,
+  type WorkerResponse,
+} from '@shared/importProtocol';
 import { ImportService, type WorkerLike } from '../src/main/importService';
+import { facesFor } from '../src/workers/faces';
 import { processImage } from '../src/workers/imageProcessing';
+import { cachePaths } from '../src/workers/cachePaths';
 import { makeCorrupt, makePhotoFolder } from './fixtures/images';
 import { tempDir } from './helpers';
 
@@ -15,6 +24,17 @@ class FakeWorker extends EventEmitter implements WorkerLike {
     FakeWorker.spawned++;
   }
   postMessage(request: WorkerRequest): void {
+    if (request.type === 'faces') {
+      void facesFor(request.cacheDir, request.hash, request.modelPath).then((faces) =>
+        this.emit(
+          'message',
+          (faces === 'unavailable'
+            ? { type: 'faces-unavailable', taskId: request.taskId }
+            : { type: 'faces', taskId: request.taskId, hash: request.hash, faces }) satisfies WorkerResponse,
+        ),
+      );
+      return;
+    }
     if (this.crashOn && request.path.endsWith(this.crashOn)) {
       setTimeout(() => this.emit('exit', 1), 5);
       return;
@@ -60,12 +80,12 @@ describe('ImportService', () => {
     await makePhotoFolder(join(dir, 'photos'), 24);
     const events: ImportEvent[] = [];
     FakeWorker.spawned = 0;
-    const service = new ImportService(
-      () => new FakeWorker(),
-      join(dir, 'cache'),
-      3,
-      (e) => events.push(e),
-    );
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: join(dir, 'cache'),
+      workerCount: 3,
+      emit: (e) => events.push(e),
+    });
 
     await run(service, [join(dir, 'photos')], events);
 
@@ -81,12 +101,12 @@ describe('ImportService', () => {
     await makePhotoFolder(join(dir, 'photos'), 5);
     makeCorrupt(join(dir, 'photos', '0002b.jpg'));
     const events: ImportEvent[] = [];
-    const service = new ImportService(
-      () => new FakeWorker(),
-      join(dir, 'cache'),
-      2,
-      (e) => events.push(e),
-    );
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: join(dir, 'cache'),
+      workerCount: 2,
+      emit: (e) => events.push(e),
+    });
 
     await run(service, [join(dir, 'photos')], events);
 
@@ -106,7 +126,12 @@ describe('ImportService', () => {
       first = false;
       return new FakeWorker(crashOn);
     };
-    const service = new ImportService(spawn, join(dir, 'cache'), 1, (e) => events.push(e));
+    const service = new ImportService({
+      spawn: spawn,
+      cacheDir: join(dir, 'cache'),
+      workerCount: 1,
+      emit: (e) => events.push(e),
+    });
 
     await run(service, [join(dir, 'photos')], events);
 
@@ -116,12 +141,12 @@ describe('ImportService', () => {
 
   it('finishes immediately when nothing is importable', async () => {
     const events: ImportEvent[] = [];
-    const service = new ImportService(
-      () => new FakeWorker(),
-      tempDir(),
-      2,
-      (e) => events.push(e),
-    );
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: tempDir(),
+      workerCount: 2,
+      emit: (e) => events.push(e),
+    });
     await run(service, [tempDir()], events);
     expect(events).toEqual([
       { type: 'started', jobId: 1, total: 0 },
@@ -134,18 +159,73 @@ describe('ImportService', () => {
     const [good] = await makePhotoFolder(join(dir, 'p'), 1);
     const bad = makeCorrupt(join(dir, 'bad.jpg'));
     const events: ImportEvent[] = [];
-    const service = new ImportService(
-      () => new FakeWorker(),
-      join(dir, 'cache'),
-      2,
-      (e) => events.push(e),
-    );
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: join(dir, 'cache'),
+      workerCount: 2,
+      emit: (e) => events.push(e),
+    });
     const results = await service.process([good!, bad]);
     expect(results.map((r) => [r.path, r.ok])).toEqual([
       [good, true],
       [bad, false],
     ]);
     expect(events).toEqual([]);
+    service.dispose();
+  });
+
+  it('detects faces only after every thumbnail is done, and caches them', async () => {
+    const dir = tempDir();
+    await makePhotoFolder(join(dir, 'photos'), 12);
+    for (const name of ['apollo-11.jpg', 'earth.jpg']) {
+      copyFileSync(resolve(__dirname, 'fixtures/faces', name), join(dir, 'photos', name));
+    }
+    const log: (ImportEvent | FacesEvent)[] = [];
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: join(dir, 'cache'),
+      workerCount: 3,
+      emit: (e) => log.push(e),
+      faceModelPath: resolve(__dirname, '../resources/models', FACE_MODEL_FILE),
+      emitFaces: (e) => log.push(e),
+    });
+    await run(service, [join(dir, 'photos')], log as ImportEvent[]);
+    await expect.poll(() => log.filter((e) => 'faces' in e).length, { timeout: 20_000 }).toBe(14);
+
+    const lastPhoto = log.findLastIndex((e) => 'type' in e && e.type === 'photo');
+    const firstFaces = log.findIndex((e) => 'faces' in e);
+    expect(lastPhoto).toBeLessThan(firstFaces);
+
+    const hashOf = (name: string): string => {
+      const e = log.find((x) => 'type' in x && x.type === 'photo' && x.photo.path.endsWith(name));
+      return e && 'photo' in e ? e.photo.quickHash : '';
+    };
+    const facesOf = (hash: string): unknown[] =>
+      (log.find((e) => 'faces' in e && e.hash === hash) as FacesEvent).faces;
+    expect(facesOf(hashOf('apollo-11.jpg'))).toHaveLength(3);
+    expect(facesOf(hashOf('earth.jpg'))).toEqual([]);
+    expect(existsSync(cachePaths(join(dir, 'cache'), hashOf('apollo-11.jpg')).faces)).toBe(true);
+    service.dispose();
+  });
+
+  it('keeps importing without faces when the model is missing', async () => {
+    const dir = tempDir();
+    await makePhotoFolder(join(dir, 'photos'), 3);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const log: (ImportEvent | FacesEvent)[] = [];
+    const service = new ImportService({
+      spawn: () => new FakeWorker(),
+      cacheDir: join(dir, 'cache'),
+      workerCount: 2,
+      emit: (e) => log.push(e),
+      faceModelPath: join(dir, 'no-model.onnx'),
+      emitFaces: (e) => log.push(e),
+    });
+    await run(service, [join(dir, 'photos')], log as ImportEvent[]);
+    await expect.poll(() => warn.mock.calls.flat().join(' ')).toContain('Face detection is unavailable');
+    expect(log.at(-1)).toMatchObject({ type: 'finished', imported: 3, failed: 0 });
+    expect(log.some((e) => 'faces' in e)).toBe(false);
+    warn.mockRestore();
     service.dispose();
   });
 });

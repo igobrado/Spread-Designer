@@ -19,7 +19,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 05 | [Uvoz fotki, sličice, pregledi i cache](05-uvoz-i-cache.md) | 04 | P2 | done | Uvoz u `utilityProcess` poolu (jezgre−1); cache `userData/cache/<h2>/<hash>/thumb\|preview.jpg`, renderer ih čita preko `sdimg://`. Fotke ulaze u projekt u serijama od 200 ms (`addImportedPhotos`, dedupe po putanji). Fixture fotke: `tests/fixtures/images.ts`. `PhotosPanel` je privremena mreža, zamjenjuje je task 06. |
 | 06 | [Traka s fotkama, sortiranje i filteri](06-traka-s-fotkama.md) | 05 | P4, P5, P6 | done | Logika trake u `shared/photoBrowser.ts` (`photoUsage`, `sortPhotos`, `filterPhotos`, `markPhotos`, `setCameraOffsets`); pomaci sata u `settings.cameraOffsetsSec`. `VirtualGrid` montira samo vidljive redove; e2e čita redoslijed preko `stripNames`. `store.update` ne povećava reviziju kad recept vrati isti projekt. |
 | 07 | [Ponovno povezivanje i zamjena uređenom verzijom](07-ponovno-povezivanje.md) | 05 | P7 | done | Disk u `main/relink.ts` (`missingPaths`, `findRelinks` po imenu+veličini s preslikavanjem prefiksa mape, `findEditedVersions`); model u `shared/photos.ts` (`relinkPhotos`, `replacePhotoFile` zadržava id). **Task 18:** prije izvoza pozovi `missingExportMessage(project, useFileStore.missing)` i blokiraj ako vrati poruku. `ImportService.process()` obrađuje datoteke bez događaja uvoza. |
-| 08 | [Prepoznavanje lica](08-lica.md) | 05 | A5 (podaci) | todo | |
+| 08 | [Prepoznavanje lica](08-lica.md) | 05 | A5 (podaci) | done | Model **UltraFace RFB-640** (`resources/models/ultraface-rfb-640.onnx`, licenca **MIT**, © 2019 linzai, tekst u `ultraface-LICENSE.txt`). Detekcija u `workers/faceDetection.ts` na pregledu, rezultat u cacheu `faces.json`; `ImportService` pokreće lica tek kad nijedna sličica nije u redu ni u obradi. Renderer (`useFaces`) traži lica za sve fotke pri otvaranju projekta. Na fixtureima 26/27 lica, 0 lažnih. |
 
 ## 3. Layout engine
 
@@ -68,3 +68,9 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 06 | Sortiranje, filteri i veličina sličica nisu spremljeni u projekt | Stanje prikaza, ne podatak albuma |
 | 07 | Kriterij "nedostajuća fotka blokira izvoz" pokriven funkcijom `missingExportMessage` i Vitest testom; spajanje s izvozom u tasku 18 | Izvoz još ne postoji |
 | 07 | Uređena verzija je datoteka u istoj mapi čije ime počinje imenom originala i nastavlja s `-`, `_`, razmakom, `.` ili `(`; uzima se najnovija | Pokriva `-Edit`, `-Edit-2`, ` copy`, `_edited` bez lažnih pogodaka (`IMG_12` ≠ `IMG_123`) |
+| 08 | Fixturei za lica su javno dostupne NASA fotke (Wikimedia Commons, public domain), `tests/fixtures/faces/SOURCES.md` | Detektor se ne može provjeriti na generiranim slikama; nisu fotke klijenata |
+| 08 | Uz model ide provjera boje kože u okviru (crno-bijeli okviri prolaze) | Model daje 0,99 Zemlji i gumbima na odijelu; provjera kože ih uklanja bez gubitka lica |
+| 08 | `onnxruntime-node` postinstall zabranjen u `allowScripts` | Skida samo CUDA binarije; CPU binarije su u paketu |
+| 08 | `onnxruntime-node` 1.31 nema binarije za Intel Mac (samo arm64) | Na Intel Macu lica ostaju prazna uz upozorenje u logu, ostalo radi |
+| 08 | Nema novog polja u modelu za "lica obrađena"; pri otvaranju se traže lica za sve fotke, a cache (`faces.json`) odgovara odmah | Jednostavnije od zastavice; ponovno računa samo ako je cache obrisan |
+| 08 | Instalacija za Windows narasla na 154 MB (ONNX Runtime ~66 MB, samo win32/x64) | Binarije drugih platformi su isključene u `electron-builder.yml` |

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, utilityProcess } from 'electron';
 import type { ThemeSource } from '@shared/actions';
-import { isImportable } from '@shared/importProtocol';
+import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
 import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
 import { strings } from '@shared/strings';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
@@ -120,15 +120,17 @@ function resourcesDir(): string {
 }
 
 function getImportService(): ImportService {
-  importService ??= new ImportService(
-    () =>
+  importService ??= new ImportService({
+    spawn: () =>
       utilityProcess.fork(join(__dirname, 'importWorker.js'), [], {
         serviceName: 'Photo import',
       }) as unknown as WorkerLike,
-    cacheDir(),
-    importWorkerCount(),
-    (event) => mainWindow?.webContents.send(IpcChannel.photosImportEvent, event),
-  );
+    cacheDir: cacheDir(),
+    workerCount: importWorkerCount(),
+    emit: (event) => mainWindow?.webContents.send(IpcChannel.photosImportEvent, event),
+    faceModelPath: join(resourcesDir(), 'models', FACE_MODEL_FILE),
+    emitFaces: (event) => mainWindow?.webContents.send(IpcChannel.photosFacesEvent, event),
+  });
   return importService;
 }
 
@@ -151,6 +153,12 @@ function registerIpc(): void {
       chosen = result.filePaths;
     }
     return getImportService().start(chosen);
+  });
+  ipcMain.on(IpcChannel.photosDetectFaces, (_e, hashes: unknown) => {
+    if (!Array.isArray(hashes)) return;
+    getImportService().detectFaces(
+      hashes.filter((h): h is string => typeof h === 'string' && CACHE_KEY_PATTERN.test(h)),
+    );
   });
   ipcMain.handle(IpcChannel.photosMissing, (_e, paths: string[]) =>
     missingPaths(paths.filter((p) => typeof p === 'string' && isImportable(p))),

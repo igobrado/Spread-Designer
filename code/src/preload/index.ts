@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { ActionId } from '@shared/actions';
-import type { ImportEvent } from '@shared/importProtocol';
+import type { FacesEvent, ImportEvent } from '@shared/importProtocol';
 import {
   IpcChannel,
   type OpenedProject,
@@ -41,6 +41,12 @@ const api: RendererApi = {
       const handler = (_event: Electron.IpcRendererEvent, e: ImportEvent): void => listener(e);
       ipcRenderer.on(IpcChannel.photosImportEvent, handler);
       return () => ipcRenderer.removeListener(IpcChannel.photosImportEvent, handler);
+    },
+    detectFaces: (hashes) => ipcRenderer.send(IpcChannel.photosDetectFaces, hashes),
+    onFacesEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, e: FacesEvent): void => listener(e);
+      ipcRenderer.on(IpcChannel.photosFacesEvent, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.photosFacesEvent, handler);
     },
     missing: (paths) => ipcRenderer.invoke(IpcChannel.photosMissing, paths) as Promise<string[]>,
     relink: (photos) =>

@@ -1,5 +1,5 @@
 import type { ImportedPhoto } from './importProtocol';
-import type { Photo, Project } from './model';
+import type { FaceBox, Photo, Project } from './model';
 import { strings } from './strings';
 
 /**
@@ -75,4 +75,16 @@ export function missingExportMessage(project: Project, missingIds: ReadonlySet<s
   if (!names.length) return undefined;
   const shown = names.slice(0, 5).join(', ') + (names.length > 5 ? ', …' : '');
   return `${strings.relink.exportBlocked} ${shown}`;
+}
+
+/** Stores detected faces (A5) on every photo with a matching quick hash; same project if unchanged. */
+export function applyFaces(project: Project, facesByHash: ReadonlyMap<string, FaceBox[]>): Project {
+  let changed = false;
+  const photos = project.photos.map((p) => {
+    const faces = facesByHash.get(p.quickHash);
+    if (!faces || JSON.stringify(faces) === JSON.stringify(p.faces)) return p;
+    changed = true;
+    return { ...p, faces };
+  });
+  return changed ? { ...project, photos } : project;
 }

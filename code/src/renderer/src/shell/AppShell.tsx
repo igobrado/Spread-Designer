@@ -5,6 +5,7 @@ import { strings } from '@shared/strings';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
+import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore, type SaveState } from '../project/store';
@@ -58,6 +59,7 @@ export function AppShell(): JSX.Element {
   const file = useProjectFile();
   const [dragging, setDragging] = useState(false);
   useImport();
+  useFaces();
 
   useEffect(() => {
     void window.api.lab.listProfiles().then(setProfiles);

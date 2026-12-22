@@ -1,5 +1,5 @@
 import type { ActionId } from './actions';
-import type { ImportEvent, ImportedPhoto } from './importProtocol';
+import type { FacesEvent, ImportEvent, ImportedPhoto } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
 
@@ -50,6 +50,9 @@ export interface RendererApi {
     /** Imports files or folders; without paths it asks for folders. Resolves to the job id, or null if cancelled. */
     import(paths?: string[]): Promise<number | null>;
     onImportEvent(listener: (event: ImportEvent) => void): () => void;
+    /** Queues face detection (A5) for cached photos; results arrive through onFacesEvent. */
+    detectFaces(hashes: string[]): void;
+    onFacesEvent(listener: (event: FacesEvent) => void): () => void;
     /** Paths from the list that are not readable files. */
     missing(paths: string[]): Promise<string[]>;
     /** Asks for a folder and looks for the given missing photos in it. Null if cancelled. */
@@ -89,6 +92,8 @@ export const IpcChannel = {
   projectFlushed: 'project:flushed',
   photosImport: 'photos:import',
   photosImportEvent: 'photos:import-event',
+  photosDetectFaces: 'photos:detect-faces',
+  photosFacesEvent: 'photos:faces-event',
   photosMissing: 'photos:missing',
   photosRelink: 'photos:relink',
   photosReplaceEdited: 'photos:replace-edited',

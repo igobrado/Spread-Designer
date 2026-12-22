@@ -17,9 +17,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Na fixtureima s licima pronađe barem 90 % lica, bez lažnih pogodaka na fotkama bez ljudi.
-- [ ] Uvoz 1000 fotki ne kasni zbog lica: sličice su gotove prije nego lica.
-- [ ] Aplikacija radi i ako model nije dostupan (lica prazna, upozorenje u logu).
+- [x] Na fixtureima s licima pronađe barem 90 % lica, bez lažnih pogodaka na fotkama bez ljudi.
+- [x] Uvoz 1000 fotki ne kasni zbog lica: sličice su gotove prije nego lica.
+- [x] Aplikacija radi i ako model nije dostupan (lica prazna, upozorenje u logu).
 
 ## Verifikacija
 
