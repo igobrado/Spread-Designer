@@ -1,0 +1,60 @@
+# Taskovi: Spread Designer v1
+
+Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ovisnosti `done`. Statusi: `todo`, `in-progress`, `done`.
+
+
+## 1. Temelj
+
+| # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
+| --- | --- | --- | --- | --- | --- |
+| 01 | [Git repozitorij i kostur aplikacije](01-repo-i-kostur.md) | – | G1 | done | Electron 45, electron-vite 6 (Vite 8), React 19, TS 6.0. Preload je CJS (`out/preload/index.cjs`) zbog sandboxa; sigurnosne postavke prozora su u `src/main/security.ts`. Electron binarija se skida pri prvom pokretanju. |
+| 02 | [Model podataka i lab profili](02-model-i-lab-profili.md) | 01 | L1, L2, L7 | todo | |
+| 03 | [Ljuska sučelja, tema i prečaci](03-ljuska-i-tema.md) | 01 | G2, G3, E11 | todo | |
+
+## 2. Projekt i fotke
+
+| # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
+| --- | --- | --- | --- | --- | --- |
+| 04 | [Novi projekt, otvaranje i automatsko spremanje](04-projekt-spremanje.md) | 02, 03 | P1, P8 | todo | |
+| 05 | [Uvoz fotki, sličice, pregledi i cache](05-uvoz-i-cache.md) | 04 | P2 | todo | |
+| 06 | [Traka s fotkama, sortiranje i filteri](06-traka-s-fotkama.md) | 05 | P4, P5, P6 | todo | |
+| 07 | [Ponovno povezivanje i zamjena uređenom verzijom](07-ponovno-povezivanje.md) | 05 | P7 | todo | |
+| 08 | [Prepoznavanje lica](08-lica.md) | 05 | A5 (podaci) | todo | |
+
+## 3. Layout engine
+
+| # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
+| --- | --- | --- | --- | --- | --- |
+| 09 | [Layout engine: stablo, uklapanje, obrez](09-layout-jezgra.md) | 02 | E7 (izračun) | todo | |
+| 10 | [Layout engine: kandidati, ocjena i varijante](10-layout-kandidati.md) | 09 | A3, A4, A5 | todo | |
+| 11 | [Auto-dizajn cijelog albuma](11-auto-dizajn.md) | 06, 10 | A1, A2 | todo | |
+
+## 4. Editor
+
+| # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
+| --- | --- | --- | --- | --- | --- |
+| 12 | [Editor: store, undo, prikaz spreada i vodilice](12-editor-prikaz.md) | 04, 09 | E6, E7, E9, G4 | todo | |
+| 13 | [Pametna rešetka: dodavanje, zamjena, razdjelnici, obrez](13-pametna-resetka.md) | 11, 12 | E1, E2, E3, E4, A4 | todo | |
+| 14 | [Slobodni način](14-slobodni-nacin.md) | 13 | E5 | todo | |
+| 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | todo | |
+| 16 | [Tekst i boja pozadine](16-tekst-i-pozadina.md) | 12 | T1, T2 | todo | |
+| 17 | [Promjena formata i vlastiti lab profil](17-format-i-vlastiti-profil.md) | 13 | L3, L4 | todo | |
+
+## 5. Izvoz i izdanje
+
+| # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
+| --- | --- | --- | --- | --- | --- |
+| 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | todo | |
+| 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | todo | |
+| 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | todo | |
+| 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | todo | |
+
+## Odstupanja
+
+Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhitekture ili taska (nova ovisnost, pojednostavljenje, nejasnoća).
+
+| Task | Odstupanje | Razlog |
+| --- | --- | --- |
+| 01 | TypeScript 6.0 umjesto 7 | `typescript-eslint` podržava TypeScript samo do < 6.1 |
+| 01 | Windows instalacija se gradi Windows Nodeom preko `scripts/build-win.sh` | NSIS na Linuxu traži `wine`, a instalacija traži sudo; odluka korisnika |
+| 01 | Sigurnost prozora provjerena Vitest testom nad `secureWebPreferences` | Electron 45 nema API za čitanje webPreferences iz e2e testa; e2e i dalje provjerava da renderer nema `require` ni `process` |

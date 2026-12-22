@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+code/out/
+code/dist/
+code/test-results/
+code/playwright-report/
+code/coverage/
+*.tsbuildinfo
+
+# Lab source documents (30 MB, contain client photos); data is in feature_list/architecture/
+Fravero_Presets/
+
+# Local
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.log
+
+# Third-party agent skill copies (25 MB, broken submodule pointers); kept locally as reference only
+tools/agent-harness/
