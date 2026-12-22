@@ -19,10 +19,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Soft book 30×20 daje JPG od točno 6780 × 2551 px na 300 DPI (usporedba sa SmartAlbums izvozom).
-- [ ] Izvezeni spread odgovara editoru: razlika položaja okvira najviše 1 px na 300 DPI (test usporedbom).
-- [ ] Izvoz 40 spreadova ne blokira sučelje.
-- [ ] Nedostajuća fotka zaustavi samo taj spread s porukom.
+- [x] Soft book 30×20 daje JPG od točno 6780 × 2551 px na 300 DPI (usporedba sa SmartAlbums izvozom).
+- [x] Izvezeni spread odgovara editoru: razlika položaja okvira najviše 1 px na 300 DPI (test usporedbom).
+- [x] Izvoz 40 spreadova ne blokira sučelje.
+- [x] Nedostajuća fotka zaustavi samo taj spread s porukom.
 
 ## Verifikacija
 

@@ -14,6 +14,8 @@ export default defineConfig({
           index: resolve(__dirname, 'src/main/index.ts'),
           // utilityProcess entry, forked by ImportService
           importWorker: resolve(__dirname, 'src/workers/import.ts'),
+          // utilityProcess entry, forked by ExportService
+          exportWorker: resolve(__dirname, 'src/workers/export.ts'),
         },
       },
     },

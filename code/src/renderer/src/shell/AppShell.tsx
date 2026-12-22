@@ -1,10 +1,14 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { exportSize } from '@shared/exportPlan';
 import { spreadSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { ChangeFormatDialog } from '../album/ChangeFormatDialog';
+import { ExportDialog } from '../export/ExportDialog';
+import { listenToExports } from '../export/exportStore';
+import { ExportStatus } from '../export/ExportStatus';
 import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
@@ -67,6 +71,7 @@ export function AppShell(): JSX.Element {
   const [designOpen, setDesignOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
   const loads = useProjectStore((s) => s.loads);
@@ -78,6 +83,7 @@ export function AppShell(): JSX.Element {
   useEffect(() => {
     void window.api.lab.listProfiles().then(setProfiles);
     loadFonts();
+    listenToExports();
   }, []);
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
@@ -154,6 +160,7 @@ export function AppShell(): JSX.Element {
     'layout.saveTemplate': () => project && saveCurrentTemplate(),
     'album.changeFormat': () => project && setFormatOpen(true),
     'lab.profiles': () => setLabOpen(true),
+    'file.export': () => project && setExportOpen(true),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -229,6 +236,7 @@ export function AppShell(): JSX.Element {
         )}
         {project && spreadCount === 0 && !overview && <p className="empty">{strings.editor.noSpreads}</p>}
         {project && canvas && overview && <AlbumOverview project={project} canvas={canvas} />}
+        <ExportStatus />
         {notice && (
           <div className="editor-notice" role="status" data-testid="editor-notice">
             {notice}
@@ -276,6 +284,13 @@ export function AppShell(): JSX.Element {
           profiles={profiles}
           onSaved={() => void window.api.lab.listProfiles().then(setProfiles)}
           onClose={() => setLabOpen(false)}
+        />
+      )}
+      {exportOpen && project && projectProfile && (
+        <ExportDialog
+          project={project}
+          size={exportSize(projectProfile, project)}
+          onClose={() => setExportOpen(false)}
         />
       )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}

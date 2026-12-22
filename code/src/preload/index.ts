@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { ActionId } from '@shared/actions';
+import type { ExportEvent } from '@shared/exportProtocol';
 import type { FacesEvent, ImportEvent } from '@shared/importProtocol';
 import {
   IpcChannel,
@@ -57,6 +58,16 @@ const api: RendererApi = {
       ipcRenderer.invoke(IpcChannel.photosReplaceEdited, photos) as Promise<ReplaceResult>,
     samplePixel: (hash, x, y) =>
       ipcRenderer.invoke(IpcChannel.photosSamplePixel, hash, x, y) as Promise<string | null>,
+  },
+  export: {
+    chooseFolder: () => ipcRenderer.invoke(IpcChannel.exportChooseFolder) as Promise<string | null>,
+    start: (request) => ipcRenderer.invoke(IpcChannel.exportStart, request) as Promise<number>,
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, e: ExportEvent): void => listener(e);
+      ipcRenderer.on(IpcChannel.exportEvent, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.exportEvent, handler);
+    },
+    openFolder: () => ipcRenderer.invoke(IpcChannel.exportOpenFolder) as Promise<void>,
   },
   files: {
     pathForFile: (file) => webUtils.getPathForFile(file),

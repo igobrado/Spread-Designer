@@ -12,10 +12,14 @@ import {
   utilityProcess,
 } from 'electron';
 import type { ThemeSource } from '@shared/actions';
+import type { ExportRequest } from '@shared/exportProtocol';
+import { exportSize, planSpread } from '@shared/exportPlan';
 import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
+import type { LabProfile } from '@shared/lab';
 import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
 import { strings } from '@shared/strings';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
+import { ExportService, type ExportWorkerLike } from './exportService';
 import { ImportService, type WorkerLike } from './importService';
 import { findEditedVersions, findRelinks, missingPaths } from './relink';
 import { loadLabProfiles, saveUserProfile } from './labProfiles';
@@ -33,6 +37,9 @@ registerImageScheme();
 
 let mainWindow: BrowserWindow | undefined;
 let importService: ImportService | undefined;
+let exportService: ExportService | undefined;
+/** Folder chosen for the next export; the renderer cannot write anywhere else. */
+let exportFolder: string | undefined;
 
 const cacheDir = (): string => join(app.getPath('userData'), 'cache');
 
@@ -145,7 +152,66 @@ function getImportService(): ImportService {
   return importService;
 }
 
+/** A few workers: each spread needs a few hundred MB while it is put together. */
+const exportWorkerCount = (): number => Math.max(1, Math.min(4, availableParallelism() - 1));
+
+function getExportService(): ExportService {
+  exportService ??= new ExportService({
+    spawn: () =>
+      utilityProcess.fork(join(__dirname, 'exportWorker.js'), [], {
+        serviceName: 'Album export',
+      }) as unknown as ExportWorkerLike,
+    workerCount: exportWorkerCount(),
+    emit: (event) => mainWindow?.webContents.send(IpcChannel.exportEvent, event),
+  });
+  return exportService;
+}
+
+async function profileById(id: string): Promise<LabProfile | undefined> {
+  const { profiles } = await loadLabProfiles({
+    builtin: join(resourcesDir(), 'presets'),
+    user: join(app.getPath('userData'), 'lab-profiles'),
+  });
+  return profiles.find((p) => p.id === id);
+}
+
+function registerExportIpc(): void {
+  ipcMain.handle(IpcChannel.exportChooseFolder, async () => {
+    const options = {
+      title: strings.export.chooseFolder,
+      buttonLabel: strings.export.choose,
+      defaultPath: exportFolder ?? app.getPath('documents'),
+      properties: ['openDirectory' as const, 'createDirectory' as const],
+    };
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    const folder = result.filePaths[0];
+    if (result.canceled || !folder) return null;
+    exportFolder = folder;
+    return folder;
+  });
+  ipcMain.handle(IpcChannel.exportStart, async (_e, request: ExportRequest) => {
+    const folder = exportFolder;
+    if (!folder) throw new Error('No export folder chosen');
+    const { project, settings } = request;
+    const profile = await profileById(project.lab.profileId);
+    if (!profile) throw new Error(strings.export.noProfile);
+    const size = exportSize(profile, project);
+    const plans = project.spreads.map((spread, i) => {
+      const plan = planSpread(project, i, size, settings, folder, join);
+      const text = request.text[spread.id];
+      return text ? { ...plan, text } : plan;
+    });
+    return getExportService().start(plans, folder);
+  });
+  ipcMain.handle(IpcChannel.exportOpenFolder, async () => {
+    if (exportFolder) await shell.openPath(exportFolder);
+  });
+}
+
 function registerIpc(): void {
+  registerExportIpc();
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
   ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
@@ -239,7 +305,10 @@ void app.whenReady().then(async () => {
   });
 });
 
-app.on('will-quit', () => importService?.dispose());
+app.on('will-quit', () => {
+  importService?.dispose();
+  exportService?.dispose();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

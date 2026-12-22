@@ -44,7 +44,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
-| 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | todo | |
+| 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | done | `planSpread` (shared/exportPlan.ts) daje piksele iz `spreadPx` profila; `renderSpread` (workers/exportSpread.ts) slaže spread u `sharp`-u; `ExportService` drži do 4 `exportWorker` procesa samo dok izvoz traje. Tekst: `textLayerSvg` → PNG u rendereru. Task 19 može PDF složiti iz `renderSpread` izlaza. |
 | 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | todo | |
 | 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | todo | |
 | 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | todo | |
@@ -109,3 +109,8 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 16 | Upozorenje za font koji nije instaliran prikazuje se u panelu svojstava teksta | Task ne kaže gdje |
 | 17 | Pri promjeni formata slobodni okviri i tekstovi zadržavaju omjer stranica (skala = min(sx, sy)), središte se skalira po osima, pa se okvir stisne u sigurnu zonu | Najjednostavnije bez izobličenja fotke |
 | 17 | Vlastiti profil se uređuje kao kopija (ugrađenog ili postojećeg vlastitog); id mu dobiva prefiks `user-` da ne pregazi ugrađeni; brisanje profila nije u sučelju | Task traži samo stvaranje i validaciju |
+| 18 | Tekst se rasterizira kao SVG `foreignObject` (isti `textBoxStyle`, mm skalirani `viewBox`-om) u `OffscreenCanvas`; e2e mjeri otisak teksta u izvozu prema snimci editora (±0,5 mm) | Isti preglednik i iste stilove kao editor, bez vlastitog prijeloma redaka |
+| 18 | Izvoz po stranici reže spread na pola (`round(širina/2)`); datoteke se broje po stranicama: spread 1 → `_01`, `_02` | Task ne kaže kako se broje stranice |
+| 18 | Mapu izvoza bira main (dijalog), renderer ne može zadati putanju; `missingExportMessage` se ne koristi jer kriterij traži da nedostajuća fotka zaustavi samo svoj spread | Sigurnost renderera; kriterij taska |
+| 18 | Okvir bez fotke (prazan) se ne izvozi, ostaje pozadina; filtri okvira (`bw`/`sepia`) se ne primjenjuju jer ih ni editor ne prikazuje | WYSIWYG |
+| 18 | e2e „pan and zoom … stay smooth” pada otprilike 1 od 10 puta i bez promjena ovog taska (dugi zadatak > 50 ms ili spor „Create…”); u istu skupinu s ranije zapisanim nestabilnim testovima | Provjereno s 10 ponavljanja prije i poslije |

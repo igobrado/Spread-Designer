@@ -132,3 +132,51 @@ export function toHex(r: number, g: number, b: number): string {
       .padStart(2, '0');
   return `#${h(r)}${h(g)}${h(b)}`;
 }
+
+const escapeXml = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * The spread's text as an SVG of `width` × `height` px (X1). It draws each box with
+ * `textBoxStyle` in mm, like the editor, and the view box scales mm to the export's pixels, so
+ * line breaks and positions match the screen. Undefined when the spread has no text.
+ */
+export function textLayerSvg(
+  spread: Pick<Spread, 'texts'>,
+  size: { width: number; height: number; widthMm: number; heightMm: number },
+): string | undefined {
+  if (spread.texts.length === 0) return undefined;
+  const boxes = spread.texts
+    .map((box, i) => ({ box, i }))
+    .sort((a, b) => (a.box.z ?? 0) - (b.box.z ?? 0) || a.i - b.i)
+    .map(({ box }) => {
+      const s = textBoxStyle(box);
+      const style = [
+        'position:absolute',
+        'margin:0',
+        'padding:0',
+        'overflow:visible',
+        'white-space:pre-wrap',
+        'overflow-wrap:break-word',
+        `left:${s.left}px`,
+        `top:${s.top}px`,
+        `width:${s.width}px`,
+        `height:${s.height}px`,
+        `font-family:${s.fontFamily}`,
+        `font-size:${s.fontSize}px`,
+        `line-height:${s.lineHeight}`,
+        `text-align:${s.textAlign}`,
+        `color:${s.color}`,
+      ].join(';');
+      return `<div style="${escapeXml(style)}">${escapeXml(box.text)}</div>`;
+    })
+    .join('');
+  const { width, height, widthMm, heightMm } = size;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
+    `viewBox="0 0 ${widthMm} ${heightMm}" preserveAspectRatio="none">` +
+    `<foreignObject x="0" y="0" width="${widthMm}" height="${heightMm}">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;margin:0;width:${widthMm}px;height:${heightMm}px">` +
+    `${boxes}</div></foreignObject></svg>`
+  );
+}

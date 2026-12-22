@@ -767,6 +767,51 @@ kbd {
   pointer-events: none;
 }
 
+/* Background export (X4): a card in the workspace corner that never blocks editing. */
+.export-status {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--size-export-status);
+  max-height: 50%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.export-title {
+  margin: 0;
+}
+
+.export-bar {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+
+.export-errors {
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow-y: auto;
+}
+
+.export-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
 .frame-properties {
   display: flex;
   flex-direction: column;

@@ -1,4 +1,5 @@
 import type { ActionId } from './actions';
+import type { ExportEvent, ExportRequest } from './exportProtocol';
 import type { FacesEvent, ImportEvent, ImportedPhoto } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
@@ -64,6 +65,15 @@ export interface RendererApi {
     /** Colour of the cached preview at (x, y), both 0–1, as `#rrggbb`; null if it cannot be read (T2). */
     samplePixel(hash: string, x: number, y: number): Promise<string | null>;
   };
+  export: {
+    /** Asks for the folder the next export writes to. Resolves to it, or null if cancelled. */
+    chooseFolder(): Promise<string | null>;
+    /** Starts exporting into the chosen folder (X1–X4); resolves to the job id once queued. */
+    start(request: ExportRequest): Promise<number>;
+    onEvent(listener: (event: ExportEvent) => void): () => void;
+    /** Opens the last export folder in Finder or Explorer. */
+    openFolder(): Promise<void>;
+  };
   files: {
     /** Absolute path of a file dropped onto the window. */
     pathForFile(file: File): string;
@@ -103,4 +113,8 @@ export const IpcChannel = {
   photosRelink: 'photos:relink',
   photosReplaceEdited: 'photos:replace-edited',
   photosSamplePixel: 'photos:sample-pixel',
+  exportChooseFolder: 'export:choose-folder',
+  exportStart: 'export:start',
+  exportEvent: 'export:event',
+  exportOpenFolder: 'export:open-folder',
 } as const;
