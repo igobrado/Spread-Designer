@@ -1,0 +1,58 @@
+import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron';
+import { actionLabel, actions, themeActions, type ActionDef, type ThemeSource } from '@shared/actions';
+import { IpcChannel } from '@shared/ipc';
+import { strings } from '@shared/strings';
+
+interface MenuDeps {
+  getWindow(): BrowserWindow | undefined;
+  getTheme(): ThemeSource;
+  setTheme(theme: ThemeSource): void;
+}
+
+function themeOf(action: ActionDef): ThemeSource | undefined {
+  return (Object.keys(themeActions) as ThemeSource[]).find((t) => themeActions[t] === action.id);
+}
+
+function itemFor(action: ActionDef, deps: MenuDeps): MenuItemConstructorOptions {
+  const theme = themeOf(action);
+  if (theme) {
+    return {
+      id: action.id,
+      label: actionLabel(action.id),
+      type: 'radio',
+      checked: deps.getTheme() === theme,
+      click: () => deps.setTheme(theme),
+    };
+  }
+  return {
+    id: action.id,
+    label: actionLabel(action.id),
+    ...(action.accelerator ? { accelerator: action.accelerator } : {}),
+    click: () => deps.getWindow()?.webContents.send(IpcChannel.actionRun, action.id),
+  };
+}
+
+export function buildMenu(deps: MenuDeps, platform: string = process.platform): Menu {
+  const of = (menu: ActionDef['menu']): ActionDef[] => actions.filter((a) => a.menu === menu);
+  const viewItems = of('view');
+
+  const template: MenuItemConstructorOptions[] = [
+    ...(platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+    { label: strings.menu.file, submenu: [platform === 'darwin' ? { role: 'close' } : { role: 'quit' }] },
+    { label: strings.menu.edit, role: 'editMenu' },
+    {
+      label: strings.menu.view,
+      submenu: [
+        ...viewItems.filter((a) => !a.group).map((a) => itemFor(a, deps)),
+        { type: 'separator' },
+        { label: strings.menu.theme, submenu: viewItems.filter((a) => a.group).map((a) => itemFor(a, deps)) },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+        { role: 'toggleDevTools' },
+      ],
+    },
+    { label: strings.menu.window, role: 'windowMenu' },
+    { label: strings.menu.help, role: 'help', submenu: of('help').map((a) => itemFor(a, deps)) },
+  ];
+  return Menu.buildFromTemplate(template);
+}

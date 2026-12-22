@@ -1,11 +1,11 @@
-import { resolve } from 'node:path';
-import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { expect, test, type ElectronApplication } from '@playwright/test';
 import type { RendererApi } from '../src/shared/ipc';
+import { launchApp } from './launch';
 
 let app: ElectronApplication;
 
 test.beforeAll(async () => {
-  app = await electron.launch({ args: [resolve(__dirname, '..')] });
+  app = await launchApp();
 });
 
 test.afterAll(async () => {

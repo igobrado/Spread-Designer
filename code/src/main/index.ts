@@ -1,8 +1,44 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import { IpcChannel } from '@shared/ipc';
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron';
+import type { ThemeSource } from '@shared/actions';
+import { IpcChannel, type ResolvedTheme } from '@shared/ipc';
+import { strings } from '@shared/strings';
 import { loadLabProfiles } from './labProfiles';
+import { buildMenu } from './menu';
 import { secureWebPreferences } from './security';
+import { readSettings, writeSettings, type AppSettings } from './settings';
+
+// Tests run against a throwaway profile folder so they never touch real settings or projects.
+const userDataOverride = process.env['SD_USER_DATA_DIR'];
+if (userDataOverride) app.setPath('userData', userDataOverride);
+
+let mainWindow: BrowserWindow | undefined;
+let settings: AppSettings;
+
+const settingsFile = (): string => join(app.getPath('userData'), 'settings.json');
+
+const resolvedTheme = (): ResolvedTheme => (nativeTheme.shouldUseDarkColors ? 'dark' : 'light');
+
+function applyTheme(theme: ThemeSource): void {
+  // themeSource styles native menus and dialogs; the renderer gets the resolved theme explicitly,
+  // because prefers-color-scheme does not follow themeSource on every platform (e.g. Linux/WSLg).
+  nativeTheme.themeSource = theme;
+  mainWindow?.webContents.send(IpcChannel.themeChanged, resolvedTheme());
+}
+
+function installMenu(): void {
+  Menu.setApplicationMenu(
+    buildMenu({
+      getWindow: () => mainWindow,
+      getTheme: () => settings.theme,
+      setTheme: (theme) => {
+        settings = { ...settings, theme };
+        applyTheme(theme);
+        void writeSettings(settingsFile(), settings);
+      },
+    }),
+  );
+}
 
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
@@ -11,7 +47,9 @@ function createWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 640,
     show: false,
-    title: 'Spread Designer',
+    // Matches --color-bg so the window never flashes the wrong colour before the UI paints.
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#ececec',
+    title: strings.appName,
     webPreferences: {
       ...secureWebPreferences,
       preload: join(__dirname, '../preload/index.cjs'),
@@ -42,6 +80,7 @@ function resourcesDir(): string {
 
 function registerIpc(): void {
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
+  ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
   ipcMain.handle(IpcChannel.labListProfiles, async () => {
     const { profiles, errors } = await loadLabProfiles({
       builtin: join(resourcesDir(), 'presets'),
@@ -52,11 +91,16 @@ function registerIpc(): void {
   });
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
+  settings = await readSettings(settingsFile());
+  applyTheme(settings.theme);
   registerIpc();
-  createWindow();
+  installMenu();
+  mainWindow = createWindow();
+  // The OS switched between light and dark while the theme choice is "system".
+  nativeTheme.on('updated', () => mainWindow?.webContents.send(IpcChannel.themeChanged, resolvedTheme()));
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
   });
 });
 

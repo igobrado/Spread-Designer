@@ -9,7 +9,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | --- | --- | --- | --- | --- | --- |
 | 01 | [Git repozitorij i kostur aplikacije](01-repo-i-kostur.md) | – | G1 | done | Electron 45, electron-vite 6 (Vite 8), React 19, TS 6.0. Preload je CJS (`out/preload/index.cjs`) zbog sandboxa; sigurnosne postavke prozora su u `src/main/security.ts`. Electron binarija se skida pri prvom pokretanju. |
 | 02 | [Model podataka i lab profili](02-model-i-lab-profili.md) | 01 | L1, L2, L7 | done | Model u `src/shared/model.ts`, profili u `src/shared/lab.ts` (validacija s putanjom polja, px↔mm). Profil i formati imaju `id` (npr. `soft-book` / `30x20`). Aplikacija čita `code/resources/presets/`; kopija u `feature_list/architecture/presets/` je samo dokumentacija. IPC: `window.api.lab.listProfiles()`. |
-| 03 | [Ljuska sučelja, tema i prečaci](03-ljuska-i-tema.md) | 01 | G2, G3, E11 | todo | |
+| 03 | [Ljuska sučelja, tema i prečaci](03-ljuska-i-tema.md) | 01 | G2, G3, E11 | done | Tokeni u `styles/tokens.css` (jedino mjesto za boje i px; test to provjerava). Radnje i prečaci u `src/shared/actions.ts`, tekstovi u `src/shared/strings.ts`; izbornik i popis prečaca se generiraju iz njih. Nova radnja = redak u `actions` + tekst u `strings.actions` + handler u `useActions`. Tema: main šalje `dark`/`light`, CSS čita `data-theme`. e2e pokreće app s praznim profilom (`e2e/launch.ts`, `SD_USER_DATA_DIR`). |
 
 ## 2. Projekt i fotke
 
@@ -57,4 +57,5 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | --- | --- | --- |
 | 01 | TypeScript 6.0 umjesto 7 | `typescript-eslint` podržava TypeScript samo do < 6.1 |
 | 01 | Windows instalacija se gradi Windows Nodeom preko `scripts/build-win.sh` | NSIS na Linuxu traži `wine`, a instalacija traži sudo; odluka korisnika |
+| 03 | Tema se prenosi atributom `data-theme` umjesto `prefers-color-scheme` | Na Linuxu (WSLg) `nativeTheme.themeSource` ne mijenja `prefers-color-scheme` u rendereru |
 | 01 | Sigurnost prozora provjerena Vitest testom nad `secureWebPreferences` | Electron 45 nema API za čitanje webPreferences iz e2e testa; e2e i dalje provjerava da renderer nema `require` ni `process` |

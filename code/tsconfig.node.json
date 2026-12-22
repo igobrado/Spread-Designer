@@ -12,7 +12,6 @@
     "src/preload/**/*",
     "src/workers/**/*",
     "src/shared/**/*",
-    "tests/**/*",
-    "e2e/**/*"
+    "tests/**/*"
   ]
 }

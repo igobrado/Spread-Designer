@@ -19,10 +19,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Prebacivanje teme radi bez ponovnog pokretanja.
-- [ ] Nema boje ni veličine fonta mimo tokena (pretraga `#[0-9a-f]{3,6}` i `px` u CSS-u komponenti vraća samo tokene).
-- [ ] Prečac sakrije i prikaže ploču; popis prečaca se otvori na `?`.
-- [ ] e2e test: promjena teme i sakrivanje ploče.
+- [x] Prebacivanje teme radi bez ponovnog pokretanja.
+- [x] Nema boje ni veličine fonta mimo tokena (pretraga `#[0-9a-f]{3,6}` i `px` u CSS-u komponenti vraća samo tokene).
+- [x] Prečac sakrije i prikaže ploču; popis prečaca se otvori na `?`.
+- [x] e2e test: promjena teme i sakrivanje ploče.
 
 ## Verifikacija
 
