@@ -36,7 +36,7 @@ test('imports 1000 photos without blocking the UI, reuses the cache and reports 
   // The UI keeps responding while photos are being processed.
   const started = Date.now();
   await clickMenu(app, 'view.toggleRightPanel');
-  await expect(page.getByTestId('panel-right')).toHaveCount(0);
+  await expect(page.getByTestId('panel-inspector')).toHaveCount(0);
   expect(Date.now() - started).toBeLessThan(1000);
   await clickMenu(app, 'view.toggleRightPanel');
 

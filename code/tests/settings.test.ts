@@ -16,10 +16,10 @@ describe('settings', () => {
 
   it('round-trips and falls back to defaults for missing or broken files', async () => {
     const file = join(tempDir(), 'settings.json');
-    expect(await readSettings(file)).toEqual({ theme: 'system', recent: [] });
+    expect(await readSettings(file)).toEqual({ theme: 'dark', recent: [] });
     await writeSettings(file, { theme: 'dark', recent: ['/a.sdalbum'] });
     expect(await readSettings(file)).toEqual({ theme: 'dark', recent: ['/a.sdalbum'] });
     writeFileSync(file, '{ broken');
-    expect(await readSettings(file)).toEqual({ theme: 'system', recent: [] });
+    expect(await readSettings(file)).toEqual({ theme: 'dark', recent: [] });
   });
 });

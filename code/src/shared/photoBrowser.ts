@@ -4,16 +4,19 @@ import { COLOR_LABELS, type ColorLabel, type Photo, type Project, type Rating } 
 export type PhotoSort = 'time' | 'name';
 export type Orientation = 'any' | 'portrait' | 'landscape';
 
+/** Which photos to show by whether the album already uses them. */
+export type UsageFilter = 'all' | 'unused' | 'used';
+
 export interface PhotoFilter {
   /** Minimum star rating; 0 shows every photo. */
   minRating: Rating;
   /** Only photos with this label; undefined shows every photo. */
   color?: ColorLabel | undefined;
-  unusedOnly: boolean;
+  usage: UsageFilter;
   orientation: Orientation;
 }
 
-export const NO_FILTER: PhotoFilter = { minRating: 0, unusedOnly: false, orientation: 'any' };
+export const NO_FILTER: PhotoFilter = { minRating: 0, usage: 'all', orientation: 'any' };
 
 /** Number of frames that show each photo, over all spreads. */
 export function photoUsage(project: Pick<Project, 'spreads'>): Map<string, number> {
@@ -77,7 +80,7 @@ export function filterPhotos(
     (p) =>
       (p.rating ?? 0) >= filter.minRating &&
       (filter.color === undefined || p.color === filter.color) &&
-      (!filter.unusedOnly || !usage.get(p.id)) &&
+      (filter.usage === 'all' || (filter.usage === 'used') === Boolean(usage.get(p.id))) &&
       (filter.orientation === 'any' ||
         (filter.orientation === 'portrait' ? p.heightPx > p.widthPx : p.widthPx > p.heightPx)),
   );
@@ -85,7 +88,10 @@ export function filterPhotos(
 
 export function isFiltered(filter: PhotoFilter): boolean {
   return (
-    filter.minRating > 0 || filter.color !== undefined || filter.unusedOnly || filter.orientation !== 'any'
+    filter.minRating > 0 ||
+    filter.color !== undefined ||
+    filter.usage !== 'all' ||
+    filter.orientation !== 'any'
   );
 }
 

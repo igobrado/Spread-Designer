@@ -6,66 +6,55 @@ import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { ChangeFormatDialog } from '../album/ChangeFormatDialog';
+import { ReviewPanel } from '../album/ReviewPanel';
 import { ExportDialog } from '../export/ExportDialog';
 import { listenToExports } from '../export/exportStore';
 import { ExportStatus } from '../export/ExportStatus';
-import { SpreadsSummary } from '../album/SpreadsSummary';
+import { CanvasToolbar } from '../editor/CanvasToolbar';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
-import { SpreadStrip } from '../editor/SpreadStrip';
+import { SpreadDock } from '../editor/SpreadDock';
 import { SpreadProperties } from '../editor/SpreadProperties';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
-import { PhotosPanel } from '../photos/PhotosPanel';
+import { LibraryPanel, PhotoInfo, PhotoLibrary } from '../photos/PhotoLibrary';
+import { PhotoNotices } from '../photos/PhotoNotices';
+import { PhotoStrip } from '../photos/PhotoStrip';
+import { usePhotoMarkKeys } from '../photos/usePhotoBrowser';
 import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
 import { LabProfilesDialog } from '../project/LabProfilesDialog';
 import { createPackage, listenToPackages, openPackage } from '../project/packageStore';
 import { PackageStatus } from '../project/PackageStatus';
 import { NewProjectDialog } from '../project/NewProjectDialog';
-import { useProjectStore, type SaveState } from '../project/store';
+import { useProjectStore } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
 import { isTyping } from '../lib/keys';
+import { Icon } from './Icon';
 import { ShortcutsDialog } from './ShortcutsDialog';
+import { TopBar } from './TopBar';
 import { useActions } from './useActions';
 
-function Panel(props: {
-  area: 'left' | 'right' | 'bottom';
-  title: string;
+function SidePanel(props: {
+  side: 'left' | 'right';
+  label: string;
+  testId: string;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <section
-      className={`panel panel-${props.area}`}
-      aria-label={props.title}
-      data-testid={`panel-${props.area}`}
-    >
-      <header className="panel-header">{props.title}</header>
-      <div className="panel-body">{props.children}</div>
-    </section>
+    <aside className={`panel panel-${props.side}`} aria-label={props.label} data-testid={props.testId}>
+      {props.children}
+    </aside>
   );
-}
-
-function saveLabel(save: SaveState): string {
-  switch (save.kind) {
-    case 'saving':
-      return strings.project.saving;
-    case 'saved':
-      return `${strings.project.savedAt} ${save.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    case 'error':
-      return `${strings.project.saveFailed}: ${save.message}`;
-    default:
-      return '';
-  }
 }
 
 export function AppShell(): JSX.Element {
   const [version, setVersion] = useState<string>();
-  const [left, setLeft] = useState(true);
-  const [right, setRight] = useState(true);
-  const [bottom, setBottom] = useState(true);
+  const [photosShown, setPhotosShown] = useState(true);
+  const [inspectorShown, setInspectorShown] = useState(true);
+  const [spreadsShown, setSpreadsShown] = useState(true);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [profiles, setProfiles] = useState<LabProfile[]>();
   const [newOpen, setNewOpen] = useState(false);
@@ -75,12 +64,12 @@ export function AppShell(): JSX.Element {
   const [labOpen, setLabOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
-  const save = useProjectStore((s) => s.save);
   const loads = useProjectStore((s) => s.loads);
   const file = useProjectFile();
   const [dragging, setDragging] = useState(false);
   useImport();
   useFaces();
+  usePhotoMarkKeys();
 
   useEffect(() => {
     void window.api.lab.listProfiles().then(setProfiles);
@@ -91,16 +80,20 @@ export function AppShell(): JSX.Element {
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
 
-  // Files may have moved since the project was last open (P7); a new project opens at spread 1.
+  // Files may have moved since the project was last open (P7); a project opens at spread 1.
   useEffect(() => {
     if (loads > 0) void checkMissing();
     useEditorStore.getState().setSpread(0);
-    useEditorStore.getState().setOverview(false);
+    useEditorStore.getState().setModule('design');
   }, [loads]);
 
   useEffect(() => {
     document.title = project ? `${project.name} — ${strings.appName}` : strings.appName;
   }, [project]);
+
+  useEffect(() => {
+    void window.api.app.getVersion().then(setVersion);
+  }, []);
 
   const projectProfile = profiles?.find((p) => p.id === project?.lab.profileId);
   const canvas = (() => {
@@ -115,15 +108,9 @@ export function AppShell(): JSX.Element {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spreadCount = project?.spreads.length ?? 0;
   const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
-  const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const notice = useEditorStore((s) => s.notice);
-  const overview = useEditorStore((s) => s.overview);
-  const selectedTextId = useEditorStore((s) => s.selectedTextId);
-  const selectedFrameOpen = Boolean(
-    (selectedFrameId &&
-      project?.spreads[openIndex]?.frames.some((f) => f.id === selectedFrameId && f.photoId)) ||
-    (selectedTextId && project?.spreads[openIndex]?.texts.some((t) => t.id === selectedTextId)),
-  );
+  const module = useEditorStore((s) => s.module);
+  const setModule = useEditorStore((s) => s.setModule);
 
   const create = async (created: Project): Promise<void> => {
     const path = await window.api.project.saveAs(created);
@@ -132,14 +119,13 @@ export function AppShell(): JSX.Element {
     setNewOpen(false);
   };
 
-  useEffect(() => {
-    void window.api.app.getVersion().then(setVersion);
-  }, []);
-
   useActions({
-    'view.toggleLeftPanel': () => setLeft((v) => !v),
-    'view.toggleRightPanel': () => setRight((v) => !v),
-    'view.toggleBottomPanel': () => setBottom((v) => !v),
+    'view.toggleLeftPanel': () => setPhotosShown((v) => !v),
+    'view.toggleRightPanel': () => setInspectorShown((v) => !v),
+    'view.toggleBottomPanel': () => setSpreadsShown((v) => !v),
+    'view.library': () => project && setModule('library'),
+    'view.design': () => project && setModule('design'),
+    'view.review': () => project && setModule('review'),
     'help.shortcuts': () => setShortcutsOpen(true),
     'file.new': () => setNewOpen(true),
     'file.open': () => void file.open(),
@@ -156,8 +142,7 @@ export function AppShell(): JSX.Element {
       isTyping(document.activeElement) ? document.execCommand('redo') : useProjectStore.getState().redo(),
     'view.prevSpread': () => useEditorStore.getState().step(-1, project?.spreads.length ?? 0),
     'view.nextSpread': () => useEditorStore.getState().step(1, project?.spreads.length ?? 0),
-    'view.overview': () =>
-      project && useEditorStore.getState().setOverview(!useEditorStore.getState().overview),
+    'view.overview': () => project && setModule(module === 'review' ? 'design' : 'review'),
     'album.addSpread': () => project && addSpreadAfterCurrent(),
     'album.deleteSpread': () => project && deleteCurrentSpread(),
     'layout.saveTemplate': () => project && saveCurrentTemplate(),
@@ -177,9 +162,131 @@ export function AppShell(): JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  /** Background work and notices, in the corner of whichever view is shown. */
+  const overlays = (
+    <>
+      <div className="status-stack">
+        <PhotoNotices />
+        <ExportStatus />
+        <PackageStatus />
+      </div>
+      {notice && (
+        <div className="editor-notice" role="status" data-testid="editor-notice">
+          {notice}
+        </div>
+      )}
+    </>
+  );
+
+  const views = (): ReactNode => {
+    if (!project) {
+      return (
+        <main className="workspace" aria-label={strings.panels.spread}>
+          <div className="welcome">
+            <span className="welcome-mark">
+              <Icon name="album" />
+            </span>
+            <h1 className="welcome-title">{strings.shell.welcomeTitle}</h1>
+            <p className="empty">{strings.shell.welcomeText}</p>
+            <div className="welcome-actions">
+              <button className="button button-primary" onClick={() => setNewOpen(true)}>
+                {strings.actions['file.new']}
+              </button>
+              <button className="button" onClick={() => void file.open()}>
+                {strings.actions['file.open']}
+              </button>
+              <button className="button" onClick={() => void openPackage(file.openPath)}>
+                {strings.shell.openPackage}
+              </button>
+            </div>
+          </div>
+          {overlays}
+        </main>
+      );
+    }
+
+    if (module === 'library') {
+      return (
+        <>
+          {photosShown && (
+            <SidePanel side="left" label={strings.panels.filters} testId="panel-filters">
+              <LibraryPanel onCameraClocks={() => setClocksOpen(true)} />
+            </SidePanel>
+          )}
+          <main className="workspace" aria-label={strings.panels.photos}>
+            <PhotoLibrary />
+            {overlays}
+          </main>
+          {inspectorShown && (
+            <SidePanel side="right" label={strings.panels.info} testId="panel-inspector">
+              <PhotoInfo />
+            </SidePanel>
+          )}
+        </>
+      );
+    }
+
+    if (module === 'review') {
+      return (
+        <>
+          <main className="workspace" aria-label={strings.overview.title}>
+            {canvas && <AlbumOverview project={project} canvas={canvas} />}
+            {overlays}
+          </main>
+          {inspectorShown && (
+            <SidePanel side="right" label={strings.panels.review} testId="panel-inspector">
+              <ReviewPanel
+                project={project}
+                profile={projectProfile}
+                onExport={() => setExportOpen(true)}
+                onPackage={() => void createPackage(strings.package.written)}
+                onChangeFormat={() => setFormatOpen(true)}
+              />
+            </SidePanel>
+          )}
+        </>
+      );
+    }
+
+    return (
+      <>
+        <main className="workspace workspace-design" aria-label={strings.panels.spread}>
+          {canvas && <CanvasToolbar project={project} canvas={canvas} />}
+          <div className="canvas-area">
+            {canvas && spreadCount > 0 && (
+              <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
+            )}
+            {spreadCount === 0 && (
+              <div className="welcome">
+                <p className="empty">{strings.editor.noSpreads}</p>
+                <button className="button button-primary" onClick={() => setDesignOpen(true)}>
+                  <Icon name="sparkle" />
+                  {strings.shell.autoDesign}
+                </button>
+              </div>
+            )}
+            {overlays}
+          </div>
+        </main>
+        {inspectorShown && (
+          <SidePanel side="right" label={strings.panels.properties} testId="panel-inspector">
+            {canvas && <SpreadProperties project={project} canvas={canvas} />}
+          </SidePanel>
+        )}
+        {(spreadsShown || photosShown) && (
+          <div className="dock">
+            {spreadsShown && <SpreadDock project={project} canvas={canvas} profile={projectProfile} />}
+            {photosShown && <PhotoStrip onCameraClocks={() => setClocksOpen(true)} />}
+          </div>
+        )}
+      </>
+    );
+  };
+
   return (
     <div
       className="shell"
+      data-module={project ? module : 'welcome'}
       onDragOver={(e) => {
         if (!project || !e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
@@ -196,88 +303,14 @@ export function AppShell(): JSX.Element {
         if (paths.length) void startImport(paths);
       }}
     >
-      <header className="topbar">
-        <span className="topbar-title">{strings.appName}</span>
-        {version && (
-          <span className="topbar-version" data-testid="app-version">
-            v{version}
-          </span>
-        )}
-        {project && (
-          <span className="topbar-project" data-testid="project-name">
-            {project.name}
-          </span>
-        )}
-        <span className="topbar-spacer" />
-        {project && (
-          <span className="save-status" data-state={save.kind} data-testid="save-status" role="status">
-            {saveLabel(save)}
-          </span>
-        )}
-      </header>
+      <TopBar
+        version={version}
+        profile={projectProfile}
+        onAutoDesign={() => setDesignOpen(true)}
+        onExport={() => setExportOpen(true)}
+      />
 
-      {left && (
-        <Panel area="left" title={strings.panels.photos}>
-          <PhotosPanel onCameraClocks={() => setClocksOpen(true)} />
-        </Panel>
-      )}
-
-      <main className="workspace" aria-label={strings.panels.spread}>
-        {!project && (
-          <div className="welcome">
-            <p className="empty">{strings.empty.spread}</p>
-            <div className="welcome-actions">
-              <button className="button button-primary" onClick={() => setNewOpen(true)}>
-                {strings.actions['file.new']}
-              </button>
-              <button className="button" onClick={() => void file.open()}>
-                {strings.actions['file.open']}
-              </button>
-            </div>
-          </div>
-        )}
-        {project && canvas && spreadCount > 0 && !overview && (
-          <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
-        )}
-        {project && spreadCount === 0 && !overview && <p className="empty">{strings.editor.noSpreads}</p>}
-        {project && canvas && overview && <AlbumOverview project={project} canvas={canvas} />}
-        <div className="status-stack">
-          <ExportStatus />
-          <PackageStatus />
-        </div>
-        {notice && (
-          <div className="editor-notice" role="status" data-testid="editor-notice">
-            {notice}
-          </div>
-        )}
-      </main>
-
-      {right && (
-        <Panel area="right" title={strings.panels.properties}>
-          {project && canvas && <SpreadProperties project={project} canvas={canvas} />}
-          {!selectedFrameOpen && <p className="empty">{strings.empty.properties}</p>}
-        </Panel>
-      )}
-
-      {bottom && (
-        <Panel area="bottom" title={strings.panels.spreads}>
-          <div className="spreads-panel">
-            <div className="spreads-side">
-              <SpreadsSummary />
-              {project && (
-                <button
-                  className="link-button"
-                  onClick={() => useEditorStore.getState().setOverview(!overview)}
-                  data-testid="open-overview"
-                >
-                  {overview ? strings.overview.back : strings.actions['view.overview']}
-                </button>
-              )}
-            </div>
-            {project && canvas && spreadCount > 0 && <SpreadStrip project={project} canvas={canvas} />}
-          </div>
-        </Panel>
-      )}
+      {views()}
 
       {dragging && <div className="drop-overlay">{strings.import.dropHint}</div>}
       {designOpen && projectProfile && (

@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+export type AppModule = 'library' | 'design' | 'review';
+
 /** Editor view state (not saved): which spread is open, which frame is selected or being cropped. */
 interface EditorState {
   spreadIndex: number;
@@ -15,9 +17,12 @@ interface EditorState {
   cropFrameId: string | undefined;
   /** Short message shown over the spread, e.g. why a drop did nothing. */
   notice: string | undefined;
-  /** The album overview (E8) is shown instead of the open spread. */
-  overview: boolean;
-  setOverview(overview: boolean): void;
+  /** Which part of the app fills the window: photos, the open spread or the whole album (E8). */
+  module: AppModule;
+  setModule(module: AppModule): void;
+  /** Trim, safe-zone and fold guides are drawn over the spread (E6). */
+  guides: boolean;
+  toggleGuides(): void;
   selectText(id: string | undefined): void;
   setEditingText(id: string | undefined): void;
   setEyedropper(target: EditorState['eyedropper']): void;
@@ -36,11 +41,13 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedFrameId: undefined,
   cropFrameId: undefined,
   notice: undefined,
-  overview: false,
+  module: 'design',
   selectedTextId: undefined,
   editingTextId: undefined,
   eyedropper: undefined,
-  setOverview: (overview) => set({ overview }),
+  setModule: (module) => set({ module }),
+  guides: true,
+  toggleGuides: () => set((s) => ({ guides: !s.guides })),
   selectText: (selectedTextId) =>
     set((s) => ({
       selectedTextId,

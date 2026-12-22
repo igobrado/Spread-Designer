@@ -29,6 +29,7 @@ import {
   toggleSpreadMode,
 } from './commands';
 import { useEditorStore } from './editorStore';
+import { FrameBar } from './FrameBar';
 import { FrameView } from './FrameView';
 import { newGestureKey, PHOTO_DRAG_TYPE } from './gestures';
 import { GuidesView } from './GuidesView';
@@ -49,6 +50,9 @@ interface View {
   /** While true, the spread is refitted when the window or spread changes. */
   fit: boolean;
 }
+
+/** Zoom of the open spread, for the canvas toolbar; set while a spread is shown. */
+export const canvasZoom: { zoomIn?(): void; zoomOut?(): void; fit?(): void } = {};
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 20;
@@ -78,6 +82,7 @@ export function SpreadCanvas(props: {
   const selectedTextId = useEditorStore((s) => s.selectedTextId);
   const editingTextId = useEditorStore((s) => s.editingTextId);
   const eyedropper = useEditorStore((s) => s.eyedropper);
+  const showGuides = useEditorStore((s) => s.guides);
   const [drag, setDrag] = useState<{ source: string; target: string | undefined }>();
   /** Lines the dragged frame snapped to, drawn while dragging (E5). */
   const [snap, setSnap] = useState<Pick<Snapped, 'x' | 'y'>>();
@@ -134,10 +139,24 @@ export function SpreadCanvas(props: {
     [apply],
   );
 
-  const zoomCentre = (factor: number): void => {
-    const host = hostRef.current;
-    if (host) zoomAt(factor, host.clientWidth / 2, host.clientHeight / 2);
-  };
+  const zoomCentre = useCallback(
+    (factor: number): void => {
+      const host = hostRef.current;
+      if (host) zoomAt(factor, host.clientWidth / 2, host.clientHeight / 2);
+    },
+    [zoomAt],
+  );
+
+  useEffect(() => {
+    canvasZoom.zoomIn = () => zoomCentre(STEP);
+    canvasZoom.zoomOut = () => zoomCentre(1 / STEP);
+    canvasZoom.fit = fit;
+    return () => {
+      delete canvasZoom.zoomIn;
+      delete canvasZoom.zoomOut;
+      delete canvasZoom.fit;
+    };
+  }, [fit, zoomCentre]);
 
   useActions({
     'view.zoomIn': () => zoomCentre(STEP),
@@ -564,7 +583,8 @@ export function SpreadCanvas(props: {
             />
           )}
         </div>
-        <GuidesView guides={guides} />
+        {showGuides && <GuidesView guides={guides} />}
+        {selected?.photoId && !cropFrameId && !drag && !snap && <FrameBar frame={selected} canvas={canvas} />}
       </div>
     </div>
   );

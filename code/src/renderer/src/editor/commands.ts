@@ -83,6 +83,38 @@ function shapeOf(node: LayoutNode, photoOf: (frameId: string) => string | undefi
 
 let variants: { spreadId: string; key: string; candidates: SpreadCandidate[] } | undefined;
 
+/** Layouts of the open grid spread for its photos, best first; cached until its photos change (A4). */
+export async function loadVariants(canvas: Canvas): Promise<SpreadCandidate[] | undefined> {
+  const { project } = useProjectStore.getState();
+  const spread = project?.spreads[useEditorStore.getState().spreadIndex];
+  if (!project || !spread || spread.mode !== 'grid' || !spread.tree) return undefined;
+  const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
+  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}`;
+  if (variants?.spreadId !== spread.id || variants.key !== key) {
+    const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
+    if (!candidates) return undefined;
+    variants = { spreadId: spread.id, key, candidates };
+  }
+  return variants.candidates;
+}
+
+/** Index of the candidate that matches the spread's current layout, or -1. */
+export function currentVariant(spreadId: string, candidates: readonly SpreadCandidate[]): number {
+  const latest = useProjectStore.getState().project?.spreads.find((s) => s.id === spreadId);
+  if (!latest?.tree) return -1;
+  const photoOf = new Map(latest.frames.map((f) => [f.id, f.photoId]));
+  const current = shapeOf(latest.tree, (id) => photoOf.get(id));
+  return candidates.findIndex((c) => shapeOf(c.tree, (id) => id) === current);
+}
+
+/** Lays the open spread out as `candidate`; the other spreads stay as they are. One undo step. */
+export function applyVariant(candidate: SpreadCandidate): void {
+  const { project } = useProjectStore.getState();
+  const spread = project?.spreads[useEditorStore.getState().spreadIndex];
+  if (!spread) return;
+  useProjectStore.getState().update((p) => applyCandidate(p, spread.id, candidate));
+}
+
 /** Shows the next or previous layout of the open spread; the other spreads stay as they are (A4). */
 export async function cycleVariant(delta: number, canvas: Canvas): Promise<void> {
   const { project } = useProjectStore.getState();
@@ -90,21 +122,11 @@ export async function cycleVariant(delta: number, canvas: Canvas): Promise<void>
   const spread = project?.spreads[spreadIndex];
   if (!project || !spread) return;
   if (spread.mode !== 'grid' || !spread.tree) return showNotice(t.noVariants);
-  const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
-  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}`;
-  if (variants?.spreadId !== spread.id || variants.key !== key) {
-    const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
-    if (!candidates) return;
-    variants = { spreadId: spread.id, key, candidates };
-  }
-  const { candidates } = variants;
+  const candidates = await loadVariants(canvas);
+  if (!candidates) return;
   if (candidates.length < 2) return showNotice(t.noVariants);
   // The spread may have changed since the last press (undo, swap): find where it is now.
-  const latest = useProjectStore.getState().project?.spreads.find((s) => s.id === spread.id);
-  if (!latest?.tree) return;
-  const photoOf = new Map(latest.frames.map((f) => [f.id, f.photoId]));
-  const current = shapeOf(latest.tree, (id) => photoOf.get(id));
-  const at = candidates.findIndex((c) => shapeOf(c.tree, (id) => id) === current);
+  const at = currentVariant(spread.id, candidates);
   const next =
     ((((at < 0 ? (delta > 0 ? -1 : 0) : at) + delta) % candidates.length) + candidates.length) %
     candidates.length;

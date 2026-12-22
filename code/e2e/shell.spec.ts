@@ -1,6 +1,7 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { launchApp } from './launch';
 import { clickMenu as click } from './menu';
+import { createProjectViaUi } from './project';
 
 let app: ElectronApplication;
 let page: Page;
@@ -22,27 +23,40 @@ const bodyBackground = (): Promise<string> =>
 
 test('switching theme changes colours without a restart', async () => {
   await clickMenu('view.theme.dark');
-  await expect.poll(bodyBackground).toBe('rgb(31, 31, 31)');
+  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
   await clickMenu('view.theme.light');
-  await expect.poll(bodyBackground).toBe('rgb(236, 236, 236)');
+  await expect.poll(bodyBackground).toBe('rgb(244, 244, 242)');
 });
 
-test('menu actions hide and show panels', async () => {
-  await expect(page.getByTestId('panel-left')).toBeVisible();
+test('menu actions hide and show panels and switch modules', async () => {
+  await createProjectViaUi(app, page, 'Panels');
+  await expect(page.getByTestId('panel-photos')).toBeVisible();
   await clickMenu('view.toggleLeftPanel');
-  await expect(page.getByTestId('panel-left')).toHaveCount(0);
+  await expect(page.getByTestId('panel-photos')).toHaveCount(0);
   await clickMenu('view.toggleLeftPanel');
-  await expect(page.getByTestId('panel-left')).toBeVisible();
+  await expect(page.getByTestId('panel-photos')).toBeVisible();
 
   await clickMenu('view.toggleBottomPanel');
-  await expect(page.getByTestId('panel-bottom')).toHaveCount(0);
+  await expect(page.getByTestId('panel-spreads')).toHaveCount(0);
+  await clickMenu('view.toggleRightPanel');
+  await expect(page.getByTestId('panel-inspector')).toHaveCount(0);
+  await clickMenu('view.toggleRightPanel');
+
+  // Library shows the filters on the left; Review shows the album overview.
+  await clickMenu('view.library');
+  await expect(page.getByTestId('panel-filters')).toBeVisible();
+  await expect(page.getByTestId('module-library')).toHaveAttribute('aria-pressed', 'true');
+  await clickMenu('view.review');
+  await expect(page.getByTestId('album-overview')).toBeVisible();
+  await page.getByTestId('module-design').click();
+  await expect(page.getByTestId('album-overview')).toHaveCount(0);
 });
 
 test('? opens the shortcut list generated from the registry', async () => {
   await page.locator('body').press('Shift+Slash');
   const dialog = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Show/Hide Photos Panel');
+  await expect(dialog).toContainText('Show/Hide Photos');
   await expect(dialog).toContainText('F7');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

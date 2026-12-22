@@ -23,8 +23,18 @@ test('scrolls 2000 photos without long tasks', async () => {
   await createProjectViaUi(app, page, 'Scroll Test');
   await importFolder(page, dir, 2000, 180_000);
 
-  // Only the rows in view are mounted.
+  // The strip under the spreads mounts only the photos in view and scrolls sideways.
+  const strip = page.getByTestId('photo-grid');
+  expect(await strip.getByRole('option').count()).toBeLessThan(100);
+  await strip.evaluate((row) => (row.scrollLeft = row.scrollWidth));
+  await expect(cell(page, '1999.jpg')).toBeVisible();
+  expect(await strip.getByRole('option').count()).toBeLessThan(100);
+
+  // The Library grid mounts only the rows in view.
+  await page.getByTestId('module-library').click();
   expect(await page.getByTestId('photo-grid').getByRole('option').count()).toBeLessThan(200);
+  // Measure scrolling, not the first paint of the grid that just opened.
+  await page.waitForTimeout(1000);
 
   const longTasks = await page.getByTestId('photo-grid').evaluate(async (grid) => {
     const durations: number[] = [];
@@ -131,7 +141,7 @@ test('camera clocks, marks, usage and combined filters', async () => {
   // Filters combine: 4+ stars and unused, then portrait on top.
   await page.getByLabel('Rating', { exact: true }).selectOption('4');
   expect(await stripNames(page)).toEqual(['a1.jpg', 'a2.jpg', 'b1.jpg']);
-  await page.getByLabel('Unused only').check();
+  await page.getByRole('button', { name: /^Unused/ }).click();
   expect(await stripNames(page)).toEqual(['a1.jpg', 'a2.jpg']);
   await expect(page.getByTestId('photo-count')).toHaveText('2 of 5 photos');
   await page.getByLabel('Orientation').selectOption('portrait');

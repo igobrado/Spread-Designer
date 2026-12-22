@@ -17,11 +17,11 @@ function warningText(w: AutoDesignWarning): string {
   }
 }
 
-/** Spreads panel content until the spread strip exists (phase 4): count and auto-design warnings. */
+/** Spread count and the last auto-design's warnings, in the header of the spreads dock. */
 export function SpreadsSummary(): JSX.Element {
   const count = useProjectStore((s) => s.project?.spreads.length ?? 0);
   const warnings = useAlbumStore((s) => s.warnings);
-  if (count === 0) return <p className="empty">{strings.empty.spreads}</p>;
+  if (count === 0) return <span className="dock-meta">{strings.empty.spreads}</span>;
   return (
     <div className="spreads-summary">
       <span data-testid="spreads-summary">

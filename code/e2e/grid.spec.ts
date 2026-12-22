@@ -94,5 +94,24 @@ test('layout variants cycle for the open spread only', async () => {
   await clickMenu(app, 'layout.prevVariant');
   await expect(page.getByTestId('editor-notice')).toHaveText(/Layout 1 of \d+/);
   await expect.poll(() => spreadIn(file).tree).toEqual(start.tree);
+
+  // The inspector draws the layouts; a click applies one as a single undo step.
+  const variants = page.getByTestId('layout-variant');
+  await expect(variants.nth(2)).toBeVisible();
+  await variants.nth(2).click();
+  await expect(variants.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => JSON.stringify(spreadIn(file).tree)).not.toBe(JSON.stringify(start.tree));
+  await expectUndoTo(app, file, start);
+  await app.close();
+});
+
+test('the bar over a selected photo removes it', async () => {
+  const { app, page, file } = await openGridSpread();
+  const start = spreadIn(file);
+  await page.locator(`[data-frame-id="${start.frames[0]!.id}"]`).click();
+  await expect(page.getByTestId('frame-bar')).toBeVisible();
+  await page.getByTestId('frame-bar-remove').click();
+  await expect(page.getByTestId('frame')).toHaveCount(2);
+  await expectUndoTo(app, file, start);
   await app.close();
 });

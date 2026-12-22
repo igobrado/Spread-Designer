@@ -14,7 +14,7 @@ const SPREAD_DRAG_TYPE = 'application/x-sd-spread';
 export function AlbumOverview(props: { project: Project; canvas: { w: number; h: number } }): JSX.Element {
   const { project, canvas } = props;
   const current = useEditorStore((s) => s.spreadIndex);
-  const { setSpread, setOverview } = useEditorStore.getState();
+  const { setSpread, setModule } = useEditorStore.getState();
   const [drop, setDrop] = useState<{ index: number; side: 'before' | 'after' }>();
   const photos = new Map<string, Photo>(project.photos.map((p) => [p.id, p]));
 
@@ -25,19 +25,19 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
         e.preventDefault();
         deleteCurrentSpread();
       } else if (e.key === 'Escape' || e.key === 'Enter') {
-        setOverview(false);
+        setModule('design');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setOverview]);
+  }, [setModule]);
 
   return (
     <div className="overview" data-testid="album-overview">
-      <div className="overview-toolbar">
-        <span className="overview-title">{t.title}</span>
+      <div className="view-toolbar">
+        <span className="view-title">{t.title}</span>
         <span className="hint">{t.hint}</span>
-        <span className="topbar-spacer" />
+        <span className="spacer" />
         <button className="button" onClick={addSpreadAfterCurrent} data-testid="overview-add">
           {t.addSpread}
         </button>
@@ -48,9 +48,6 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
           data-testid="overview-delete"
         >
           {t.deleteSpread}
-        </button>
-        <button className="button button-primary" onClick={() => setOverview(false)}>
-          {t.back}
         </button>
       </div>
       {project.spreads.length === 0 && <p className="empty">{t.empty}</p>}
@@ -91,7 +88,7 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
               onClick={() => setSpread(i)}
               onDoubleClick={() => {
                 setSpread(i);
-                setOverview(false);
+                setModule('design');
               }}
             >
               <SpreadThumbPaper

@@ -136,10 +136,14 @@ describe('filters (P6)', () => {
   const usage = photoUsage({ spreads: [spread('l4used')] });
 
   it('combines rating and unused', () => {
-    expect(ids(filterPhotos(photos, { ...NO_FILTER, minRating: 4, unusedOnly: true }, usage))).toEqual([
+    expect(ids(filterPhotos(photos, { ...NO_FILTER, minRating: 4, usage: 'unused' }, usage))).toEqual([
       'p4',
       'l5',
     ]);
+  });
+
+  it('shows only the photos the album uses', () => {
+    expect(ids(filterPhotos(photos, { ...NO_FILTER, usage: 'used' }, usage))).toEqual(['l4used']);
   });
 
   it('filters by colour and orientation', () => {

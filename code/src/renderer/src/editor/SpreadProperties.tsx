@@ -1,5 +1,6 @@
-import { useRef, type JSX } from 'react';
-import { cropForCell, MAX_CROP_ZOOM } from '@shared/layout';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { frameDpi } from '@shared/albumCheck';
+import { cropForCell, LOW_DPI, MAX_CROP_ZOOM, type SpreadCandidate } from '@shared/layout';
 import type { FrameCrop, Project } from '@shared/model';
 import { fileName } from '@shared/photoBrowser';
 import { setFrameCrop } from '@shared/spreadEdit';
@@ -16,51 +17,140 @@ import { useFonts } from './fonts';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import {
+  addSpreadAfterCurrent,
   applyTemplateToCurrent,
+  applyVariant,
+  currentVariant,
+  deleteCurrentSpread,
+  loadVariants,
   removeTemplate,
   saveCurrentTemplate,
   moveSelectedLayer,
   removeSelectedFrame,
   toggleSelectedLock,
-  toggleSpreadMode,
 } from './commands';
 import { useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
 const MAX_ROTATION = 45;
+/** Layouts shown in the inspector; Album › Next Layout Variant reaches the rest. */
+const MAX_VARIANTS = 6;
 
 type Props = { project: Project; canvas: { w: number; h: number } };
 
-/** Layout mode of the open spread (E5), then the selected frame's properties. */
+/** Right-hand inspector: the selection first, then the open spread's layouts, background and size. */
 export function SpreadProperties(props: Props): JSX.Element | null {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spread = props.project.spreads[spreadIndex];
-  if (!spread) return null;
-  const te = strings.editor;
-  const set = (mode: 'grid' | 'free'): void => {
-    if (spread.mode !== mode) void toggleSpreadMode(props.canvas);
-  };
+  if (!spread) return <p className="empty panel-empty">{strings.editor.noSpreads}</p>;
   return (
-    <>
-      <div className="properties-section">
-        <div className="field">
-          <span className="field-label">{te.layout}</span>
-          <span className="segmented" role="group" aria-label={te.layout}>
-            <button aria-pressed={spread.mode === 'grid'} onClick={() => set('grid')} data-testid="mode-grid">
-              {te.grid}
-            </button>
-            <button aria-pressed={spread.mode === 'free'} onClick={() => set('free')} data-testid="mode-free">
-              {te.free}
-            </button>
-          </span>
-        </div>
-      </div>
-      <BackgroundSection {...props} />
-      <TextProperties {...props} />
+    <div className="panel-sections">
       <FrameProperties {...props} />
+      <TextProperties {...props} />
+      <LayoutsSection {...props} />
+      <BackgroundSection {...props} />
       <TemplatesSection {...props} />
-    </>
+      <SpreadSection {...props} />
+    </div>
+  );
+}
+
+/** Other layouts for the open grid spread's photos, drawn small; a click applies one (A4). */
+function LayoutsSection(props: Props): JSX.Element | null {
+  const { project, canvas } = props;
+  const spreadIndex = useEditorStore((s) => s.spreadIndex);
+  const spread = project.spreads[spreadIndex];
+  const [state, setState] = useState<{ key: string; candidates: SpreadCandidate[] }>();
+  const ti = strings.inspector;
+  const photoIds = spread?.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort() ?? [];
+  const key = spread
+    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}`
+    : '';
+
+  useEffect(() => {
+    if (!spread || spread.mode !== 'grid' || !spread.tree) return;
+    let live = true;
+    void loadVariants(canvas).then((candidates) => {
+      if (live && candidates) setState({ key, candidates: candidates.slice(0, MAX_VARIANTS) });
+    });
+    return () => {
+      live = false;
+    };
+    // `key` covers everything the candidates depend on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  if (!spread || photoIds.length === 0) return null;
+  const ready = state?.key === key ? state.candidates : undefined;
+  const current = ready ? currentVariant(spread.id, ready) : -1;
+  return (
+    <section className="panel-section" data-testid="layouts">
+      <div className="section-head">
+        <h2 className="section-title">{ti.layouts}</h2>
+        <span className="section-meta">{ti.photosOnSpread(photoIds.length)}</span>
+      </div>
+      {spread.mode !== 'grid' ? (
+        <p className="hint">{ti.layoutsFree}</p>
+      ) : !ready ? (
+        <p className="hint">{ti.layoutsLoading}</p>
+      ) : ready.length < 2 ? (
+        <p className="hint">{strings.editor.noVariants}</p>
+      ) : (
+        <div className="variant-grid">
+          {ready.map((c, n) => (
+            <button
+              key={n}
+              className="variant"
+              aria-pressed={n === current}
+              aria-label={ti.layoutN(n + 1)}
+              title={ti.layoutN(n + 1)}
+              onClick={() => applyVariant(c)}
+              data-testid="layout-variant"
+              style={{ aspectRatio: `${canvas.w} / ${canvas.h}` }}
+            >
+              {Object.entries(c.rects).map(([id, r]) => (
+                <span
+                  key={id}
+                  className="variant-cell"
+                  style={{
+                    left: `${(r.x / canvas.w) * 100}%`,
+                    top: `${(r.y / canvas.h) * 100}%`,
+                    width: `${(r.w / canvas.w) * 100}%`,
+                    height: `${(r.h / canvas.h) * 100}%`,
+                  }}
+                />
+              ))}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Size and margin of the open spread; add or delete spreads (E8). */
+function SpreadSection(props: Props): JSX.Element {
+  const ti = strings.inspector;
+  const round = (v: number): number => Math.round(v * 10) / 10;
+  return (
+    <section className="panel-section">
+      <h2 className="section-title">{ti.spread}</h2>
+      <dl className="info-list">
+        <dt>{ti.size}</dt>
+        <dd>{ti.sizeMm(round(props.canvas.w), round(props.canvas.h))}</dd>
+        <dt>{ti.margin}</dt>
+        <dd>{ti.mm(round(props.project.settings.marginMm))}</dd>
+      </dl>
+      <div className="frame-actions">
+        <button className="button" onClick={addSpreadAfterCurrent}>
+          {strings.actions['album.addSpread']}
+        </button>
+        <button className="button" onClick={deleteCurrentSpread}>
+          {strings.actions['album.deleteSpread']}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -76,6 +166,7 @@ function FrameProperties(props: Props): JSX.Element | null {
   const frame = spread?.frames.find((f) => f.id === frameId);
   const photo = frame?.photoId ? project.photos.find((p) => p.id === frame.photoId) : undefined;
   if (!spread || !frame || !photo) return null;
+  const dpi = frameDpi(frame, photo);
 
   const setCrop = (crop: FrameCrop, key?: string): void =>
     useProjectStore
@@ -86,12 +177,24 @@ function FrameProperties(props: Props): JSX.Element | null {
   };
 
   return (
-    <div className="frame-properties properties-section" data-testid="frame-properties">
-      <div className="field">
-        <span className="field-label">{t.photo}</span>
-        <span className="field-value" title={photo.path}>
-          {fileName(photo.path)}
-        </span>
+    <section className="panel-section" data-testid="frame-properties">
+      <h2 className="section-title">{t.photo}</h2>
+      <div className="photo-summary-row">
+        <img
+          className="photo-summary-thumb"
+          src={`sdimg://thumb/${photo.quickHash}`}
+          alt=""
+          draggable={false}
+        />
+        <div className="photo-summary-text">
+          <span className="field-value" title={photo.path}>
+            {fileName(photo.path)}
+          </span>
+          <span className="hint">{strings.library.sizePx(photo.widthPx, photo.heightPx)}</span>
+          <span className={dpi < LOW_DPI ? 'dpi dpi-low' : 'dpi'}>
+            {dpi < LOW_DPI ? strings.editor.lowDpiDetail(dpi, LOW_DPI) : t.prints(dpi)}
+          </span>
+        </div>
       </div>
       <label className="field">
         <span className="field-label">{t.zoom}</span>
@@ -161,7 +264,7 @@ function FrameProperties(props: Props): JSX.Element | null {
           </label>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -174,8 +277,8 @@ function TemplatesSection(props: Props): JSX.Element | null {
   const count = photoCount(spread);
   const templates = templatesFor(props.project, spread);
   return (
-    <div className="properties-section" data-testid="templates">
-      <span className="field-label">{tt.title}</span>
+    <section className="panel-section" data-testid="templates">
+      <h2 className="section-title">{tt.title}</h2>
       {count > 0 &&
         (templates.length ? (
           <ul className="template-list">
@@ -213,7 +316,7 @@ function TemplatesSection(props: Props): JSX.Element | null {
           {tt.save}
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -276,8 +379,8 @@ function BackgroundSection(props: Props): JSX.Element | null {
   const album = props.project.settings.background;
   const update = useProjectStore.getState().update;
   return (
-    <div className="properties-section" data-testid="background">
-      <span className="field-label">{tb.title}</span>
+    <section className="panel-section" data-testid="background">
+      <h2 className="section-title">{tb.title}</h2>
       <ColourField
         label={tb.spread}
         value={spread.background ?? album}
@@ -304,7 +407,7 @@ function BackgroundSection(props: Props): JSX.Element | null {
         onChange={(c, merge) => update((p) => setProjectBackground(p, c), { merge })}
       />
       {picking && <p className="hint">{tb.picking}</p>}
-    </div>
+    </section>
   );
 }
 
@@ -324,8 +427,8 @@ function TextProperties(props: Props): JSX.Element | null {
   const missing = loaded ? missingFonts(props.project, installed) : [];
   const options = families.includes(box.fontFamily) ? families : [box.fontFamily, ...families];
   return (
-    <div className="properties-section" data-testid="text-properties">
-      <span className="field-label">{tt.title}</span>
+    <section className="panel-section" data-testid="text-properties">
+      <h2 className="section-title">{tt.title}</h2>
       <label className="field">
         <span className="field-label">{tt.font}</span>
         <select
@@ -407,6 +510,6 @@ function TextProperties(props: Props): JSX.Element | null {
           {tt.remove}
         </button>
       </div>
-    </div>
+    </section>
   );
 }

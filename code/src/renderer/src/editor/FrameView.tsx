@@ -1,5 +1,6 @@
 import type { JSX, PointerEvent } from 'react';
-import { coverSize, effectiveDpi, LOW_DPI, photoPlacement } from '@shared/layout';
+import { frameDpi } from '@shared/albumCheck';
+import { LOW_DPI, photoPlacement } from '@shared/layout';
 import type { Frame, Photo } from '@shared/model';
 import { strings } from '@shared/strings';
 
@@ -42,7 +43,7 @@ export function FrameView(props: {
     return <div className="frame frame-empty" style={style} title={t.emptyFrame} {...common} />;
   }
   const place = photoPlacement(photo, rect, crop);
-  const dpi = Math.round(effectiveDpi(photo, coverSize(rect, crop.rotation), crop.zoom));
+  const dpi = frameDpi(frame, photo);
   const low = dpi < LOW_DPI;
   return (
     <div className="frame" style={style} data-photo-id={photo.id} data-low-dpi={low || undefined} {...common}>

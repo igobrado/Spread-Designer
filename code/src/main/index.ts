@@ -121,7 +121,7 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     // Matches --color-bg so the window never flashes the wrong colour before the UI paints.
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1f1f1f' : '#ececec',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1d1d1f' : '#f4f4f2',
     title: strings.appName,
     webPreferences: {
       ...secureWebPreferences,

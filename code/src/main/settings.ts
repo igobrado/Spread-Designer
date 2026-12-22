@@ -11,7 +11,7 @@ export interface AppSettings {
 
 export const RECENT_LIMIT = 10;
 
-export const defaultSettings: AppSettings = { theme: 'system', recent: [] };
+export const defaultSettings: AppSettings = { theme: 'dark', recent: [] };
 
 export function addRecent(recent: string[], path: string): string[] {
   return [path, ...recent.filter((p) => p !== path)].slice(0, RECENT_LIMIT);
