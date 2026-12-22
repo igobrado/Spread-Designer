@@ -2,6 +2,7 @@
 export * from './affine';
 export * from './crop';
 export * from './fit';
+export * from './pages';
 export * from './spread';
 export * from './topologies';
 export * from './album';

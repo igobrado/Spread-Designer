@@ -53,7 +53,7 @@ function gridProject(onSpread: number): Project {
     photos: Array.from({ length: 6 }, (_, i) => photo(i)),
     spreads: [{ id: 's', mode: 'grid', frames: [], texts: [] }],
   };
-  const ctx = gridContext(p, canvas);
+  const ctx = gridContext(p, canvas, 's');
   for (let i = 0; i < onSpread; i++) {
     const photos = gridPhotos(p, 's', `p${i}`)!;
     p = applyCandidate(
@@ -83,7 +83,7 @@ describe('free mode (E5)', () => {
       spreadOf(free).frames[1]!.id,
       true,
     );
-    const ctx = gridContext(moved, canvas);
+    const ctx = gridContext(moved, canvas, 's');
     const candidate = layoutSpread(spreadPhotos(moved, 's')!, ctx.zone, {
       gapMm: ctx.gapMm,
       gutterZoneMm: ctx.gutterZoneMm,
@@ -100,10 +100,10 @@ describe('free mode (E5)', () => {
     const [a, b] = spreadOf(p).frames;
     p = setLocked(p, 's', a!.id, true);
     expect(setFrameRect(p, 's', a!.id, { x: 0, y: 0, w: 50, h: 50 })).toBe(p);
-    expect(removeFrame(p, 's', a!.id, gridContext(p, canvas))).toBe(p);
-    expect(swapFrames(p, 's', a!.id, b!.id, gridContext(p, canvas))).toBe(p);
+    expect(removeFrame(p, 's', a!.id, gridContext(p, canvas, 's'))).toBe(p);
+    expect(swapFrames(p, 's', a!.id, b!.id, gridContext(p, canvas, 's'))).toBe(p);
     p = setLocked(p, 's', a!.id, false);
-    expect(spreadOf(removeFrame(p, 's', a!.id, gridContext(p, canvas))).frames).toHaveLength(1);
+    expect(spreadOf(removeFrame(p, 's', a!.id, gridContext(p, canvas, 's'))).frames).toHaveLength(1);
   });
 
   it('moves frames one layer up and down', () => {

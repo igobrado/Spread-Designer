@@ -104,6 +104,8 @@
   --color-guide-safe: rgb(110 170 255 / 60%);
   --color-guide-gutter: rgb(255 170 0 / 12%);
   --color-guide-centre: rgb(255 170 0 / 45%);
+  --color-blank-page: rgb(70 70 74 / 82%);
+  --color-blank-page-text: rgb(255 255 255 / 85%);
   --color-snap: #ff3dbb;
   --shadow-paper: 0 10px 40px rgb(0 0 0 / 45%), 0 0 0 1px rgb(0 0 0 / 25%);
   --shadow-raised: 0 6px 20px rgb(0 0 0 / 40%);
@@ -143,6 +145,8 @@
   --color-guide-safe: rgb(31 111 229 / 60%);
   --color-guide-gutter: rgb(230 140 0 / 14%);
   --color-guide-centre: rgb(230 140 0 / 55%);
+  --color-blank-page: rgb(70 70 74 / 82%);
+  --color-blank-page-text: rgb(255 255 255 / 85%);
   --color-snap: #e0009b;
   --shadow-paper: 0 6px 24px rgb(0 0 0 / 18%), 0 0 0 1px rgb(0 0 0 / 8%);
   --shadow-raised: 0 6px 20px rgb(0 0 0 / 15%);

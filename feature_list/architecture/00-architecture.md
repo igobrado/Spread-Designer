@@ -134,7 +134,7 @@ Pravila:
 2. **Uklapanje.** Zona je platno minus margina. Stablo se uklopi po visini ili širini i centrira. Ćelija uvijek ima točan omjer svoje fotke: fotke se nikad ne režu automatski, pa uz rubove smije ostati prazan prostor.
 3. **Kandidati.** Biblioteka ručno složenih topologija za 1–8 fotki, svaka s rasporedima koji čuvaju kronologiju.
 4. **Ocjena.** Zbroj kazni: prazan prostor, lice ili rez fotke u zoni pregiba kod magazine uveza, istaknuta fotka koja nije najveća (A3), redoslijed, ravnoteža lijeve i desne strane. Najbolji kandidat je raspored, a sljedeći su varijante (A4).
-5. **Cijeli album (A1).** Fotke se, po vremenu snimanja, podijele u spreadove prema `photosPerSpread` i ciljnom broju spreadova; istaknute fotke dobiju vlastitu stranicu ili spread. Zatim se svaki spread složi gornjim koracima.
+5. **Cijeli album (A1).** Fotke se, po vremenu snimanja, podijele u spreadove prema `photosPerSpread` i ciljnom broju spreadova; istaknute fotke dobiju vlastitu stranicu ili spread. Zatim se svaki spread složi gornjim koracima. Prvi spread ima samo desnu, a zadnji samo lijevu stranicu; druga polovica je uz korice i ostaje prazna (`layout/pages.ts`).
 6. **Obrez unutar ćelije.** `scale = max(ćelija_w / slika_w, ćelija_h / slika_h) × zoom`; centar je središte lica ako ih ima, inače sredina fotke.
 7. **Efektivni DPI (E7).** `slika_px / (ćelija_mm / 25,4 × zoom)`; ispod 200 DPI upozorenje.
 

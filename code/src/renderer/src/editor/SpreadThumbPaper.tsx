@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { stackOrder } from '@shared/freeEdit';
+import type { Side } from '@shared/layout';
 import type { Photo, Spread } from '@shared/model';
 
 /** A spread drawn small from thumbnails, for the strip and the album overview. */
@@ -8,6 +9,8 @@ export function SpreadThumbPaper(props: {
   photos: ReadonlyMap<string, Photo>;
   canvas: { w: number; h: number };
   background: string;
+  /** The only printed page, on the first and last spread. */
+  side: Side | undefined;
 }): JSX.Element {
   const { spread, photos, canvas } = props;
   return (
@@ -43,6 +46,7 @@ export function SpreadThumbPaper(props: {
           </span>
         );
       })}
+      {props.side && <span className={`blank-page blank-page-${props.side === 'left' ? 'right' : 'left'}`} />}
     </span>
   );
 }

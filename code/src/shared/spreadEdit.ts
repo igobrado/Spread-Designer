@@ -10,26 +10,43 @@ import {
   fitTree,
   layoutByRatios,
   MAX_PHOTOS_PER_SPREAD,
+  photoZone,
+  printedSide,
   removeCell,
   swapCells,
-  zoneOf,
   type LayoutPhoto,
+  type Side,
   type SpreadCandidate,
 } from './layout';
 import type { Frame, FrameCrop, LayoutNode, Photo, Project, RectMm, Spread } from './model';
 import { sortPhotos } from './photoBrowser';
 
 export interface GridContext {
-  /** Area for photos: the canvas less the margin. */
+  /** Area for photos: the spread's printed pages less the margin. */
   zone: RectMm;
   gapMm: number;
-  /** Fold zone either side of the centre; 0 for layflat. */
+  /** Fold zone either side of the centre; 0 for layflat and one-page spreads. */
   gutterZoneMm: number;
 }
 
-export function gridContext(project: Project, canvas: { w: number; h: number }): GridContext {
+/** The only printed page of a spread: the album's first and last spread have one (see pages.ts). */
+export function spreadSide(project: Project, spreadId: string): Side | undefined {
+  const index = project.spreads.findIndex((s) => s.id === spreadId);
+  return printedSide(index, project.spreads.length);
+}
+
+export function gridContext(
+  project: Project,
+  canvas: { w: number; h: number },
+  spreadId: string,
+): GridContext {
   const s = project.settings;
-  return { zone: zoneOf(canvas, s.marginMm), gapMm: s.gapMm, gutterZoneMm: s.gutterZoneMm };
+  const side = spreadSide(project, spreadId);
+  return {
+    zone: photoZone(canvas, side, s.marginMm, s.gutterZoneMm),
+    gapMm: s.gapMm,
+    gutterZoneMm: side ? 0 : s.gutterZoneMm,
+  };
 }
 
 export function withSpread(project: Project, spreadId: string, change: (spread: Spread) => Spread): Project {

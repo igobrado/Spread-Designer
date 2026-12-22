@@ -55,9 +55,9 @@ export async function openAlbum(
     ...project,
     spreads: spreads.map((_, i) => ({ id: `s${i + 1}`, mode: 'grid', frames: [], texts: [] })),
   };
-  const ctx = gridContext(project, canvas);
   const byName = (n: string): string => project.photos.find((p) => p.path.endsWith(`${n}.jpg`))!.id;
   spreads.forEach((names, i) => {
+    const ctx = gridContext(project, canvas, `s${i + 1}`);
     for (const name of names) {
       const photos = gridPhotos(project, `s${i + 1}`, byName(name))!;
       const best = layoutSpread(photos, ctx.zone, { gapMm: ctx.gapMm, gutterZoneMm: ctx.gutterZoneMm })[0]!;

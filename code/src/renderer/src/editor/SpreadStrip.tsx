@@ -3,6 +3,7 @@ import { lowDpiFrames } from '@shared/albumCheck';
 import type { Photo, Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { useEditorStore } from './editorStore';
+import { printedSide } from '@shared/layout';
 import { SpreadThumbPaper } from './SpreadThumbPaper';
 
 /** Every spread as a small picture with its number; click to open it (architecture §8). */
@@ -42,6 +43,7 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
             <span className="spread-thumb-wrap">
               <SpreadThumbPaper
                 spread={spread}
+                side={printedSide(i, project.spreads.length)}
                 photos={photos}
                 canvas={canvas}
                 background={project.settings.background}

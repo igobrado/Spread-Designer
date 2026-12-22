@@ -57,7 +57,7 @@ let ids = 0;
 const newId = (): string => `f${ids++}`;
 
 function addPhoto(project: Project, ...photoIds: string[]): Project {
-  const ctx = gridContext(project, canvas);
+  const ctx = gridContext(project, canvas, 's');
   let p = project;
   for (const id of photoIds) {
     const photos = gridPhotos(p, 's', id);
@@ -122,7 +122,7 @@ function covers(p: Photo, rect: { w: number; h: number }, crop: Spread['frames']
 describe('smart grid editing (E1–E4)', () => {
   it('keeps equal gaps after adding, swapping, moving a divider and removing', () => {
     let p = setup(8, 4);
-    const ctx = gridContext(p, canvas);
+    const ctx = gridContext(p, canvas, 's');
     expectEqualGaps(spreadOf(p), ctx.zone, ctx.gapMm);
 
     // Add (E1): a new leaf, laid out again.
@@ -200,7 +200,7 @@ describe('smart grid editing (E1–E4)', () => {
 
   it('removing the last frame leaves an empty grid spread that can take photos again', () => {
     let p = setup(2, 1);
-    const ctx = gridContext(p, canvas);
+    const ctx = gridContext(p, canvas, 's');
     p = removeFrame(p, 's', spreadOf(p).frames[0]!.id, ctx);
     expect(spreadOf(p).frames).toEqual([]);
     expect(spreadOf(p).tree).toBeUndefined();
@@ -213,7 +213,7 @@ describe('smart grid editing (E1–E4)', () => {
     const { tree: _, ...free } = spreadOf(p);
     p = { ...p, spreads: [{ ...free, mode: 'free' }] };
     const [a, b] = spreadOf(p).frames;
-    p = swapFrames(p, 's', a!.id, b!.id, gridContext(p, canvas));
+    p = swapFrames(p, 's', a!.id, b!.id, gridContext(p, canvas, 's'));
     expect(spreadOf(p).frames[0]!.rect).toEqual(a!.rect);
     expect(spreadOf(p).frames[0]!.photoId).toBe(b!.photoId);
     expect(spreadOf(p).frames[1]!.photoId).toBe(a!.photoId);

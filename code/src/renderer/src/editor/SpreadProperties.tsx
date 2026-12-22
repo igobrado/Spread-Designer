@@ -3,7 +3,7 @@ import { frameDpi } from '@shared/albumCheck';
 import { cropForCell, LOW_DPI, MAX_CROP_ZOOM, type SpreadCandidate } from '@shared/layout';
 import type { FrameCrop, Project } from '@shared/model';
 import { fileName } from '@shared/photoBrowser';
-import { setFrameCrop } from '@shared/spreadEdit';
+import { setFrameCrop, spreadSide } from '@shared/spreadEdit';
 import { canSaveTemplate, photoCount, templatesFor } from '@shared/albumEdit';
 import type { TextBox } from '@shared/model';
 import {
@@ -65,7 +65,7 @@ function LayoutsSection(props: Props): JSX.Element | null {
   const ti = strings.inspector;
   const photoIds = spread?.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort() ?? [];
   const key = spread
-    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}`
+    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}`
     : '';
 
   useEffect(() => {
@@ -143,10 +143,10 @@ function SpreadSection(props: Props): JSX.Element {
         <dd>{ti.mm(round(props.project.settings.marginMm))}</dd>
       </dl>
       <div className="frame-actions">
-        <button className="button" onClick={addSpreadAfterCurrent}>
+        <button className="button" onClick={() => addSpreadAfterCurrent(props.canvas)}>
           {strings.actions['album.addSpread']}
         </button>
-        <button className="button" onClick={deleteCurrentSpread}>
+        <button className="button" onClick={() => deleteCurrentSpread(props.canvas)}>
           {strings.actions['album.deleteSpread']}
         </button>
       </div>

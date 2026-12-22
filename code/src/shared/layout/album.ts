@@ -3,9 +3,9 @@
  * spreads, hero photos get a page of their own (A3), and every spread is laid out with
  * layoutSpread. Pure, so it runs in a Web Worker and in tests.
  */
-import type { Frame, LayoutNode, Photo, RectMm, Spread } from '../model';
+import type { Frame, LayoutNode, Photo, Spread } from '../model';
 import { sortPhotos } from '../photoBrowser';
-import { zoneOf } from './fit';
+import { photoZone, printedSide } from './pages';
 import { layoutSpread, type LayoutPhoto, type SpreadCandidate } from './spread';
 import { MAX_PHOTOS_PER_SPREAD } from './topologies';
 
@@ -41,7 +41,7 @@ export interface SpreadPlan {
   hero?: { index: number; side: 'left' | 'right' } | undefined;
 }
 
-/** Photos on the other page of a hero spread. */
+/** Photos on one page: next to a hero, or on the first and last spread. */
 export function companionMax(max: number): number {
   return Math.max(1, Math.ceil(max / 2));
 }
@@ -49,8 +49,9 @@ export function companionMax(max: number): number {
 /**
  * Splits `heroes` (one flag per photo, in capture order) into `spreads` runs. A run without a
  * hero holds min…max photos; a hero starts or ends its run, alone on its page, with up to
- * companionMax photos on the other page; two heroes may share a spread, one per page. Runs are
- * kept as even as possible. Undefined when the photos cannot fill exactly that many spreads.
+ * companionMax photos on the other page; two heroes may share a spread, one per page. The first
+ * and last run have one page: up to companionMax photos, or one hero. Runs are kept as even as
+ * possible per page. Undefined when the photos cannot fill exactly that many spreads.
  */
 export function planSpreads(
   heroes: readonly boolean[],
@@ -62,16 +63,25 @@ export function planSpreads(
   const max = Math.min(perSpread.max, MAX_PHOTOS_PER_SPREAD);
   const min = Math.min(Math.max(1, perSpread.min), max);
   const companions = companionMax(max);
-  const ideal = n / spreads;
+  // The first and last spread have one page each, so together they count as one spread.
+  const ideal = n / Math.max(1, spreads - 1);
   const longest = Math.max(max, companions + 1);
 
   const heroPrefix = [0];
   for (const h of heroes) heroPrefix.push((heroPrefix.at(-1) ?? 0) + (h ? 1 : 0));
 
   /** Cost and hero placement of run [i, j), or undefined if not allowed. */
-  const run = (i: number, j: number): { cost: number; hero?: SpreadPlan['hero'] } | undefined => {
+  const run = (
+    i: number,
+    j: number,
+    onePage: boolean,
+  ): { cost: number; hero?: SpreadPlan['hero'] } | undefined => {
     const size = j - i;
     const count = (heroPrefix[j] ?? 0) - (heroPrefix[i] ?? 0);
+    if (onePage) {
+      const fits = count === 0 ? size <= companions : size === 1;
+      return fits ? { cost: (size - ideal / 2) ** 2 } : undefined;
+    }
     if (count === 0) return size >= min && size <= max ? { cost: (size - ideal) ** 2 } : undefined;
     if (count === 2 && size === 2) return { cost: (size - ideal) ** 2 };
     if (count !== 1 || size > companions + 1) return undefined;
@@ -80,6 +90,8 @@ export function planSpreads(
     if (heroes[j - 1]) return { cost: (size - heroIdeal) ** 2, hero: { index: j - 1, side: 'right' } };
     return undefined;
   };
+
+  const onePage = (k: number): boolean => printedSide(k - 1, spreads) !== undefined;
 
   // best[k][i]: cheapest way to put the first i photos into k spreads.
   const best: number[][] = Array.from({ length: spreads + 1 }, () => new Array<number>(n + 1).fill(Infinity));
@@ -92,7 +104,7 @@ export function planSpreads(
       for (let i = Math.max(0, j - longest); i < j; i++) {
         const before = prev[i] ?? Infinity;
         if (before === Infinity) continue;
-        const r = run(i, j);
+        const r = run(i, j, onePage(k));
         if (!r) continue;
         const total = before + r.cost;
         // Strictly smaller keeps the earliest split on ties: the same input gives the same plan.
@@ -109,7 +121,7 @@ export function planSpreads(
   let j = n;
   for (let k = spreads; k > 0; k--) {
     const i = (from[k] as number[])[j] as number;
-    plans.unshift({ start: i, end: j, hero: run(i, j)?.hero });
+    plans.unshift({ start: i, end: j, hero: run(i, j, onePage(k))?.hero });
     j = i;
   }
   return plans;
@@ -156,23 +168,6 @@ function framesOf(candidate: SpreadCandidate, newId: () => string): { frames: Fr
   return { frames, tree: remap(candidate.tree) };
 }
 
-/** Page zones: the margin on every side, and at least the fold zone at the inner edge. */
-function pageZone(
-  canvas: { w: number; h: number },
-  side: 'left' | 'right',
-  margin: number,
-  fold: number,
-): RectMm {
-  const inner = Math.max(margin, fold);
-  const half = canvas.w / 2;
-  return {
-    x: side === 'left' ? margin : half + inner,
-    y: margin,
-    w: half - margin - inner,
-    h: canvas.h - 2 * margin,
-  };
-}
-
 export function autoDesign(
   photos: readonly Photo[],
   options: AutoDesignOptions,
@@ -197,16 +192,21 @@ export function autoDesign(
   if (count < options.productSpreads.min)
     warnings.push({ kind: 'too-few-spreads', count, min: options.productSpreads.min });
 
-  const zone = zoneOf(options.canvas, options.marginMm);
-  const spreadOptions = { gapMm: options.gapMm, gutterZoneMm: options.gutterZoneMm, maxCandidates: 1 };
+  const zoneFor = (side: 'left' | 'right' | undefined) =>
+    photoZone(options.canvas, side, options.marginMm, options.gutterZoneMm);
 
-  const spreads = plans.map((plan): Spread => {
+  const spreads = plans.map((plan, index): Spread => {
+    const onlySide = printedSide(index, plans.length);
     const group = ordered.slice(plan.start, plan.end).map(toLayoutPhoto);
     const heroCount = group.filter((p) => p.hero).length;
 
-    if (!plan.hero && heroCount === 0) {
+    if (onlySide || (!plan.hero && heroCount === 0)) {
       const { frames, tree } = framesOf(
-        layoutSpread(group, zone, spreadOptions)[0] as SpreadCandidate,
+        layoutSpread(group, zoneFor(onlySide), {
+          gapMm: options.gapMm,
+          gutterZoneMm: onlySide ? 0 : options.gutterZoneMm,
+          maxCandidates: 1,
+        })[0] as SpreadCandidate,
         newId,
       );
       return { id: newId(), mode: 'grid', tree, frames, texts: [] };
@@ -230,8 +230,7 @@ export function autoDesign(
     const frames = pages
       .filter((page) => page.photos.length > 0)
       .flatMap((page) => {
-        const pz = pageZone(options.canvas, page.side, options.marginMm, options.gutterZoneMm);
-        const best = layoutSpread(page.photos, pz, {
+        const best = layoutSpread(page.photos, zoneFor(page.side), {
           gapMm: options.gapMm,
           gutterZoneMm: 0,
           maxCandidates: 1,
@@ -245,13 +244,16 @@ export function autoDesign(
   return { spreads, warnings };
 }
 
-/** Suggested spread count for a number of photos: the middle of min…max per spread, within the product. */
+/**
+ * Suggested spread count for a number of photos: the middle of min…max per spread, within the
+ * product. One more than that needs, since the first and last spread have one page each.
+ */
 export function suggestedSpreads(
   photoCount: number,
   perSpread: { min: number; max: number },
   productSpreads: { min: number; max: number },
 ): number {
   const perSpreadAvg = (perSpread.min + perSpread.max) / 2;
-  const wanted = Math.ceil(photoCount / Math.max(1, perSpreadAvg));
+  const wanted = Math.ceil(photoCount / Math.max(1, perSpreadAvg)) + 1;
   return Math.min(productSpreads.max, Math.max(productSpreads.min, wanted));
 }

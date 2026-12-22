@@ -246,6 +246,7 @@ export const strings = {
   },
   editor: {
     noSpreads: 'The album has no spreads yet. Auto Design lays out the photos for you.',
+    blankPage: 'Blank page',
     lowDpi: 'Low resolution',
     dpi: 'DPI',
     lowDpiDetail: (dpi: number, min: number) => `Prints at ${dpi} DPI, below ${min} DPI.`,

@@ -11,10 +11,18 @@ import {
   photoCount,
   saveTemplate,
 } from '@shared/albumEdit';
+import { settleEnds } from '@shared/albumEnds';
 import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { addTextBox, DEFAULT_TEXT } from '@shared/text';
-import { applyCandidate, gridContext, gridPhotos, removeFrame, spreadPhotos } from '@shared/spreadEdit';
+import {
+  applyCandidate,
+  gridContext,
+  gridPhotos,
+  removeFrame,
+  spreadPhotos,
+  spreadSide,
+} from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import { useEditorStore } from './editorStore';
@@ -31,7 +39,7 @@ async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: stri
   if (!project) return undefined;
   const photos = gridPhotos(project, spreadId, addPhotoId);
   if (!photos) return undefined;
-  const ctx = gridContext(project, canvas);
+  const ctx = gridContext(project, canvas, spreadId);
   return layoutCandidates(photos, ctx.zone, {
     gapMm: ctx.gapMm,
     gutterZoneMm: ctx.gutterZoneMm,
@@ -55,7 +63,7 @@ export async function addPhotoToSpread(
   const notice = useEditorStore.getState().showNotice;
   if (spread.frames.some((f) => f.photoId === photoId)) return notice(t.alreadyOnSpread);
   if (spread.mode === 'free') {
-    const safe = guidesFor(canvas, project.settings).safe;
+    const safe = guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
     return update((p) => addFreeFrame(p, spreadId, photoId, at, safe));
   }
   if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
@@ -70,7 +78,7 @@ export function removeSelectedFrame(canvas: Canvas): void {
   const spread = project?.spreads[spreadIndex];
   const frame = spread?.frames.find((f) => f.id === selectedFrameId);
   if (!project || !spread || !frame || frame.locked) return;
-  update((p) => removeFrame(p, spread.id, frame.id, gridContext(p, canvas)));
+  update((p) => removeFrame(p, spread.id, frame.id, gridContext(p, canvas, spread.id)));
   selectFrame(undefined);
 }
 
@@ -89,7 +97,7 @@ export async function loadVariants(canvas: Canvas): Promise<SpreadCandidate[] | 
   const spread = project?.spreads[useEditorStore.getState().spreadIndex];
   if (!project || !spread || spread.mode !== 'grid' || !spread.tree) return undefined;
   const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
-  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}`;
+  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}`;
   if (variants?.spreadId !== spread.id || variants.key !== key) {
     const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
     if (!candidates) return undefined;
@@ -152,7 +160,7 @@ export async function toggleSpreadMode(canvas: Canvas): Promise<void> {
   if (!photos && spread.frames.length > MAX_PHOTOS_PER_SPREAD) {
     return useEditorStore.getState().showNotice(t.tooManyForGrid(MAX_PHOTOS_PER_SPREAD));
   }
-  const ctx = gridContext(project, canvas);
+  const ctx = gridContext(project, canvas, spread.id);
   const best = photos
     ? (
         await layoutCandidates(photos, ctx.zone, {
@@ -182,28 +190,28 @@ export function toggleSelectedLock(): void {
 }
 
 /** Adds an empty spread after the open one and opens it (E8). */
-export function addSpreadAfterCurrent(): void {
+export function addSpreadAfterCurrent(canvas: Canvas): void {
   const { project, update } = useProjectStore.getState();
   if (!project) return;
   const editor = useEditorStore.getState();
   const at = project.spreads.length === 0 ? 0 : editor.spreadIndex + 1;
-  update((p) => addSpread(p, at));
+  update((p) => settleEnds(p, addSpread(p, at), canvas));
   editor.setSpread(at);
 }
 
 /** Deletes the open spread; the next one (or the new last one) opens. */
-export function deleteCurrentSpread(): void {
+export function deleteCurrentSpread(canvas: Canvas): void {
   const spread = openSpread();
   if (!spread) return;
-  useProjectStore.getState().update((p) => deleteSpread(p, spread.id));
+  useProjectStore.getState().update((p) => settleEnds(p, deleteSpread(p, spread.id), canvas));
   const count = useProjectStore.getState().project?.spreads.length ?? 0;
   const editor = useEditorStore.getState();
   editor.setSpread(Math.min(editor.spreadIndex, Math.max(0, count - 1)));
 }
 
 /** Moves a spread in the album; the moved spread stays open. One undo step (E8). */
-export function moveSpreadTo(from: number, to: number): void {
-  useProjectStore.getState().update((p) => moveSpread(p, from, to));
+export function moveSpreadTo(from: number, to: number, canvas: Canvas): void {
+  useProjectStore.getState().update((p) => settleEnds(p, moveSpread(p, from, to), canvas));
   useEditorStore.getState().setSpread(to);
 }
 
@@ -223,7 +231,9 @@ export function saveCurrentTemplate(): void {
 export function applyTemplateToCurrent(templateId: string, canvas: Canvas): void {
   const spread = openSpread();
   if (!spread) return;
-  useProjectStore.getState().update((p) => applyTemplate(p, spread.id, templateId, gridContext(p, canvas)));
+  useProjectStore
+    .getState()
+    .update((p) => applyTemplate(p, spread.id, templateId, gridContext(p, canvas, spread.id)));
 }
 
 export function removeTemplate(templateId: string): void {
@@ -236,7 +246,7 @@ export function addTextToSpread(canvas: Canvas): void {
   const project = useProjectStore.getState().project;
   if (!spread || !project) return;
   const id = crypto.randomUUID();
-  const safe = guidesFor(canvas, project.settings).safe;
+  const safe = guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
   // The default font where it is installed, otherwise the first installed one.
   const { loaded, installed, families } = useFonts.getState();
   const fontFamily =

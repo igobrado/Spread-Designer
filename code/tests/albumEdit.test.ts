@@ -55,11 +55,11 @@ function setup(): Project {
       { id: 's3', mode: 'grid', frames: [], texts: [] },
     ],
   };
-  const ctx = gridContext(p, canvas);
   for (const [spread, ids] of [
     ['s1', ['p0', 'p1', 'p2']],
     ['s2', ['p3', 'p4', 'p5']],
   ] as const) {
+    const ctx = gridContext(p, canvas, spread);
     for (const id of ids) {
       const photos = gridPhotos(p, spread, id)!;
       p = applyCandidate(
@@ -111,7 +111,7 @@ function expectUncropped(p: Project, spread: Spread, zone: RectMm): void {
 describe('saved layouts (E10)', () => {
   it('a template applied to a spread with other photo shapes does not crop them', () => {
     let p = setup();
-    const ctx = gridContext(p, canvas);
+    const ctx = gridContext(p, canvas, 's2');
     expect(canSaveTemplate(p, 's1')).toBe(true);
     expect(canSaveTemplate(p, 's3')).toBe(false); // empty
     p = saveTemplate(p, 's1', 'Three', 't1');
@@ -133,7 +133,7 @@ describe('saved layouts (E10)', () => {
 
   it('ignores a template with another photo count, and deletes templates', () => {
     let p = saveTemplate(setup(), 's1', 'Three', 't1');
-    expect(applyTemplate(p, 's3', 't1', gridContext(p, canvas))).toBe(p);
+    expect(applyTemplate(p, 's3', 't1', gridContext(p, canvas, 's3'))).toBe(p);
     p = deleteTemplate(p, 't1');
     expect(p.savedLayouts).toEqual([]);
   });

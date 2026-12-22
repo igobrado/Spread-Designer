@@ -35,7 +35,7 @@ export function SpreadDock(props: {
         >
           {td.review}
         </button>
-        <button className="button button-quiet" onClick={addSpreadAfterCurrent}>
+        <button className="button button-quiet" onClick={() => canvas && addSpreadAfterCurrent(canvas)}>
           {td.addSpread}
         </button>
       </div>

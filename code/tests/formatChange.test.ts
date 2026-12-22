@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { guidesFor } from '@shared/guides';
 import { changeFormat } from '@shared/formatChange';
-import { autoDesign } from '@shared/layout';
+import { autoDesign, printedSide } from '@shared/layout';
 import type { Photo, Project, RectMm } from '@shared/model';
 import { createProject } from '@shared/project';
 import { addTextBox } from '@shared/text';
@@ -50,8 +50,9 @@ describe('changing the format (L4)', () => {
     expect(before.spreads.some((s) => s.mode === 'free')).toBe(true); // the hero spread
     const after = changeFormat(before, profile, { profile, productId: 'soft-book', formatId: '20x20' });
     expect(after.lab.formatId).toBe('20x20');
-    const safe = guidesFor({ w: 384, h: 210 }, after.settings).safe;
-    for (const spread of after.spreads) {
+    for (const [i, spread] of after.spreads.entries()) {
+      const side = printedSide(i, after.spreads.length);
+      const safe = guidesFor({ w: 384, h: 210 }, after.settings, side).safe;
       for (const f of spread.frames) expect(inside(f.rect, safe), `${spread.id}/${f.id}`).toBe(true);
       for (const t of spread.texts) expect(inside(t.rect, safe)).toBe(true);
     }

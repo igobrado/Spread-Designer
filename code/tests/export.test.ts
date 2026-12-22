@@ -107,7 +107,7 @@ describe('export rendering', () => {
       }),
     );
     let project = softBook(photos);
-    const ctx = gridContext(project, canvas);
+    const ctx = gridContext(project, canvas, 's1');
     for (const p of photos) {
       const best = layoutSpread(gridPhotos(project, 's1', p.id)!, ctx.zone, {
         gapMm: ctx.gapMm,

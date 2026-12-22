@@ -1720,3 +1720,32 @@ kbd {
   width: var(--size-icon-sm);
   height: var(--size-icon-sm);
 }
+
+/* The page of the first and last spread that is not printed. */
+.blank-page {
+  position: absolute;
+  z-index: 1001;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-blank-page);
+  pointer-events: none;
+}
+
+.blank-page-left {
+  left: 0;
+}
+
+.blank-page-right {
+  right: 0;
+}
+
+.blank-page-label {
+  transform: scale(var(--inv-zoom));
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-blank-page-text);
+}

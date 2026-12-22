@@ -4,6 +4,7 @@ import { strings } from '@shared/strings';
 import { photoCount } from '@shared/albumEdit';
 import { addSpreadAfterCurrent, deleteCurrentSpread, moveSpreadTo } from '../editor/commands';
 import { useEditorStore } from '../editor/editorStore';
+import { printedSide } from '@shared/layout';
 import { SpreadThumbPaper } from '../editor/SpreadThumbPaper';
 import { isTyping } from '../lib/keys';
 
@@ -23,14 +24,14 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        deleteCurrentSpread();
+        deleteCurrentSpread(canvas);
       } else if (e.key === 'Escape' || e.key === 'Enter') {
         setModule('design');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setModule]);
+  }, [canvas, setModule]);
 
   return (
     <div className="overview" data-testid="album-overview">
@@ -38,12 +39,12 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
         <span className="view-title">{t.title}</span>
         <span className="hint">{t.hint}</span>
         <span className="spacer" />
-        <button className="button" onClick={addSpreadAfterCurrent} data-testid="overview-add">
+        <button className="button" onClick={() => addSpreadAfterCurrent(canvas)} data-testid="overview-add">
           {t.addSpread}
         </button>
         <button
           className="button"
-          onClick={deleteCurrentSpread}
+          onClick={() => deleteCurrentSpread(canvas)}
           disabled={project.spreads.length === 0}
           data-testid="overview-delete"
         >
@@ -70,7 +71,7 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
               let to = drop.side === 'before' ? drop.index : drop.index + 1;
               if (from < to) to -= 1;
               setDrop(undefined);
-              if (from !== to) moveSpreadTo(from, to);
+              if (from !== to) moveSpreadTo(from, to, canvas);
             }}
           >
             <button
@@ -93,6 +94,7 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
             >
               <SpreadThumbPaper
                 spread={spread}
+                side={printedSide(i, project.spreads.length)}
                 photos={photos}
                 canvas={canvas}
                 background={project.settings.background}

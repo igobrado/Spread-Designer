@@ -10,7 +10,7 @@ import {
   type Snapped,
 } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
-import { layoutByRatios, moveDivider, photoPlacement, type Divider } from '@shared/layout';
+import { layoutByRatios, moveDivider, photoPlacement, printedSide, type Divider } from '@shared/layout';
 import type { Frame, Project, RectMm, TextBox } from '@shared/model';
 import { removeTextBox, updateTextBox } from '@shared/text';
 import { gridBox, gridContext, setFrameCrop, setGridTree, swapFrames } from '@shared/spreadEdit';
@@ -87,7 +87,7 @@ export function SpreadCanvas(props: {
   /** Lines the dragged frame snapped to, drawn while dragging (E5). */
   const [snap, setSnap] = useState<Pick<Snapped, 'x' | 'y'>>();
 
-  const guides = guidesFor(canvas, project.settings);
+  const guides = guidesFor(canvas, project.settings, printedSide(index, project.spreads.length));
 
   /** Screen pixels to mm at the current zoom. */
   const toMm = (px: number): number => px / view.current.zoom;
@@ -351,7 +351,7 @@ export function SpreadCanvas(props: {
         const other = target;
         useProjectStore
           .getState()
-          .update((p) => swapFrames(p, spread.id, frame.id, other, gridContext(p, canvas)));
+          .update((p) => swapFrames(p, spread.id, frame.id, other, gridContext(p, canvas, spread.id)));
       }
     };
     const cancel = (): void => {
@@ -550,6 +550,14 @@ export function SpreadCanvas(props: {
               }}
             />
           ))}
+          {guides.blank && (
+            <div
+              className={`blank-page blank-page-${guides.blank.x === 0 ? 'left' : 'right'}`}
+              data-testid="blank-page"
+            >
+              <span className="blank-page-label">{strings.editor.blankPage}</span>
+            </div>
+          )}
           {resizable &&
             HANDLES.map((h) => (
               <div

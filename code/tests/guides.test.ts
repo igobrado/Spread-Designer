@@ -17,6 +17,14 @@ describe('editor guides (E6)', () => {
     expect(getProduct(profile, 'soft-book')!.binding).toBe('magazine');
   });
 
+  it('mark the page that is not printed and keep the safe zone on the other one', () => {
+    const settings = { safeZoneMm: 8, gutterZoneMm: 10 };
+    const first = guidesFor({ w: 574, h: 216 }, settings, 'right');
+    expect(first.blank).toEqual({ x: 0, y: 0, w: 287, h: 216 });
+    expect(first.safe).toEqual({ x: 297, y: 8, w: 269, h: 200 });
+    expect(guidesFor({ w: 574, h: 216 }, settings).blank).toBeUndefined();
+  });
+
   it('have no fold zone for layflat books', () => {
     const profile = fraveroProfile();
     const project = createProject({ name: 'A', profile, productId: 'wedding-book', formatId: '30x20' });

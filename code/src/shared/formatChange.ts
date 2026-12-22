@@ -4,7 +4,7 @@
  * inside the safe zone.
  */
 import { getProduct, spreadSizeMm, type LabProfile } from './lab';
-import { clampCrop, fitTree, zoneOf } from './layout';
+import { clampCrop, fitTree, photoZone, printedSide } from './layout';
 import type { Frame, Project, RectMm, Spread, TextBox } from './model';
 import { photoMap } from './spreadEdit';
 
@@ -48,9 +48,6 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
   const keepPaper = paper !== undefined && newProduct.papers.includes(paper);
 
   const canvas = { w: newSize.width, h: newSize.height };
-  const zone = zoneOf(canvas, settings.marginMm);
-  const s = settings.safeZoneMm;
-  const safe = { x: s, y: s, w: canvas.w - 2 * s, h: canvas.h - 2 * s };
   const sx = newSize.width / oldSize.width;
   const sy = newSize.height / oldSize.height;
   const scale = Math.min(sx, sy);
@@ -60,10 +57,16 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
     const photo = f.photoId ? photos.get(f.photoId) : undefined;
     return { ...f, rect, crop: photo ? clampCrop(photo, rect, f.crop) : f.crop };
   };
-  const scaleText = (t: TextBox): TextBox => ({ ...t, rect: scaleInto(t.rect, sx, sy, scale, safe) });
+  const scaleText = (t: TextBox, safe: RectMm): TextBox => ({
+    ...t,
+    rect: scaleInto(t.rect, sx, sy, scale, safe),
+  });
 
-  const spreads = project.spreads.map((spread): Spread => {
-    const texts = spread.texts.map(scaleText);
+  const spreads = project.spreads.map((spread, index): Spread => {
+    const side = printedSide(index, project.spreads.length);
+    const zone = photoZone(canvas, side, settings.marginMm, settings.gutterZoneMm);
+    const safe = photoZone(canvas, side, settings.safeZoneMm, settings.gutterZoneMm);
+    const texts = spread.texts.map((t) => scaleText(t, safe));
     if (spread.mode === 'grid' && spread.tree) {
       const byId = new Map(spread.frames.map((f) => [f.id, f]));
       const aspect = (id: string): number => {

@@ -78,6 +78,23 @@ describe('auto-design of the whole album (A1, A2)', () => {
     }
   });
 
+  it('starts on the right page and ends on the left one', () => {
+    for (const heroes of [[], [0, 59]]) {
+      const { spreads } = autoDesign(shoot(60, 5, heroes), {
+        ...softBook,
+        targetSpreads: 12,
+        photosPerSpread: { min: 3, max: 6 },
+      });
+      const [first, last] = [spreads[0]!, spreads.at(-1)!];
+      expect(first.frames.length).toBeGreaterThan(0);
+      expect(last.frames.length).toBeGreaterThan(0);
+      for (const f of first.frames) expect(f.rect.x).toBeGreaterThanOrEqual(297 - 1e-6);
+      for (const f of last.frames) expect(f.rect.x + f.rect.w).toBeLessThanOrEqual(277 + 1e-6);
+      expect([first.mode, last.mode]).toEqual(['grid', 'grid']);
+      expect(albumOrder(spreads)).toHaveLength(60);
+    }
+  });
+
   it('gives each hero photo a page of its own', () => {
     const photos = shoot(60, 5, [10, 33]);
     const { spreads } = autoDesign(photos, {
@@ -104,10 +121,11 @@ describe('auto-design of the whole album (A1, A2)', () => {
       targetSpreads: 40,
       photosPerSpread: { min: 2, max: 6 },
     });
-    expect(spreads).toHaveLength(50);
+    // 49 spreads hold 47 × 6 + 2 × 3 = 288 photos, too few.
+    expect(spreads).toHaveLength(51);
     expect(warnings).toEqual([
-      { kind: 'target-changed', target: 40, count: 50 },
-      { kind: 'too-many-spreads', count: 50, max: 40 },
+      { kind: 'target-changed', target: 40, count: 51 },
+      { kind: 'too-many-spreads', count: 51, max: 40 },
     ]);
   });
 
@@ -117,18 +135,18 @@ describe('auto-design of the whole album (A1, A2)', () => {
       targetSpreads: 10,
       photosPerSpread: { min: 3, max: 6 },
     });
-    expect(spreads).toHaveLength(4);
-    expect(warnings).toContainEqual({ kind: 'too-few-spreads', count: 4, min: 10 });
+    expect(spreads).toHaveLength(5);
+    expect(warnings).toContainEqual({ kind: 'too-few-spreads', count: 5, min: 10 });
   });
 
   it('still designs the album when min…max cannot be met exactly', () => {
-    const { spreads } = autoDesign(shoot(30), {
+    const { spreads } = autoDesign(shoot(33), {
       ...softBook,
-      targetSpreads: 8,
+      targetSpreads: 10,
       photosPerSpread: { min: 4, max: 4 },
     });
-    expect(spreads).toHaveLength(8);
-    expect(albumOrder(spreads)).toHaveLength(30);
+    expect(spreads).toHaveLength(10);
+    expect(albumOrder(spreads)).toHaveLength(33);
   });
 
   it('gives the same album for the same input', () => {
@@ -150,7 +168,9 @@ describe('auto-design of the whole album (A1, A2)', () => {
 describe('planSpreads', () => {
   it('keeps runs even and inside min…max', () => {
     const plans = planSpreads(new Array(23).fill(false), 5, { min: 3, max: 6 })!;
-    for (const p of plans) expect([4, 5]).toContain(p.end - p.start);
+    const sizes = plans.map((p) => p.end - p.start);
+    for (const size of sizes.slice(1, -1)) expect([5, 6]).toContain(size);
+    for (const size of [sizes[0], sizes.at(-1)]) expect(size).toBe(3); // one page each
     expect(plans.at(-1)!.end).toBe(23);
     expect(planSpreads(new Array(23).fill(false), 2, { min: 3, max: 6 })).toBeUndefined();
   });
