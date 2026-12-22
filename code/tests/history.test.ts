@@ -66,7 +66,7 @@ describe('undo and redo with patches (E9)', () => {
     const withFaces = h.change(
       rated,
       (d) => ({ ...d, photos: d.photos.map((p) => ({ ...p, faces: [1] })) }),
-      false,
+      { record: false },
     );
     const undone = h.undo(withFaces)!;
     expect(undone.photos[0]).toEqual({ id: 'a', faces: [1] });
@@ -78,5 +78,24 @@ describe('undo and redo with patches (E9)', () => {
     const s = start();
     expect(h.change(s, (d) => d)).toBe(s);
     expect(h.canUndo).toBe(false);
+  });
+});
+
+describe('merged steps', () => {
+  it('changes with the same merge key in a row are one undo step', () => {
+    const h = new History<{ n: number; name: string }>();
+    let s = { n: 0, name: 'a' };
+    s = h.change(s, (d) => ({ ...d, name: 'b' }));
+    for (let i = 1; i <= 5; i++) s = h.change(s, (d) => ({ ...d, n: i }), { merge: 'drag-1' });
+    s = h.change(s, (d) => ({ ...d, n: 9 }), { merge: 'drag-2' });
+    expect(s.n).toBe(9);
+    s = h.undo(s)!;
+    expect(s).toEqual({ n: 5, name: 'b' });
+    s = h.undo(s)!;
+    expect(s).toEqual({ n: 0, name: 'b' });
+    s = h.redo(s)!;
+    // A redone step is closed: the same key starts a new step.
+    s = h.change(s, (d) => ({ ...d, n: 6 }), { merge: 'drag-1' });
+    expect(h.undo(s)).toEqual({ n: 5, name: 'b' });
   });
 });

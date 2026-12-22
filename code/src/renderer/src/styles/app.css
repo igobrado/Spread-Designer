@@ -592,6 +592,124 @@ kbd {
   outline: var(--border-width) dashed var(--color-text-muted);
 }
 
+/* Task 13: selection, cropping and swapping. Outlines are drawn inside the frame. */
+.frame[data-selected],
+.frame[data-drop-target],
+.frame[data-cropping] {
+  outline: calc(var(--size-frame-outline) * var(--inv-zoom)) solid var(--color-accent);
+  outline-offset: calc(var(--size-frame-outline) * var(--inv-zoom) * -1);
+}
+
+.frame[data-cropping] {
+  outline-style: dashed;
+  cursor: move;
+}
+
+.frame[data-drop-target] {
+  outline-color: var(--color-focus);
+}
+
+.frame[data-dragging] {
+  opacity: 0.6;
+}
+
+.divider {
+  position: absolute;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.divider-row {
+  width: calc(var(--size-divider-hit) * var(--inv-zoom));
+  transform: translateX(-50%);
+  cursor: col-resize;
+}
+
+.divider-column {
+  height: calc(var(--size-divider-hit) * var(--inv-zoom));
+  transform: translateY(-50%);
+  cursor: row-resize;
+}
+
+.divider::after {
+  content: '';
+  background: var(--color-accent);
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+
+.divider-row::after {
+  width: calc(var(--size-divider-line) * var(--inv-zoom));
+  height: 100%;
+}
+
+.divider-column::after {
+  width: 100%;
+  height: calc(var(--size-divider-line) * var(--inv-zoom));
+}
+
+.divider:hover::after,
+.divider:active::after {
+  opacity: 1;
+}
+
+.editor-notice {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-dialog);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+
+.frame-properties {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 5em 1fr 4em;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.field-label {
+  color: var(--color-text-muted);
+}
+
+.field-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field > .field-value:nth-child(2) {
+  grid-column: 2 / 4;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.frame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .frame-photo {
   position: absolute;
   max-width: none;

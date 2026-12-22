@@ -1,14 +1,15 @@
 import { create } from 'zustand';
-import { History } from '@shared/history';
+import { History, type ChangeOptions } from '@shared/history';
 import type { Project } from '@shared/model';
 
 export type SaveState =
   { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: Date } | { kind: 'error'; message: string };
 
-export interface UpdateOptions {
-  /** False for background updates (import batches, faces): they are not undo steps. Default true. */
-  record?: boolean;
-}
+/**
+ * `record: false` for background updates (import batches, faces): they are not undo steps.
+ * `merge` with one key per gesture makes a whole drag a single undo step.
+ */
+export type UpdateOptions = ChangeOptions;
 
 interface ProjectState {
   path: string | undefined;
@@ -64,7 +65,7 @@ export const useProjectStore = create<ProjectState>((set) => {
     update: (recipe, options) =>
       set((state) => {
         if (!state.project) return state;
-        const project = history.change(state.project, recipe, options?.record ?? true);
+        const project = history.change(state.project, recipe, options);
         // A recipe that changes nothing returns the same object: no new revision, no autosave.
         return project === state.project ? state : { project, revision: state.revision + 1, ...flags() };
       }),

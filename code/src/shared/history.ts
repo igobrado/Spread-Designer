@@ -11,6 +11,15 @@ enablePatches();
 interface Entry {
   patches: Patch[];
   inverse: Patch[];
+  /** Changes with the same key in a row (one drag, one slider move) form this one step. */
+  merge?: string | undefined;
+}
+
+export interface ChangeOptions {
+  /** False for background changes that are not undo steps. Default true. */
+  record?: boolean;
+  /** Folds this change into the previous step when that step has the same key. */
+  merge?: string | undefined;
 }
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -68,16 +77,24 @@ export class History<T extends object> {
 
   /**
    * The state after `recipe`. With `record` (the default) the change becomes an undo step and
-   * clears redo. Returns `base` itself when nothing changed.
+   * clears redo; with `merge` it joins the last step if that step has the same key. Returns
+   * `base` itself when nothing changed.
    */
-  change(base: T, recipe: (state: T) => T, record = true): T {
+  change(base: T, recipe: (state: T) => T, options: ChangeOptions = {}): T {
+    const { record = true, merge } = options;
     const next = recipe(base);
     if (next === base) return base;
     const [result, patches, inverse] = produceWithPatches(base, (draft: Draft<T>) => {
       reconcile(draft as Record<string, unknown>, base, next);
     });
     if (record && patches.length > 0) {
-      this.past.push({ patches, inverse });
+      const last = this.past.at(-1);
+      if (merge !== undefined && last?.merge === merge && this.future.length === 0) {
+        last.patches = [...last.patches, ...patches];
+        last.inverse = [...inverse, ...last.inverse];
+      } else {
+        this.past.push({ patches, inverse, merge });
+      }
       this.future = [];
     }
     return result as T;
@@ -87,6 +104,7 @@ export class History<T extends object> {
   undo(current: T): T | undefined {
     const entry = this.past.pop();
     if (!entry) return undefined;
+    entry.merge = undefined; // a step that was undone and redone is closed
     this.future.push(entry);
     return applyPatches(current, entry.inverse);
   }

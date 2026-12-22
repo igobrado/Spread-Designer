@@ -5,3 +5,4 @@ export * from './fit';
 export * from './spread';
 export * from './topologies';
 export * from './album';
+export * from './grid';

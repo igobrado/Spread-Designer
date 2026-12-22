@@ -34,7 +34,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
 | 12 | [Editor: store, undo, prikaz spreada i vodilice](12-editor-prikaz.md) | 04, 09 | E6, E7, E9, G4 | done | Undo: `History` (Immer patches) u `project/store`; `update(recipe, {record:false})` za pozadinske promjene. Vodilice iz `shared/guides.ts`. Canvas u mm, zoom kao CSS transform na stageu (`--inv-zoom` za UI unutar spreada). |
-| 13 | [Pametna rešetka: dodavanje, zamjena, razdjelnici, obrez](13-pametna-resetka.md) | 11, 12 | E1, E2, E3, E4, A4 | todo | |
+| 13 | [Pametna rešetka: dodavanje, zamjena, razdjelnici, obrez](13-pametna-resetka.md) | 11, 12 | E1, E2, E3, E4, A4 | done | Uređivanje u `shared/spreadEdit.ts` (čiste funkcije) i `layout/grid.ts` (`layoutByRatios`, `moveDivider`, `clampCrop`, `photoPlacement` za izvoz). Gesta = jedan undo korak preko `update(…, {merge})`. Slobodni spread zasad: zamjena, obrez, brisanje. |
 | 14 | [Slobodni način](14-slobodni-nacin.md) | 13 | E5 | todo | |
 | 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | todo | |
 | 16 | [Tekst i boja pozadine](16-tekst-i-pozadina.md) | 12 | T1, T2 | todo | |
@@ -87,3 +87,10 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 12 | Uvoz i lica nisu undo koraci (`record: false`) | Undo uvoza bi izbrisao fotke koje su već na disku i u predmemoriji |
 | 12 | Edit meni koristi vlastite Undo/Redo akcije; u tekstnim poljima pozivaju `execCommand` | Ugrađene uloge bi zaobišle store |
 | 12 | Glatkoća pan/zooma mjeri se u e2e testu (razmaci rAF okvira p95 < 18 ms, bez long taskova) umjesto ručne Performance snimke | Ponovljivo u CI-u; 16,7 ms je jedan okvir na 60 Hz |
+| 13 | Povlačenje iz trake uvijek dodaje fotku (ponovni auto-raspored); povlačenje okvira na okvir mijenja mjesta. Ispuštanje iz trake na okvir ne zamjenjuje fotku | Najjednostavnije za kriterije; task ne traži zamjenu iz trake |
+| 13 | Obrez: dvoklik ulazi u način obreza (povlačenje pomiče, kotačić zumira); zum i rotacija (±45°) i u panelu svojstava | Task ne propisuje geste |
+| 13 | Rotacija pokriva okvir preko omeđujućeg pravokutnika rotiranog okvira (konzervativno, nikad prazan kut) | Jednostavno i točno za kriterij "nikad praznina" |
+| 13 | Swap i brisanje u rešetki ponovno uklapaju stablo u zonu (`fitTree`); ručni pomaci razdjelnika se tada gube | Fotke mijenjaju omjer, stablo se mora ponovno uklopiti |
+| 13 | Varijante (A4) i dodavanje rade samo za `grid` spreadove; spread s istaknutom fotkom (`free`) čeka task 14 | Slobodni način nije u opsegu |
+| 13 | `sortPhotos` računa ključeve jednom po fotki (brže za 2000 fotki) | Usput: traka se pregledava pri svakoj promjeni projekta |
+| 13 | Poznat problem: e2e "scrolls 2000 photos without long tasks" je nestabilan i na commitu taska 12 (dugi zadatak 50–78 ms kad uvoz završi brzo; povremeno visi dok prozor nije vidljiv) | Nije uzrokovano taskom 13; treba zaseban popravak |

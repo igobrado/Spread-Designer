@@ -19,9 +19,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Razmaci ostaju jednaki nakon svake radnje (test nad izračunatim `rect`).
-- [ ] Fotka u okviru nikad ne ostavlja prazninu (pan je ograničen).
-- [ ] Svaka radnja je jedan undo korak.
+- [x] Razmaci ostaju jednaki nakon svake radnje (test nad izračunatim `rect`).
+- [x] Fotka u okviru nikad ne ostavlja prazninu (pan je ograničen).
+- [x] Svaka radnja je jedan undo korak.
 
 ## Verifikacija
 

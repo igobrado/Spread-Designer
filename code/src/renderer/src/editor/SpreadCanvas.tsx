@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type JSX } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 import { guidesFor } from '@shared/guides';
-import type { Project } from '@shared/model';
+import { layoutByRatios, moveDivider, photoPlacement, type Divider } from '@shared/layout';
+import type { Frame, Project } from '@shared/model';
+import { gridBox, gridContext, setFrameCrop, setGridTree, swapFrames } from '@shared/spreadEdit';
+import { strings } from '@shared/strings';
+import { useProjectStore } from '../project/store';
 import { useActions } from '../shell/useActions';
+import { isTyping } from '../lib/keys';
 import { tokenPx } from '../lib/tokens';
+import { addPhotoToSpread, cycleVariant, removeSelectedFrame } from './commands';
+import { useEditorStore } from './editorStore';
 import { FrameView } from './FrameView';
+import { newGestureKey, PHOTO_DRAG_TYPE } from './gestures';
 import { GuidesView } from './GuidesView';
 
 interface View {
@@ -17,6 +25,10 @@ interface View {
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 20;
 const STEP = 1.25;
+/** Screen pixels the pointer must travel before a press on a frame becomes a drag. */
+const DRAG_START = 4;
+/** Wheel events closer together than this zoom a photo as one undo step. */
+const WHEEL_BURST_MS = 400;
 
 /**
  * The open spread, drawn in mm (1 CSS px = 1 mm before zoom). Pan and zoom only change one
@@ -32,6 +44,26 @@ export function SpreadCanvas(props: {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const view = useRef<View>({ zoom: 1, x: 0, y: 0, fit: true });
+
+  const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
+  const cropFrameId = useEditorStore((s) => s.cropFrameId);
+  const [drag, setDrag] = useState<{ source: string; target: string | undefined }>();
+
+  /** Screen pixels to mm at the current zoom. */
+  const toMm = (px: number): number => px / view.current.zoom;
+
+  const zoomPhoto = useCallback(
+    (frameId: string, factor: number, merge: string) => {
+      const { project: p, update } = useProjectStore.getState();
+      const s = p?.spreads[index];
+      const frame = s?.frames.find((f) => f.id === frameId);
+      if (!s || !frame) return;
+      update((proj) => setFrameCrop(proj, s.id, frameId, { ...frame.crop, zoom: frame.crop.zoom * factor }), {
+        merge,
+      });
+    },
+    [index],
+  );
 
   const apply = useCallback(() => {
     const stage = stageRef.current;
@@ -76,6 +108,8 @@ export function SpreadCanvas(props: {
     'view.zoomIn': () => zoomCentre(STEP),
     'view.zoomOut': () => zoomCentre(1 / STEP),
     'view.zoomFit': fit,
+    'layout.nextVariant': () => void cycleVariant(1, canvas),
+    'layout.prevVariant': () => void cycleVariant(-1, canvas),
   });
 
   // Fit when the spread opens and whenever the window resizes, until the user zooms.
@@ -93,9 +127,19 @@ export function SpreadCanvas(props: {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    let wheelKey = '';
+    let wheelAt = 0;
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
       const box = host.getBoundingClientRect();
+      // While a photo is being cropped, scrolling over it zooms the photo in its frame (E4).
+      const cropId = useEditorStore.getState().cropFrameId;
+      if (cropId && e.target instanceof Element && e.target.closest(`[data-frame-id="${cropId}"]`)) {
+        if (e.timeStamp - wheelAt > WHEEL_BURST_MS) wheelKey = newGestureKey('wheel');
+        wheelAt = e.timeStamp;
+        zoomPhoto(cropId, Math.exp(-(e.deltaY || e.deltaX) * 0.002), wheelKey);
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX - box.left, e.clientY - box.top);
       } else {
@@ -106,13 +150,22 @@ export function SpreadCanvas(props: {
     };
     host.addEventListener('wheel', onWheel, { passive: false });
     return () => host.removeEventListener('wheel', onWheel);
-  }, [apply, zoomAt]);
+  }, [apply, zoomAt, zoomPhoto]);
 
-  // Middle button or Space + drag pans.
+  // Middle button or Space + drag pans. Esc leaves cropping, then the selection; Delete removes.
   const space = useRef(false);
   useEffect(() => {
     const down = (e: KeyboardEvent): void => {
       if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) space.current = true;
+      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      const editor = useEditorStore.getState();
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        if (editor.cropFrameId) editor.setCropFrame(undefined);
+        else if (e.key === 'Escape') editor.selectFrame(undefined);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && editor.selectedFrameId) {
+        e.preventDefault();
+        removeSelectedFrame(canvas);
+      }
     };
     const up = (e: KeyboardEvent): void => {
       if (e.code === 'Space') space.current = false;
@@ -123,9 +176,14 @@ export function SpreadCanvas(props: {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, []);
+  }, [canvas]);
 
   const onPointerDown = (e: React.PointerEvent): void => {
+    if (e.button === 0 && !space.current) {
+      // A press on the empty canvas or paper clears the selection.
+      useEditorStore.getState().selectFrame(undefined);
+      return;
+    }
     if (e.button !== 1 && !(e.button === 0 && space.current)) return;
     e.preventDefault();
     const host = e.currentTarget as HTMLElement;
@@ -149,9 +207,96 @@ export function SpreadCanvas(props: {
     host.addEventListener('pointercancel', end);
   };
 
+  /** Press on a frame: select it; drag pans the photo while cropping, otherwise swaps on drop (E2, E4). */
+  const onFramePointerDown = (e: React.PointerEvent, frame: Frame): void => {
+    if (e.button !== 0 || space.current || !spread) return;
+    e.stopPropagation();
+    const editor = useEditorStore.getState();
+    editor.selectFrame(frame.id);
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const merge = newGestureKey('frame');
+    const photo = frame.photoId ? project.photos.find((p) => p.id === frame.photoId) : undefined;
+    const cropping = editor.cropFrameId === frame.id && photo;
+    let dragging = false;
+    let target: string | undefined;
+
+    const move = (ev: PointerEvent): void => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (cropping) {
+        // Screen movement in the photo's own axes, as a share of the drawn photo.
+        const place = photoPlacement(photo, frame.rect, frame.crop);
+        const a = (-frame.crop.rotation * Math.PI) / 180;
+        const ix = toMm(dx * Math.cos(a) - dy * Math.sin(a));
+        const iy = toMm(dx * Math.sin(a) + dy * Math.cos(a));
+        const crop = {
+          ...frame.crop,
+          cx: frame.crop.cx - ix / place.width,
+          cy: frame.crop.cy - iy / place.height,
+        };
+        useProjectStore.getState().update((p) => setFrameCrop(p, spread.id, frame.id, crop), { merge });
+        return;
+      }
+      if (!dragging && Math.hypot(dx, dy) < DRAG_START) return;
+      dragging = true;
+      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-frame-id]');
+      const id = over?.dataset.frameId;
+      target = id && id !== frame.id ? id : undefined;
+      setDrag({ source: frame.id, target });
+    };
+    const end = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', cancel);
+      setDrag(undefined);
+      if (dragging && target) {
+        const other = target;
+        useProjectStore
+          .getState()
+          .update((p) => swapFrames(p, spread.id, frame.id, other, gridContext(p, canvas)));
+      }
+    };
+    const cancel = (): void => {
+      target = undefined;
+      end();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', cancel);
+  };
+
+  /** Drag a divider: the two neighbours change size, gaps stay equal (E3). One drag is one undo step. */
+  const onDividerPointerDown = (e: React.PointerEvent, d: Divider): void => {
+    if (e.button !== 0 || space.current || !spread?.tree) return;
+    e.stopPropagation();
+    const startTree = spread.tree;
+    const startBox = gridBox(spread);
+    if (!startBox) return;
+    const gap = project.settings.gapMm;
+    const start = d.dir === 'row' ? e.clientX : e.clientY;
+    const merge = newGestureKey('divider');
+    const move = (ev: PointerEvent): void => {
+      const delta = toMm((d.dir === 'row' ? ev.clientX : ev.clientY) - start);
+      const tree = moveDivider(startTree, startBox, gap, d.path, d.index, delta);
+      useProjectStore.getState().update((p) => setGridTree(p, spread.id, tree, startBox, gap), { merge });
+    };
+    const end = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+
   if (!spread) return <div ref={hostRef} className="spread-host" />;
   const photos = new Map(project.photos.map((p) => [p.id, p]));
   const frames = [...spread.frames].sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
+  const box = spread.mode === 'grid' && spread.tree ? gridBox(spread) : undefined;
+  const dividers =
+    box && spread.tree ? layoutByRatios(spread.tree, box, project.settings.gapMm).dividers : [];
 
   return (
     <div ref={hostRef} className="spread-host" data-testid="spread-host" onPointerDown={onPointerDown}>
@@ -159,14 +304,52 @@ export function SpreadCanvas(props: {
         <div
           className="spread-paper"
           data-testid="spread"
+          data-mode={spread.mode}
           style={{
             width: canvas.w,
             height: canvas.h,
             background: spread.background ?? project.settings.background,
           }}
+          onDragOver={(e) => {
+            if (!e.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+          }}
+          onDrop={(e) => {
+            const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+            if (!photoId) return;
+            e.preventDefault();
+            void addPhotoToSpread(spread.id, photoId, canvas);
+          }}
         >
           {frames.map((f) => (
-            <FrameView key={f.id} frame={f} photo={f.photoId ? photos.get(f.photoId) : undefined} />
+            <FrameView
+              key={f.id}
+              frame={f}
+              photo={f.photoId ? photos.get(f.photoId) : undefined}
+              state={{
+                selected: f.id === selectedFrameId,
+                cropping: f.id === cropFrameId,
+                dropTarget: f.id === drag?.target,
+                dragging: f.id === drag?.source,
+              }}
+              onPointerDown={onFramePointerDown}
+              onDoubleClick={(frame) => frame.photoId && useEditorStore.getState().setCropFrame(frame.id)}
+            />
+          ))}
+          {dividers.map((d) => (
+            <div
+              key={`${d.path.join('.')}:${d.index}`}
+              className={`divider divider-${d.dir}`}
+              data-testid="divider"
+              title={strings.editor.divider}
+              style={
+                d.dir === 'row'
+                  ? { left: d.rect.x + d.rect.w / 2, top: d.rect.y, height: d.rect.h }
+                  : { left: d.rect.x, top: d.rect.y + d.rect.h / 2, width: d.rect.w }
+              }
+              onPointerDown={(e) => onDividerPointerDown(e, d)}
+            />
           ))}
         </div>
         <GuidesView guides={guidesFor(canvas, project.settings)} />

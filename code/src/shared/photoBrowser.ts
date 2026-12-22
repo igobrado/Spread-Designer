@@ -50,16 +50,19 @@ export function sortPhotos(
   sort: PhotoSort,
   offsetsSec: Record<string, number> = {},
 ): Photo[] {
-  const byName = (a: Photo, b: Photo): number => collator.compare(fileName(a.path), fileName(b.path));
-  if (sort === 'name') return [...photos].sort(byName);
-  const keyed = photos.map((photo) => ({ photo, time: effectiveTime(photo, offsetsSec) }));
+  // Keys are computed once per photo, not per comparison: this runs on every change of 2000 photos.
+  const keyed = photos.map((photo) => ({
+    photo,
+    name: fileName(photo.path),
+    time: sort === 'time' ? effectiveTime(photo, offsetsSec) : undefined,
+  }));
   keyed.sort((a, b) => {
     if (a.time === undefined || b.time === undefined) {
       if (a.time !== b.time) return a.time === undefined ? 1 : -1;
     } else if (a.time !== b.time) {
       return a.time - b.time;
     }
-    return byName(a.photo, b.photo);
+    return collator.compare(a.name, b.name);
   });
   return keyed.map((k) => k.photo);
 }

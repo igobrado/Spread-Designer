@@ -1,0 +1,89 @@
+/** Spread edits started from the UI (E1–E4, A4). Each one is a single undo step. */
+import { MAX_PHOTOS_PER_SPREAD, type SpreadCandidate } from '@shared/layout';
+import type { LayoutNode } from '@shared/model';
+import { applyCandidate, gridContext, gridPhotos, removeFrame } from '@shared/spreadEdit';
+import { strings } from '@shared/strings';
+import { useProjectStore } from '../project/store';
+import { useEditorStore } from './editorStore';
+import { layoutCandidates } from './layoutWorker';
+
+const t = strings.editor;
+type Canvas = { w: number; h: number };
+
+const VARIANTS = 12;
+
+async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: string, max = 1) {
+  const project = useProjectStore.getState().project;
+  if (!project) return undefined;
+  const photos = gridPhotos(project, spreadId, addPhotoId);
+  if (!photos) return undefined;
+  const ctx = gridContext(project, canvas);
+  return layoutCandidates(photos, ctx.zone, {
+    gapMm: ctx.gapMm,
+    gutterZoneMm: ctx.gutterZoneMm,
+    maxCandidates: max,
+  });
+}
+
+/** Drops a photo on a grid spread: it becomes a new cell and the spread is laid out again (E1). */
+export async function addPhotoToSpread(spreadId: string, photoId: string, canvas: Canvas): Promise<void> {
+  const { project, update } = useProjectStore.getState();
+  const spread = project?.spreads.find((s) => s.id === spreadId);
+  if (!project || !spread) return;
+  const notice = useEditorStore.getState().showNotice;
+  if (spread.mode !== 'grid') return notice(t.freeSpread);
+  if (spread.frames.some((f) => f.photoId === photoId)) return notice(t.alreadyOnSpread);
+  if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
+  const best = (await candidatesFor(spreadId, canvas, photoId))?.[0];
+  if (best) update((p) => applyCandidate(p, spreadId, best));
+}
+
+/** Removes the selected frame's photo from the open spread. */
+export function removeSelectedFrame(canvas: Canvas): void {
+  const { project, update } = useProjectStore.getState();
+  const { spreadIndex, selectedFrameId, selectFrame } = useEditorStore.getState();
+  const spread = project?.spreads[spreadIndex];
+  if (!project || !spread || !selectedFrameId) return;
+  update((p) => removeFrame(p, spread.id, selectedFrameId, gridContext(p, canvas)));
+  selectFrame(undefined);
+}
+
+/** Tree shape with frame ids replaced by photo ids, to find the current layout among candidates. */
+function shapeOf(node: LayoutNode, photoOf: (frameId: string) => string | undefined): string {
+  return node.kind === 'cell'
+    ? (photoOf(node.frameId) ?? '?')
+    : `${node.dir}(${node.children.map((c) => shapeOf(c, photoOf)).join(',')})`;
+}
+
+let variants: { spreadId: string; key: string; candidates: SpreadCandidate[] } | undefined;
+
+/** Shows the next or previous layout of the open spread; the other spreads stay as they are (A4). */
+export async function cycleVariant(delta: number, canvas: Canvas): Promise<void> {
+  const { project } = useProjectStore.getState();
+  const { spreadIndex, showNotice } = useEditorStore.getState();
+  const spread = project?.spreads[spreadIndex];
+  if (!project || !spread) return;
+  if (spread.mode !== 'grid' || !spread.tree) return showNotice(t.noVariants);
+  const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
+  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}`;
+  if (variants?.spreadId !== spread.id || variants.key !== key) {
+    const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
+    if (!candidates) return;
+    variants = { spreadId: spread.id, key, candidates };
+  }
+  const { candidates } = variants;
+  if (candidates.length < 2) return showNotice(t.noVariants);
+  // The spread may have changed since the last press (undo, swap): find where it is now.
+  const latest = useProjectStore.getState().project?.spreads.find((s) => s.id === spread.id);
+  if (!latest?.tree) return;
+  const photoOf = new Map(latest.frames.map((f) => [f.id, f.photoId]));
+  const current = shapeOf(latest.tree, (id) => photoOf.get(id));
+  const at = candidates.findIndex((c) => shapeOf(c.tree, (id) => id) === current);
+  const next =
+    ((((at < 0 ? (delta > 0 ? -1 : 0) : at) + delta) % candidates.length) + candidates.length) %
+    candidates.length;
+  const candidate = candidates[next];
+  if (!candidate) return;
+  useProjectStore.getState().update((p) => applyCandidate(p, spread.id, candidate));
+  showNotice(t.variant(next + 1, candidates.length));
+}

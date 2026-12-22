@@ -7,6 +7,7 @@ import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
+import { FrameProperties } from '../editor/FrameProperties';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
@@ -96,6 +97,11 @@ export function AppShell(): JSX.Element {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spreadCount = project?.spreads.length ?? 0;
   const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
+  const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
+  const notice = useEditorStore((s) => s.notice);
+  const selectedFrameOpen = Boolean(
+    selectedFrameId && project?.spreads[openIndex]?.frames.some((f) => f.id === selectedFrameId && f.photoId),
+  );
 
   const create = async (created: Project): Promise<void> => {
     const path = await window.api.project.saveAs(created);
@@ -202,11 +208,17 @@ export function AppShell(): JSX.Element {
           <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
         )}
         {project && spreadCount === 0 && <p className="empty">{strings.editor.noSpreads}</p>}
+        {notice && (
+          <div className="editor-notice" role="status" data-testid="editor-notice">
+            {notice}
+          </div>
+        )}
       </main>
 
       {right && (
         <Panel area="right" title={strings.panels.properties}>
-          <p className="empty">{strings.empty.properties}</p>
+          {project && canvas && <FrameProperties project={project} canvas={canvas} />}
+          {!selectedFrameOpen && <p className="empty">{strings.empty.properties}</p>}
         </Panel>
       )}
 

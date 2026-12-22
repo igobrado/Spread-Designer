@@ -40,6 +40,10 @@
   --size-thumb-max: 200px;
   --size-badge: 18px;
   --size-strip-thumb: 44px;
+  /* Screen sizes inside the spread, scaled by --inv-zoom so they stay the same at any zoom. */
+  --size-frame-outline: 2px;
+  --size-divider-hit: 8px;
+  --size-divider-line: 2px;
   /* Set on the spread stage by script: 1 / zoom. */
   --inv-zoom: 1;
 

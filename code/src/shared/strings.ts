@@ -39,6 +39,9 @@ export const strings = {
     'photo.relink': 'Relink Missing Photos…',
     'photo.replaceEdited': 'Replace with Edited Version',
     'album.autoDesign': 'Auto Design Album…',
+    'layout.nextVariant': 'Next Layout Variant',
+    'layout.prevVariant': 'Previous Layout Variant',
+    'frame.remove': 'Remove Photo from Spread',
     'help.shortcuts': 'Keyboard Shortcuts',
   },
   panels: {
@@ -145,6 +148,23 @@ export const strings = {
     emptyFrame: 'Empty frame',
     spread: 'Spread',
     zoom: 'Zoom',
+    divider: 'Drag to resize the photos on either side',
+    spreadFull: (max: number) => `A spread holds at most ${max} photos.`,
+    alreadyOnSpread: 'This photo is already on the spread.',
+    freeSpread: 'This spread is in free mode: photos are added and arranged in free mode.',
+    noVariants: 'This spread has no other layouts.',
+    variant: (n: number, of: number) => `Layout ${n} of ${of}`,
+  },
+  frame: {
+    photo: 'Photo',
+    zoom: 'Zoom',
+    rotation: 'Rotation',
+    degrees: '°',
+    resetCrop: 'Reset Crop',
+    remove: 'Remove from Spread',
+    cropHint:
+      'Double-click the photo to pan and zoom it in its frame. Drag it onto another photo to swap them.',
+    cropping: 'Drag to move the photo, scroll to zoom. Press Esc when done.',
   },
   autoDesign: {
     title: 'Auto Design Album',

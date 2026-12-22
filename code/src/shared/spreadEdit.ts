@@ -1,0 +1,249 @@
+/**
+ * Editing one spread (E1–E4, A4): pure functions from project to project, so each is one undo
+ * step in the store and can be tested without the UI. Grid spreads stay a slicing tree whose
+ * rectangles keep equal gaps; free spreads (task 14) only get the operations that need no tree.
+ */
+import {
+  boundsOf,
+  clampCrop,
+  cropForCell,
+  fitTree,
+  layoutByRatios,
+  MAX_PHOTOS_PER_SPREAD,
+  removeCell,
+  swapCells,
+  zoneOf,
+  type LayoutPhoto,
+  type SpreadCandidate,
+} from './layout';
+import type { Frame, FrameCrop, LayoutNode, Photo, Project, RectMm, Spread } from './model';
+import { sortPhotos } from './photoBrowser';
+
+export interface GridContext {
+  /** Area for photos: the canvas less the margin. */
+  zone: RectMm;
+  gapMm: number;
+  /** Fold zone either side of the centre; 0 for layflat. */
+  gutterZoneMm: number;
+}
+
+export function gridContext(project: Project, canvas: { w: number; h: number }): GridContext {
+  const s = project.settings;
+  return { zone: zoneOf(canvas, s.marginMm), gapMm: s.gapMm, gutterZoneMm: s.gutterZoneMm };
+}
+
+function withSpread(project: Project, spreadId: string, change: (spread: Spread) => Spread): Project {
+  const index = project.spreads.findIndex((s) => s.id === spreadId);
+  const spread = project.spreads[index];
+  if (!spread) return project;
+  const next = change(spread);
+  if (next === spread) return project;
+  const spreads = [...project.spreads];
+  spreads[index] = next;
+  return { ...project, spreads };
+}
+
+const photoMap = (project: Project): Map<string, Photo> => new Map(project.photos.map((p) => [p.id, p]));
+
+const toLayoutPhoto = (p: Photo): LayoutPhoto => ({
+  id: p.id,
+  widthPx: p.widthPx,
+  heightPx: p.heightPx,
+  faces: p.faces,
+  hero: p.hero,
+});
+
+/**
+ * Photos of a grid spread in capture order, with `addPhotoId` among them, ready for
+ * layoutSpread. Undefined when the spread cannot take a new layout: free mode, the photo is
+ * already on it, or it would hold more than MAX_PHOTOS_PER_SPREAD.
+ */
+export function gridPhotos(
+  project: Project,
+  spreadId: string,
+  addPhotoId?: string,
+): LayoutPhoto[] | undefined {
+  const spread = project.spreads.find((s) => s.id === spreadId);
+  if (spread?.mode !== 'grid') return undefined;
+  const ids = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : []));
+  if (addPhotoId !== undefined) {
+    if (ids.includes(addPhotoId)) return undefined;
+    ids.push(addPhotoId);
+  }
+  if (ids.length === 0 || ids.length > MAX_PHOTOS_PER_SPREAD) return undefined;
+  const photos = photoMap(project);
+  const chosen = ids.flatMap((id) => {
+    const p = photos.get(id);
+    return p ? [p] : [];
+  });
+  return sortPhotos(chosen, 'time', project.settings.cameraOffsetsSec).map(toLayoutPhoto);
+}
+
+/**
+ * Puts a layout candidate on a grid spread (E1 add, A4 variants). Frames keep their id and crop
+ * edits are replaced by the candidate's face-aware crops; a new photo gets a new frame.
+ */
+export function applyCandidate(
+  project: Project,
+  spreadId: string,
+  candidate: SpreadCandidate,
+  newId: () => string = () => crypto.randomUUID(),
+): Project {
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    if (spread.mode !== 'grid') return spread;
+    const byPhoto = new Map(spread.frames.flatMap((f) => (f.photoId ? [[f.photoId, f] as const] : [])));
+    const frameIdOf = new Map<string, string>();
+    const frames: Frame[] = Object.entries(candidate.rects).map(([photoId, rect]) => {
+      const old = byPhoto.get(photoId);
+      const id = old?.id ?? newId();
+      frameIdOf.set(photoId, id);
+      const fresh = candidate.crops[photoId] ?? { zoom: 1, cx: 0.5, cy: 0.5, rotation: 0 };
+      // A crop the user zoomed or rotated is kept (moved back to cover the new shape); an
+      // untouched one gets the candidate's face-aware crop.
+      const photo = photos.get(photoId);
+      const edited = old && (old.crop.zoom !== 1 || old.crop.rotation !== 0);
+      const crop = edited && photo ? clampCrop(photo, rect, old.crop) : fresh;
+      return { ...old, id, photoId, rect, crop };
+    });
+    const remap = (node: LayoutNode): LayoutNode =>
+      node.kind === 'cell'
+        ? { kind: 'cell', frameId: frameIdOf.get(node.frameId) ?? node.frameId }
+        : { ...node, children: node.children.map(remap) };
+    return { ...spread, tree: remap(candidate.tree), frames };
+  });
+}
+
+/** Photo aspect for a frame, or its current shape when it has no photo. */
+function aspectFor(frame: Frame, photos: Map<string, Photo>): number {
+  const p = frame.photoId ? photos.get(frame.photoId) : undefined;
+  return p ? p.widthPx / p.heightPx : frame.rect.w / frame.rect.h;
+}
+
+/** Frames moved to `rects`, with crops kept but moved back to cover the new shapes. */
+function placeFrames(frames: Frame[], rects: Record<string, RectMm>, photos: Map<string, Photo>): Frame[] {
+  return frames.map((f) => {
+    const rect = rects[f.id] ?? f.rect;
+    const p = f.photoId ? photos.get(f.photoId) : undefined;
+    return { ...f, rect, crop: p ? clampCrop(p, rect, f.crop) : f.crop };
+  });
+}
+
+/** Fits a grid spread's tree to the zone again (after its photos changed shape or count). */
+function refit(
+  spread: Spread,
+  tree: LayoutNode | undefined,
+  frames: Frame[],
+  photos: Map<string, Photo>,
+  ctx: GridContext,
+): Spread {
+  if (!tree) {
+    const { tree: _, ...rest } = spread;
+    return { ...rest, frames };
+  }
+  const byId = new Map(frames.map((f) => [f.id, f]));
+  const fit = fitTree(
+    tree,
+    (id) => {
+      const f = byId.get(id);
+      return f ? aspectFor(f, photos) : 1;
+    },
+    ctx.zone,
+    ctx.gapMm,
+  );
+  return { ...spread, tree: fit.tree, frames: placeFrames(frames, fit.rects, photos) };
+}
+
+/**
+ * Swaps two frames' photos (E2). In a grid spread the cells trade places in the tree and the
+ * tree is fitted again, so each photo keeps a cell of its own shape; in a free spread the photos
+ * trade frames. Both get face-aware crops for their new frames.
+ */
+export function swapFrames(
+  project: Project,
+  spreadId: string,
+  a: string,
+  b: string,
+  ctx: GridContext,
+): Project {
+  if (a === b) return project;
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    const fa = spread.frames.find((f) => f.id === a);
+    const fb = spread.frames.find((f) => f.id === b);
+    if (!fa || !fb || fa.locked || fb.locked) return spread;
+    const recrop = (frame: Frame, photoId: string | undefined, rect: RectMm): Frame => {
+      const p = photoId ? photos.get(photoId) : undefined;
+      const { photoId: _, ...rest } = frame;
+      return {
+        ...rest,
+        ...(photoId ? { photoId } : {}),
+        rect,
+        crop: p ? cropForCell(p, rect.w / rect.h) : frame.crop,
+      };
+    };
+    if (spread.mode === 'grid' && spread.tree) {
+      // The cells swap in the tree; each photo stays in its frame, so ids follow the photo.
+      const swapped = refit(spread, swapCells(spread.tree, a, b), spread.frames, photos, ctx);
+      return {
+        ...swapped,
+        frames: swapped.frames.map((f) => (f.id === a || f.id === b ? recrop(f, f.photoId, f.rect) : f)),
+      };
+    }
+    return {
+      ...spread,
+      frames: spread.frames.map((f) =>
+        f.id === a ? recrop(fa, fb.photoId, fa.rect) : f.id === b ? recrop(fb, fa.photoId, fb.rect) : f,
+      ),
+    };
+  });
+}
+
+/** Removes a frame and its photo from the spread; a grid spread closes the gap (E1). */
+export function removeFrame(project: Project, spreadId: string, frameId: string, ctx: GridContext): Project {
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    const frame = spread.frames.find((f) => f.id === frameId);
+    if (!frame || frame.locked) return spread;
+    const frames = spread.frames.filter((f) => f.id !== frameId);
+    if (spread.mode === 'grid' && spread.tree)
+      return refit(spread, removeCell(spread.tree, frameId), frames, photos, ctx);
+    return { ...spread, frames };
+  });
+}
+
+/** Box the grid's tree fills: the bounding box of its frames. */
+export function gridBox(spread: Spread): RectMm | undefined {
+  return boundsOf(spread.frames.map((f) => f.rect));
+}
+
+/** Sets a grid spread's tree (e.g. after a divider moved) and lays its frames out by the ratios (E3). */
+export function setGridTree(
+  project: Project,
+  spreadId: string,
+  tree: LayoutNode,
+  box: RectMm,
+  gap: number,
+): Project {
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    if (spread.mode !== 'grid') return spread;
+    const { rects } = layoutByRatios(tree, box, gap);
+    return { ...spread, tree, frames: placeFrames(spread.frames, rects, photos) };
+  });
+}
+
+/** Sets a frame's pan, zoom and rotation (E4), moved back so the photo covers the frame. */
+export function setFrameCrop(project: Project, spreadId: string, frameId: string, crop: FrameCrop): Project {
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    const frame = spread.frames.find((f) => f.id === frameId);
+    const photo = frame?.photoId ? photos.get(frame.photoId) : undefined;
+    if (!frame || !photo) return spread;
+    const next = clampCrop(photo, frame.rect, crop);
+    const c = frame.crop;
+    if (next.zoom === c.zoom && next.cx === c.cx && next.cy === c.cy && next.rotation === c.rotation)
+      return spread;
+    return { ...spread, frames: spread.frames.map((f) => (f.id === frameId ? { ...f, crop: next } : f)) };
+  });
+}

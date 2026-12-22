@@ -21,6 +21,7 @@ import { relinkMissing, useFileStore } from './fileOps';
 import { useImportStore } from './importStore';
 import { startImport } from './useImport';
 import { VirtualGrid } from './VirtualGrid';
+import { PHOTO_DRAG_TYPE } from '../editor/gestures';
 
 const t = strings.import;
 const tp = strings.photos;
@@ -85,6 +86,11 @@ function PhotoCell(props: {
       data-used={uses > 0 || undefined}
       data-missing={missing || undefined}
       onClick={(e) => props.onClick(e, photo.id)}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id);
+        e.dataTransfer.effectAllowed = 'copy';
+      }}
     >
       <img
         className="thumb"
