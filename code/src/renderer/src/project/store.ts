@@ -9,6 +9,8 @@ interface ProjectState {
   project: Project | undefined;
   /** Increments on every change, so autosave can react without deep comparison. */
   revision: number;
+  /** Increments every time a project is opened or created, also when the same file is reopened. */
+  loads: number;
   save: SaveState;
   load(path: string, project: Project): void;
   update(recipe: (project: Project) => Project): void;
@@ -19,8 +21,10 @@ export const useProjectStore = create<ProjectState>((set) => ({
   path: undefined,
   project: undefined,
   revision: 0,
+  loads: 0,
   save: { kind: 'idle' },
-  load: (path, project) => set({ path, project, revision: 0, save: { kind: 'saved', at: new Date() } }),
+  load: (path, project) =>
+    set((s) => ({ path, project, revision: 0, loads: s.loads + 1, save: { kind: 'saved', at: new Date() } })),
   update: (recipe) =>
     set((state) => {
       if (!state.project) return state;

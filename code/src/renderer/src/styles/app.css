@@ -417,6 +417,43 @@ kbd {
   right: var(--space-1);
 }
 
+.thumb-missing {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-badge);
+  height: var(--size-badge);
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: var(--color-badge-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.thumb-cell[data-missing] .thumb {
+  opacity: 0.35;
+}
+
+.photo-notice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  user-select: text;
+}
+
+.photo-notice > span {
+  flex: 1;
+}
+
+.photo-notice-warning {
+  color: var(--color-danger);
+}
+
 .thumb-hero {
   left: var(--space-1);
   color: var(--color-rating);

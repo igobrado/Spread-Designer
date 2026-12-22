@@ -3,6 +3,7 @@ import type { LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
+import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
 import { startImport, useImport } from '../photos/useImport';
 import { NewProjectDialog } from '../project/NewProjectDialog';
@@ -53,6 +54,7 @@ export function AppShell(): JSX.Element {
   const [clocksOpen, setClocksOpen] = useState(false);
   const project = useProjectStore((s) => s.project);
   const save = useProjectStore((s) => s.save);
+  const loads = useProjectStore((s) => s.loads);
   const file = useProjectFile();
   const [dragging, setDragging] = useState(false);
   useImport();
@@ -62,6 +64,11 @@ export function AppShell(): JSX.Element {
   }, []);
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
+
+  // Files may have moved since the project was last open (P7).
+  useEffect(() => {
+    if (loads > 0) void checkMissing();
+  }, [loads]);
 
   useEffect(() => {
     document.title = project ? `${project.name} — ${strings.appName}` : strings.appName;
@@ -89,6 +96,8 @@ export function AppShell(): JSX.Element {
     'file.saveAs': () => void file.saveAs(),
     'file.import': () => void startImport(),
     'photo.cameraClocks': () => project && setClocksOpen(true),
+    'photo.relink': () => void relinkMissing(),
+    'photo.replaceEdited': () => void replaceSelectedWithEdited(),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.

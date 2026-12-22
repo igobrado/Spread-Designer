@@ -128,4 +128,24 @@ describe('ImportService', () => {
       { type: 'finished', jobId: 1, imported: 0, failed: 0 },
     ]);
   });
+
+  it('processes single files without import events', async () => {
+    const dir = tempDir();
+    const [good] = await makePhotoFolder(join(dir, 'p'), 1);
+    const bad = makeCorrupt(join(dir, 'bad.jpg'));
+    const events: ImportEvent[] = [];
+    const service = new ImportService(
+      () => new FakeWorker(),
+      join(dir, 'cache'),
+      2,
+      (e) => events.push(e),
+    );
+    const results = await service.process([good!, bad]);
+    expect(results.map((r) => [r.path, r.ok])).toEqual([
+      [good, true],
+      [bad, false],
+    ]);
+    expect(events).toEqual([]);
+    service.dispose();
+  });
 });

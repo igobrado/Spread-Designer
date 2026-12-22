@@ -2,10 +2,12 @@ import { join } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, utilityProcess } from 'electron';
 import type { ThemeSource } from '@shared/actions';
-import { IpcChannel, type ResolvedTheme } from '@shared/ipc';
+import { isImportable } from '@shared/importProtocol';
+import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
 import { strings } from '@shared/strings';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
 import { ImportService, type WorkerLike } from './importService';
+import { findEditedVersions, findRelinks, missingPaths } from './relink';
 import { loadLabProfiles } from './labProfiles';
 import { buildMenu } from './menu';
 import { secureWebPreferences } from './security';
@@ -150,6 +152,38 @@ function registerIpc(): void {
     }
     return getImportService().start(chosen);
   });
+  ipcMain.handle(IpcChannel.photosMissing, (_e, paths: string[]) =>
+    missingPaths(paths.filter((p) => typeof p === 'string' && isImportable(p))),
+  );
+  ipcMain.handle(IpcChannel.photosRelink, async (_e, photos: PhotoFileRef[]) => {
+    const options = {
+      title: strings.relink.dialogTitle,
+      buttonLabel: strings.relink.choose,
+      properties: ['openDirectory' as const],
+    };
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    const folder = result.filePaths[0];
+    if (result.canceled || !folder) return null;
+    return findRelinks(photos, folder);
+  });
+  ipcMain.handle(
+    IpcChannel.photosReplaceEdited,
+    async (_e, photos: PhotoFileRef[]): Promise<ReplaceResult> => {
+      const edited = await findEditedVersions(photos);
+      const ids = Object.keys(edited);
+      const processed = await getImportService().process(ids.map((id) => edited[id] as string));
+      const out: ReplaceResult = { replaced: [], notFound: [], failed: [] };
+      for (const photo of photos) if (!edited[photo.id]) out.notFound.push(photo.id);
+      processed.forEach((r, i) => {
+        const id = ids[i] as string;
+        if (r.ok) out.replaced.push({ id, photo: r.photo });
+        else out.failed.push({ id, path: r.path, message: r.message });
+      });
+      return out;
+    },
+  );
   registerProjectIpc({
     getWindow: () => mainWindow,
     defaultDir: () => app.getPath('documents'),

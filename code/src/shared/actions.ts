@@ -36,6 +36,8 @@ export const actions: readonly ActionDef[] = [
   { id: 'photo.color', rendererKey: '6–9' },
   { id: 'photo.hero', rendererKey: 'H' },
   { id: 'photo.cameraClocks', menu: 'photo' },
+  { id: 'photo.relink', menu: 'photo' },
+  { id: 'photo.replaceEdited', menu: 'photo' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 

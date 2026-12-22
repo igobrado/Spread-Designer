@@ -1,7 +1,13 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { ActionId } from '@shared/actions';
 import type { ImportEvent } from '@shared/importProtocol';
-import { IpcChannel, type OpenedProject, type RendererApi, type ResolvedTheme } from '@shared/ipc';
+import {
+  IpcChannel,
+  type OpenedProject,
+  type RendererApi,
+  type ReplaceResult,
+  type ResolvedTheme,
+} from '@shared/ipc';
 
 const api: RendererApi = {
   app: {
@@ -36,6 +42,11 @@ const api: RendererApi = {
       ipcRenderer.on(IpcChannel.photosImportEvent, handler);
       return () => ipcRenderer.removeListener(IpcChannel.photosImportEvent, handler);
     },
+    missing: (paths) => ipcRenderer.invoke(IpcChannel.photosMissing, paths) as Promise<string[]>,
+    relink: (photos) =>
+      ipcRenderer.invoke(IpcChannel.photosRelink, photos) as Promise<Record<string, string> | null>,
+    replaceWithEdited: (photos) =>
+      ipcRenderer.invoke(IpcChannel.photosReplaceEdited, photos) as Promise<ReplaceResult>,
   },
   files: {
     pathForFile: (file) => webUtils.getPathForFile(file),

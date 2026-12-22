@@ -17,6 +17,7 @@ import { isTyping } from '../lib/keys';
 import { tokenPx } from '../lib/tokens';
 import { useProjectStore } from '../project/store';
 import { useBrowserStore } from './browserStore';
+import { relinkMissing, useFileStore } from './fileOps';
 import { useImportStore } from './importStore';
 import { startImport } from './useImport';
 import { VirtualGrid } from './VirtualGrid';
@@ -44,6 +45,7 @@ function PhotoCell(props: {
 }): JSX.Element {
   const { photo, uses } = props;
   const selected = useBrowserStore((s) => s.selected.has(photo.id));
+  const missing = useFileStore((s) => s.missing.has(photo.id));
   const name = fileName(photo.path);
   return (
     <div
@@ -53,6 +55,7 @@ function PhotoCell(props: {
       aria-label={name}
       title={name}
       data-used={uses > 0 || undefined}
+      data-missing={missing || undefined}
       onClick={(e) => props.onClick(e, photo.id)}
     >
       <img
@@ -65,6 +68,11 @@ function PhotoCell(props: {
       {photo.hero && (
         <span className="thumb-hero" title={tp.hero} data-testid="hero-flag">
           <HeroFlag />
+        </span>
+      )}
+      {missing && (
+        <span className="thumb-missing" title={strings.relink.missingBadge} data-testid="missing-badge">
+          !
         </span>
       )}
       {uses > 0 && (
@@ -90,6 +98,9 @@ export function PhotosPanel({ onCameraClocks }: Props): JSX.Element {
   const update = useProjectStore((s) => s.update);
   const { active, done, total, failures } = useImportStore();
   const [showErrors, setShowErrors] = useState(false);
+  const missingCount = useFileStore((s) => s.missing.size);
+  const fileMessage = useFileStore((s) => s.message);
+  const fileBusy = useFileStore((s) => s.busy);
   const { sort, filter, thumbSize, setSort, setFilter, clearFilter, setThumbSize } = useBrowserStore();
   const [sizes] = useState(() => ({
     min: tokenPx('--size-thumb-min', 56),
@@ -177,6 +188,26 @@ export function PhotosPanel({ onCameraClocks }: Props): JSX.Element {
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {missingCount > 0 && (
+        <div className="photo-notice photo-notice-warning" role="alert" data-testid="missing-notice">
+          <span>
+            {missingCount} {missingCount === 1 ? strings.relink.missingOne : strings.relink.missing}
+          </span>
+          <button className="link-button" onClick={() => void relinkMissing()} disabled={fileBusy}>
+            {strings.relink.relinkButton}
+          </button>
+        </div>
+      )}
+
+      {fileMessage && (
+        <div className="photo-notice" role="status" data-testid="photo-message">
+          <span>{fileMessage}</span>
+          <button className="link-button" onClick={() => useFileStore.getState().dismiss()}>
+            {strings.relink.dismiss}
+          </button>
         </div>
       )}
 

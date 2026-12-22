@@ -1,5 +1,5 @@
 import type { ActionId } from './actions';
-import type { ImportEvent } from './importProtocol';
+import type { ImportEvent, ImportedPhoto } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
 
@@ -8,6 +8,20 @@ export type ResolvedTheme = 'dark' | 'light';
 export interface OpenedProject {
   path: string;
   project: Project;
+}
+
+/** A photo's file as main needs it for P7: id to report back, path and size to match. */
+export interface PhotoFileRef {
+  id: string;
+  path: string;
+  size: number;
+}
+
+export interface ReplaceResult {
+  replaced: { id: string; photo: ImportedPhoto }[];
+  /** Photos without an edited version next to them. */
+  notFound: string[];
+  failed: { id: string; path: string; message: string }[];
 }
 
 /** API exposed by the preload script on `window.api`. Every renderer ↔ main call goes through here. */
@@ -36,6 +50,12 @@ export interface RendererApi {
     /** Imports files or folders; without paths it asks for folders. Resolves to the job id, or null if cancelled. */
     import(paths?: string[]): Promise<number | null>;
     onImportEvent(listener: (event: ImportEvent) => void): () => void;
+    /** Paths from the list that are not readable files. */
+    missing(paths: string[]): Promise<string[]>;
+    /** Asks for a folder and looks for the given missing photos in it. Null if cancelled. */
+    relink(photos: PhotoFileRef[]): Promise<Record<string, string> | null>;
+    /** Finds and processes edited versions next to the given photos (P7). */
+    replaceWithEdited(photos: PhotoFileRef[]): Promise<ReplaceResult>;
   };
   files: {
     /** Absolute path of a file dropped onto the window. */
@@ -69,4 +89,7 @@ export const IpcChannel = {
   projectFlushed: 'project:flushed',
   photosImport: 'photos:import',
   photosImportEvent: 'photos:import-event',
+  photosMissing: 'photos:missing',
+  photosRelink: 'photos:relink',
+  photosReplaceEdited: 'photos:replace-edited',
 } as const;

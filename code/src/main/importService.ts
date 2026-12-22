@@ -1,5 +1,5 @@
 /** Runs imports on a pool of workers (P2) and reports progress as ImportEvents. */
-import type { ImportEvent, WorkerRequest, WorkerResponse } from '@shared/importProtocol';
+import type { ImportEvent, ImportedPhoto, WorkerRequest, WorkerResponse } from '@shared/importProtocol';
 import { expandImportPaths } from './fsWalk';
 
 /** The parts of Electron's UtilityProcess the service uses, so tests can supply fakes. */
@@ -10,11 +10,15 @@ export interface WorkerLike {
   kill(): void;
 }
 
+type TaskResult = { ok: true; photo: ImportedPhoto } | { ok: false; message: string };
+
 interface Task {
   taskId: number;
-  jobId: number;
   path: string;
+  done(result: TaskResult): void;
 }
+
+export type ProcessResult = { path: string } & TaskResult;
 
 interface Job {
   total: number;
@@ -52,9 +56,31 @@ export class ImportService {
       this.finish(jobId);
       return jobId;
     }
-    for (const path of files) this.queue.push({ taskId: this.nextTaskId++, jobId, path });
+    for (const path of files) {
+      this.queue.push({
+        taskId: this.nextTaskId++,
+        path,
+        done: (result) => {
+          if (result.ok) this.emit({ type: 'photo', jobId, photo: result.photo });
+          else this.emit({ type: 'failed', jobId, path, message: result.message });
+          this.complete(jobId, result.ok);
+        },
+      });
+    }
     this.pump();
     return jobId;
+  }
+
+  /** Processes files on the same workers without import events, e.g. edited versions (P7). */
+  process(paths: string[]): Promise<ProcessResult[]> {
+    const results = paths.map(
+      (path) =>
+        new Promise<ProcessResult>((resolve) => {
+          this.queue.push({ taskId: this.nextTaskId++, path, done: (r) => resolve({ path, ...r }) });
+        }),
+    );
+    this.pump();
+    return Promise.all(results);
   }
 
   dispose(): void {
@@ -90,9 +116,11 @@ export class ImportService {
       const task = slot.task;
       if (!task || task.taskId !== response.taskId) return;
       slot.task = undefined;
-      if (response.type === 'done') this.emit({ type: 'photo', jobId: task.jobId, photo: response.photo });
-      else this.emit({ type: 'failed', jobId: task.jobId, path: task.path, message: response.message });
-      this.complete(task.jobId, response.type === 'done');
+      task.done(
+        response.type === 'done'
+          ? { ok: true, photo: response.photo }
+          : { ok: false, message: response.message },
+      );
       this.pump();
     });
     slot.worker.on('exit', () => {
@@ -102,13 +130,7 @@ export class ImportService {
       const task = slot.task;
       if (task) {
         slot.task = undefined;
-        this.emit({
-          type: 'failed',
-          jobId: task.jobId,
-          path: task.path,
-          message: 'The import worker stopped',
-        });
-        this.complete(task.jobId, false);
+        task.done({ ok: false, message: 'The import worker stopped' });
       }
       this.pump();
     });

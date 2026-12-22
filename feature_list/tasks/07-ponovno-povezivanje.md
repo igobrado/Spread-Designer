@@ -17,9 +17,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Premještena mapa s 100 fotki poveže se jednim odabirom.
-- [ ] Zamjena uređenom verzijom zadrži položaj i obrez u okviru.
-- [ ] Fotka koja nedostaje ne ruši izvoz, nego ga blokira s jasnom porukom.
+- [x] Premještena mapa s 100 fotki poveže se jednim odabirom.
+- [x] Zamjena uređenom verzijom zadrži položaj i obrez u okviru.
+- [x] Fotka koja nedostaje ne ruši izvoz, nego ga blokira s jasnom porukom.
 
 ## Verifikacija
 
