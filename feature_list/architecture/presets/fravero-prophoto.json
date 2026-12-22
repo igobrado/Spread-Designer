@@ -1,4 +1,5 @@
 {
+  "id": "fravero-prophoto",
   "lab": "Fravero Prophoto",
   "source": "FRAVERO-Brosura-2022-HRV.pdf, 'Formati' tables (pages 11-22); spread min-max from Fravero PRICELIST 2025.pdf p.4",
   "dpi": 300,
@@ -27,6 +28,7 @@
       ],
       "formats": [
         {
+          "id": "a5",
           "name": "A5",
           "spreadPx": [
             4677,
@@ -38,6 +40,7 @@
           ]
         },
         {
+          "id": "a4",
           "name": "A4",
           "spreadPx": [
             6780,
@@ -49,6 +52,7 @@
           ]
         },
         {
+          "id": "a3",
           "name": "A3",
           "spreadPx": [
             9685,
@@ -76,6 +80,7 @@
       ],
       "formats": [
         {
+          "id": "a4",
           "name": "A4",
           "spreadPx": [
             6413,
@@ -87,6 +92,7 @@
           ]
         },
         {
+          "id": "a3",
           "name": "A3",
           "spreadPx": [
             9213,
@@ -114,6 +120,7 @@
       ],
       "formats": [
         {
+          "id": "20x15",
           "name": "20x15",
           "spreadPx": [
             4677,
@@ -125,6 +132,7 @@
           ]
         },
         {
+          "id": "20x20",
           "name": "20x20",
           "spreadPx": [
             4535,
@@ -136,6 +144,7 @@
           ]
         },
         {
+          "id": "30x20",
           "name": "30x20",
           "spreadPx": [
             6780,
@@ -147,6 +156,7 @@
           ]
         },
         {
+          "id": "30x30",
           "name": "30x30",
           "spreadPx": [
             6945,
@@ -174,6 +184,7 @@
       ],
       "formats": [
         {
+          "id": "25x32",
           "name": "25x32",
           "spreadPx": [
             5858,
@@ -185,6 +196,7 @@
           ]
         },
         {
+          "id": "20x26",
           "name": "20x26",
           "spreadPx": [
             4701,
@@ -213,6 +225,7 @@
       ],
       "formats": [
         {
+          "id": "15x10",
           "name": "15x10",
           "spreadPx": [
             3567,
@@ -224,6 +237,7 @@
           ]
         },
         {
+          "id": "20x15",
           "name": "20x15",
           "spreadPx": [
             4772,
@@ -235,6 +249,7 @@
           ]
         },
         {
+          "id": "30x20",
           "name": "30x20",
           "spreadPx": [
             6378,
@@ -246,6 +261,7 @@
           ]
         },
         {
+          "id": "40x30",
           "name": "40x30",
           "spreadPx": [
             9520,
@@ -274,6 +290,7 @@
       ],
       "formats": [
         {
+          "id": "10x10",
           "name": "10x10",
           "spreadPx": [
             2398,
@@ -285,6 +302,7 @@
           ]
         },
         {
+          "id": "15x15",
           "name": "15x15",
           "spreadPx": [
             3567,
@@ -296,6 +314,7 @@
           ]
         },
         {
+          "id": "20x20",
           "name": "20x20",
           "spreadPx": [
             4760,
@@ -307,6 +326,7 @@
           ]
         },
         {
+          "id": "25x25",
           "name": "25x25",
           "spreadPx": [
             6000,
@@ -318,6 +338,7 @@
           ]
         },
         {
+          "id": "30x30",
           "name": "30x30",
           "spreadPx": [
             7122,
@@ -346,6 +367,7 @@
       ],
       "formats": [
         {
+          "id": "10x10",
           "name": "10x10",
           "spreadPx": [
             2398,
@@ -357,6 +379,7 @@
           ]
         },
         {
+          "id": "15x10",
           "name": "15x10",
           "spreadPx": [
             3567,

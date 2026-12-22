@@ -5,6 +5,10 @@ const api: RendererApi = {
   app: {
     getVersion: () => ipcRenderer.invoke(IpcChannel.appGetVersion) as Promise<string>,
   },
+  lab: {
+    listProfiles: () =>
+      ipcRenderer.invoke(IpcChannel.labListProfiles) as ReturnType<RendererApi['lab']['listProfiles']>,
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

@@ -8,7 +8,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
 | 01 | [Git repozitorij i kostur aplikacije](01-repo-i-kostur.md) | – | G1 | done | Electron 45, electron-vite 6 (Vite 8), React 19, TS 6.0. Preload je CJS (`out/preload/index.cjs`) zbog sandboxa; sigurnosne postavke prozora su u `src/main/security.ts`. Electron binarija se skida pri prvom pokretanju. |
-| 02 | [Model podataka i lab profili](02-model-i-lab-profili.md) | 01 | L1, L2, L7 | todo | |
+| 02 | [Model podataka i lab profili](02-model-i-lab-profili.md) | 01 | L1, L2, L7 | done | Model u `src/shared/model.ts`, profili u `src/shared/lab.ts` (validacija s putanjom polja, px↔mm). Profil i formati imaju `id` (npr. `soft-book` / `30x20`). Aplikacija čita `code/resources/presets/`; kopija u `feature_list/architecture/presets/` je samo dokumentacija. IPC: `window.api.lab.listProfiles()`. |
 | 03 | [Ljuska sučelja, tema i prečaci](03-ljuska-i-tema.md) | 01 | G2, G3, E11 | todo | |
 
 ## 2. Projekt i fotke

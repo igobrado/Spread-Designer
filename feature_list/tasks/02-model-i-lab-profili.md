@@ -20,9 +20,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Fravero profil se učita i prođe validaciju; pokvaren JSON daje jasnu grešku s putanjom polja.
-- [ ] Za svih 22 formata `mmToPx(spreadMm, 300)` odstupa od `spreadPx` najviše 1 px.
-- [ ] Testovi pokrivaju validaciju, pretvorbe i raspon spreadova.
+- [x] Fravero profil se učita i prođe validaciju; pokvaren JSON daje jasnu grešku s putanjom polja.
+- [x] Za svih 22 formata `mmToPx(spreadMm, 300)` odstupa od `spreadPx` najviše 1 px.
+- [x] Testovi pokrivaju validaciju, pretvorbe i raspon spreadova.
 
 ## Verifikacija
 
