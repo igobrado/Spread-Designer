@@ -16,8 +16,8 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Paket napravljen na Windowsu otvori se na Macu bez ponovnog povezivanja (provjera na oba sustava).
-- [ ] Originali u paketu su bajt-identični izvornima.
+- [ ] Paket napravljen na Windowsu otvori se na Macu bez ponovnog povezivanja (provjera na oba sustava). — *Automatski provjereno (Windows putanje → `photos/…`, otvaranje u novoj instalaciji bez originala i cachea); ručna provjera Windows → Mac čeka izdanje (task 21).*
+- [x] Originali u paketu su bajt-identični izvornima.
 
 ## Verifikacija
 

@@ -5,6 +5,7 @@ import type { FacesEvent, ImportEvent } from '@shared/importProtocol';
 import {
   IpcChannel,
   type OpenedProject,
+  type PackageProgress,
   type RendererApi,
   type ReplaceResult,
   type ResolvedTheme,
@@ -58,6 +59,15 @@ const api: RendererApi = {
       ipcRenderer.invoke(IpcChannel.photosReplaceEdited, photos) as Promise<ReplaceResult>,
     samplePixel: (hash, x, y) =>
       ipcRenderer.invoke(IpcChannel.photosSamplePixel, hash, x, y) as Promise<string | null>,
+  },
+  package: {
+    create: (project) => ipcRenderer.invoke(IpcChannel.packageCreate, project) as Promise<string | null>,
+    open: () => ipcRenderer.invoke(IpcChannel.packageOpen) as Promise<string | null>,
+    onProgress: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, p: PackageProgress): void => listener(p);
+      ipcRenderer.on(IpcChannel.packageProgress, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.packageProgress, handler);
+    },
   },
   export: {
     chooseFolder: () => ipcRenderer.invoke(IpcChannel.exportChooseFolder) as Promise<string | null>,

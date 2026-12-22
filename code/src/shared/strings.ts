@@ -20,6 +20,8 @@ export const strings = {
     'file.saveAs': 'Save As…',
     'file.import': 'Import Photos…',
     'file.export': 'Export for Lab…',
+    'file.exportPackage': 'Export Project Package…',
+    'file.openPackage': 'Open Project Package…',
     'edit.undo': 'Undo',
     'edit.redo': 'Redo',
     'view.toggleLeftPanel': 'Show/Hide Photos Panel',
@@ -202,6 +204,21 @@ export const strings = {
     hint: 'Double-click the text to type. Drag to move, drag a handle to resize.',
     missing: (fonts: string[]) =>
       `Not installed on this computer: ${fonts.join(', ')}. The text shows in a fallback font until it is installed.`,
+  },
+  package: {
+    saveTitle: 'Export Project Package',
+    openTitle: 'Open Project Package',
+    chooseFolder: 'Choose a Folder for the Project',
+    choose: 'Unpack Here',
+    fileFilter: 'Project package',
+    writing: (done: string, total: string) => `Writing package: ${done} of ${total}`,
+    unpacking: (done: number, total: number) => `Unpacking: ${done} of ${total} files`,
+    previews: (done: number, total: number) => `Making previews: ${done} of ${total} photos`,
+    written: 'Project package written.',
+    missingPhotos: (names: string) =>
+      `The package was not written because some photos are missing: ${names}. Relink them first.`,
+    notPackage: 'This file is not a project package.',
+    dismiss: 'Close',
   },
   export: {
     title: 'Export for Lab',

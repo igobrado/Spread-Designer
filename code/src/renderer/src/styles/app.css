@@ -767,8 +767,8 @@ kbd {
   pointer-events: none;
 }
 
-/* Background export (X4): a card in the workspace corner that never blocks editing. */
-.export-status {
+/* Background work (export X4, packages P9): cards in the workspace corner that never block editing. */
+.status-stack {
   position: absolute;
   right: var(--space-4);
   bottom: var(--space-4);
@@ -776,8 +776,17 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  max-height: 60%;
+  pointer-events: none;
+}
+
+.export-status {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   width: var(--size-export-status);
-  max-height: 50%;
+  min-height: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);

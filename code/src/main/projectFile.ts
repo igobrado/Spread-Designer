@@ -3,6 +3,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { basename, dirname, join } from 'node:path';
 import { migrateProject } from '@shared/migrations';
 import type { Project } from '@shared/model';
+import { resolvePhotoPaths } from '@shared/projectPackage';
 
 export const HISTORY_INTERVAL_MS = 10 * 60 * 1000;
 export const HISTORY_KEEP = 20;
@@ -29,9 +30,10 @@ export async function saveProject(
   await rename(tmp, file);
 }
 
+/** Reads a project; relative photo paths (from a package, P9) are resolved against its folder. */
 export async function readProject(file: string): Promise<Project> {
   const raw: unknown = JSON.parse(await readFile(file, 'utf-8'));
-  return migrateProject(raw);
+  return resolvePhotoPaths(migrateProject(raw), dirname(file), join);
 }
 
 export interface LoadResult {

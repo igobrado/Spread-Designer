@@ -22,6 +22,8 @@ import { PhotosPanel } from '../photos/PhotosPanel';
 import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
 import { LabProfilesDialog } from '../project/LabProfilesDialog';
+import { createPackage, listenToPackages, openPackage } from '../project/packageStore';
+import { PackageStatus } from '../project/PackageStatus';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore, type SaveState } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
@@ -84,6 +86,7 @@ export function AppShell(): JSX.Element {
     void window.api.lab.listProfiles().then(setProfiles);
     loadFonts();
     listenToExports();
+    listenToPackages();
   }, []);
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
@@ -161,6 +164,8 @@ export function AppShell(): JSX.Element {
     'album.changeFormat': () => project && setFormatOpen(true),
     'lab.profiles': () => setLabOpen(true),
     'file.export': () => project && setExportOpen(true),
+    'file.exportPackage': () => project && void createPackage(strings.package.written),
+    'file.openPackage': () => void openPackage(file.openPath),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -236,7 +241,10 @@ export function AppShell(): JSX.Element {
         )}
         {project && spreadCount === 0 && !overview && <p className="empty">{strings.editor.noSpreads}</p>}
         {project && canvas && overview && <AlbumOverview project={project} canvas={canvas} />}
-        <ExportStatus />
+        <div className="status-stack">
+          <ExportStatus />
+          <PackageStatus />
+        </div>
         {notice && (
           <div className="editor-notice" role="status" data-testid="editor-notice">
             {notice}

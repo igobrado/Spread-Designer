@@ -6,6 +6,13 @@ import type { Project } from './model';
 
 export type ResolvedTheme = 'dark' | 'light';
 
+/** Progress of writing or opening a project package (P9). */
+export interface PackageProgress {
+  phase: 'write' | 'unpack' | 'previews';
+  done: number;
+  total: number;
+}
+
 export interface OpenedProject {
   path: string;
   project: Project;
@@ -65,6 +72,13 @@ export interface RendererApi {
     /** Colour of the cached preview at (x, y), both 0–1, as `#rrggbb`; null if it cannot be read (T2). */
     samplePixel(hash: string, x: number, y: number): Promise<string | null>;
   };
+  package: {
+    /** Asks where to save and writes the project with all its photos; null if cancelled (P9). */
+    create(project: Project): Promise<string | null>;
+    /** Asks for a package and a folder, unpacks it and makes previews; resolves to the project file, or null. */
+    open(): Promise<string | null>;
+    onProgress(listener: (progress: PackageProgress) => void): () => void;
+  };
   export: {
     /** Asks for the folder the next export writes to. Resolves to it, or null if cancelled. */
     chooseFolder(): Promise<string | null>;
@@ -113,6 +127,9 @@ export const IpcChannel = {
   photosRelink: 'photos:relink',
   photosReplaceEdited: 'photos:replace-edited',
   photosSamplePixel: 'photos:sample-pixel',
+  packageCreate: 'package:create',
+  packageOpen: 'package:open',
+  packageProgress: 'package:progress',
   exportChooseFolder: 'export:choose-folder',
   exportStart: 'export:start',
   exportEvent: 'export:event',

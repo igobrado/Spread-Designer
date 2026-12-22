@@ -46,7 +46,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | --- | --- | --- | --- | --- | --- |
 | 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | done | `planSpread` (shared/exportPlan.ts) daje piksele iz `spreadPx` profila; `renderSpread` (workers/exportSpread.ts) slaže spread u `sharp`-u; `ExportService` drži do 4 `exportWorker` procesa samo dok izvoz traje. Tekst: `textLayerSvg` → PNG u rendereru. Task 19 može PDF složiti iz `renderSpread` izlaza. |
 | 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | done | Vrste izvoza `pdf` i `client-pdf` u istom dijalogu; spreadovi idu kao JPG u privremenu mapu, zatim export worker slaže PDF (`writePdf`, `pdf-lib`) i briše mapu. Stranica = `spreadMm` u pt. PDF klijenta 40 spreadova s detaljnim fotkama ≈ 36 MB. |
-| 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | todo | |
+| 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | done | ZIP (`yazl`/`yauzl`, ZIP64): `project.sdalbum` s putanjama `photos/…` + originali bez kompresije. Otvaranje raspakira u odabranu mapu, vrati `mtime` (quickHash ostaje isti) i napravi preglede. `readProject` općenito razrješava relativne putanje. **Ručna provjera Windows → Mac otvorena, napraviti uz task 21.** |
 | 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | todo | |
 
 ## Odstupanja
@@ -117,3 +117,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 19 | PDF klijenta ima proračun od 45 MB: spread koji prijeđe svoj udio (45 MB / broj spreadova) ponovno se kodira s kvalitetom nižom za 5, najniže 50; uobičajeno ostaje 80. JPG za klijenta je 4:2:0, mozjpeg, progresivni | Kriterij < 50 MB mora vrijediti i za vrlo detaljne fotke; testne fotke s teksturom daju ~1,2 MB po spreadu na q80 |
 | 19 | Ako ijedan spread ne uspije, PDF se ne zapisuje (poruka u ploči izvoza), a privremeni JPG-ovi se brišu | PDF s rupama ne bi smio otići u lab |
 | 19 | PDF se uvijek izvozi po spreadu (izbor „Files” je onemogućen); imena `{projekt}.pdf` i `{projekt}_preview.pdf` | Jedan spread po stranici prema arhitekturi |
+| 20 | Nove ovisnosti `yazl` i `yauzl` (+ tipovi) | Arhitektura §2 ne navodi ZIP; paketi vjenčanja imaju više GB pa treba ZIP64 i strujanje, što ove male biblioteke bez ovisnosti rade pouzdano |
+| 20 | Fotke s istim imenom iz različitih mapa dobivaju ` (2)`, ` (3)`… (usporedba bez obzira na velika i mala slova); paket se ne piše ako neka fotka nedostaje | Mac i Windows obično ne razlikuju velika i mala slova; paket bez originala nema smisla |
+| 20 | Otvoreni paket se raspakira u `<odabrana mapa>/<ime ZIP-a>` (ili ` (2)` ako postoji); unosi izvan `project.sdalbum` i `photos/<datoteka>` se preskaču | Zaštita od putanja koje izlaze iz mape |
+| 20 | Jednom je e2e dobio „Griddan” umjesto „Grid”: tipkanje korisnika ušlo je u testni prozor (WSLg prozor se otvara na ekranu). Ponovljeno čisto | Nije greška aplikacije |

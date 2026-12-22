@@ -1,5 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { availableParallelism } from 'node:os';
 import {
   app,
@@ -14,14 +14,24 @@ import {
 } from 'electron';
 import type { ThemeSource } from '@shared/actions';
 import type { ExportRequest } from '@shared/exportProtocol';
-import { exportSize, outputSize, planPdf, planSpread } from '@shared/exportPlan';
+import { exportSize, fileStem, outputSize, planPdf, planSpread } from '@shared/exportPlan';
+import { PACKAGE_EXTENSION } from '@shared/projectPackage';
+import type { Project } from '@shared/model';
 import { isPdf } from '@shared/exportProtocol';
 import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
 import type { LabProfile } from '@shared/lab';
-import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
+import {
+  IpcChannel,
+  type PackageProgress,
+  type PhotoFileRef,
+  type ReplaceResult,
+  type ResolvedTheme,
+} from '@shared/ipc';
 import { strings } from '@shared/strings';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
 import { ExportService, type ExportWorkerLike } from './exportService';
+import { freeFolder, readPackage, writePackage } from './projectPackage';
+import { readProject, saveProject } from './projectFile';
 import { ImportService, type WorkerLike } from './importService';
 import { findEditedVersions, findRelinks, missingPaths } from './relink';
 import { loadLabProfiles, saveUserProfile } from './labProfiles';
@@ -225,8 +235,100 @@ function registerExportIpc(): void {
   });
 }
 
+/** Sends package progress at most every 100 ms, and always the last step. */
+function packageProgress(phase: PackageProgress['phase']): (done: number, total: number) => void {
+  let last = 0;
+  return (done, total) => {
+    const now = Date.now();
+    if (done < total && now - last < 100) return;
+    last = now;
+    mainWindow?.webContents.send(IpcChannel.packageProgress, { phase, done, total });
+  };
+}
+
+const PREVIEW_BATCH = 16;
+
+/**
+ * Makes the cache (thumbnails, previews) for an unpacked project's photos, which a new computer
+ * does not have, and stores any photo whose identity changed on the way.
+ */
+async function preparePackagedProject(file: string): Promise<void> {
+  const project = await readProject(file);
+  const report = packageProgress('previews');
+  const photos = [...project.photos];
+  let changed = false;
+  for (let i = 0; i < photos.length; i += PREVIEW_BATCH) {
+    const batch = photos.slice(i, i + PREVIEW_BATCH);
+    const results = await getImportService().process(batch.map((p) => p.path));
+    results.forEach((r, j) => {
+      const photo = photos[i + j];
+      if (!photo || !r.ok || r.photo.quickHash === photo.quickHash) return;
+      const { quickHash, size, mtime, widthPx, heightPx } = r.photo;
+      photos[i + j] = { ...photo, quickHash, size, mtime, widthPx, heightPx };
+      changed = true;
+    });
+    report(Math.min(i + PREVIEW_BATCH, photos.length), photos.length);
+  }
+  if (!changed) return;
+  // The file keeps its relative paths; only the changed photos' identity is written back.
+  const byId = new Map(photos.map((p) => [p.id, p]));
+  const raw = JSON.parse(await readFile(file, 'utf-8')) as Project;
+  await saveProject(file, {
+    ...raw,
+    photos: raw.photos.map((p) => {
+      const next = byId.get(p.id);
+      return next ? { ...next, path: p.path } : p;
+    }),
+  });
+}
+
+function registerPackageIpc(): void {
+  ipcMain.handle(IpcChannel.packageCreate, async (_e, project: Project) => {
+    const options = {
+      title: strings.package.saveTitle,
+      defaultPath: join(app.getPath('documents'), `${fileStem(project.name)}.${PACKAGE_EXTENSION}`),
+      filters: [{ name: strings.package.fileFilter, extensions: [PACKAGE_EXTENSION] }],
+    };
+    const { canceled, filePath } = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, options)
+      : await dialog.showSaveDialog(options);
+    if (canceled || !filePath) return null;
+    await writePackage(project, filePath, packageProgress('write'));
+    return filePath;
+  });
+  ipcMain.handle(IpcChannel.packageOpen, async () => {
+    const pick = {
+      title: strings.package.openTitle,
+      defaultPath: app.getPath('documents'),
+      filters: [{ name: strings.package.fileFilter, extensions: [PACKAGE_EXTENSION] }],
+      properties: ['openFile' as const],
+    };
+    const chosen = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, pick)
+      : await dialog.showOpenDialog(pick);
+    const zip = chosen.filePaths[0];
+    if (chosen.canceled || !zip) return null;
+    const where = {
+      title: strings.package.chooseFolder,
+      buttonLabel: strings.package.choose,
+      defaultPath: app.getPath('documents'),
+      properties: ['openDirectory' as const, 'createDirectory' as const],
+    };
+    const target = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, where)
+      : await dialog.showOpenDialog(where);
+    const parent = target.filePaths[0];
+    if (target.canceled || !parent) return null;
+    const folder = await freeFolder(parent, basename(zip).replace(/\.zip$/i, ''));
+    const file = await readPackage(zip, folder, packageProgress('unpack'));
+    await preparePackagedProject(file);
+    return file;
+  });
+}
+
 function registerIpc(): void {
   registerExportIpc();
+  registerPackageIpc();
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
   ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
