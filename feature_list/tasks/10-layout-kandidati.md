@@ -18,10 +18,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Kod magazine uveza nijedno lice nije u zoni pregiba ako postoji kandidat bez toga (test).
-- [ ] Istaknuta fotka je najveća ćelija u najboljem kandidatu.
-- [ ] Isti ulaz uvijek daje isti rezultat.
-- [ ] Spread od 8 fotki ispod 50 ms.
+- [x] Kod magazine uveza nijedno lice nije u zoni pregiba ako postoji kandidat bez toga (test).
+- [x] Istaknuta fotka je najveća ćelija u najboljem kandidatu.
+- [x] Isti ulaz uvijek daje isti rezultat.
+- [x] Spread od 8 fotki ispod 50 ms.
 
 ## Verifikacija
 
