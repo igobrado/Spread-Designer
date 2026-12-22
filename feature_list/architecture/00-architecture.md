@@ -131,9 +131,9 @@ Pravila:
    - list: `α = omjer fotke`, `β = 0`
    - red (jedno pored drugog): `α = Σαᵢ`, `β = Σβᵢ + (n−1)·gap`
    - stupac (jedno ispod drugog): `α = 1 / Σ(1/αᵢ)`, `β = α·(Σ(βᵢ/αᵢ) − (n−1)·gap)`
-2. **Uklapanje.** Zona je platno minus margina. Stablo se uklopi po visini ili širini, a zatim se omjeri ćelija blago prilagode (obrez do 15 % po fotki) da zona bude popunjena bez praznog prostora.
+2. **Uklapanje.** Zona je platno minus margina. Stablo se uklopi po visini ili širini i centrira. Ćelija uvijek ima točan omjer svoje fotke: fotke se nikad ne režu automatski, pa uz rubove smije ostati prazan prostor.
 3. **Kandidati.** Biblioteka ručno složenih topologija za 1–8 fotki, svaka s rasporedima koji čuvaju kronologiju.
-4. **Ocjena.** Zbroj kazni: obrez (veći ako reže lice), prazan prostor, lice ili rez fotke u zoni pregiba kod magazine uveza, istaknuta fotka koja nije najveća (A3), redoslijed, ravnoteža lijeve i desne strane. Najbolji kandidat je raspored, a sljedeći su varijante (A4).
+4. **Ocjena.** Zbroj kazni: prazan prostor, lice ili rez fotke u zoni pregiba kod magazine uveza, istaknuta fotka koja nije najveća (A3), redoslijed, ravnoteža lijeve i desne strane. Najbolji kandidat je raspored, a sljedeći su varijante (A4).
 5. **Cijeli album (A1).** Fotke se, po vremenu snimanja, podijele u spreadove prema `photosPerSpread` i ciljnom broju spreadova; istaknute fotke dobiju vlastitu stranicu ili spread. Zatim se svaki spread složi gornjim koracima.
 6. **Obrez unutar ćelije.** `scale = max(ćelija_w / slika_w, ćelija_h / slika_h) × zoom`; centar je središte lica ako ih ima, inače sredina fotke.
 7. **Efektivni DPI (E7).** `slika_px / (ćelija_mm / 25,4 × zoom)`; ispod 200 DPI upozorenje.

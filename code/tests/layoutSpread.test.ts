@@ -54,6 +54,16 @@ describe('layoutSpread (architecture §6.4)', () => {
     }
   });
 
+  it('never crops a photo', () => {
+    const next = rng(5);
+    for (let run = 0; run < 20; run++) {
+      const photos = randomPhotos(next, 1 + Math.floor(next() * 8));
+      for (const c of layoutSpread(photos, zone, magazine))
+        for (const p of photos)
+          expect(c.rects[p.id]!.w / c.rects[p.id]!.h).toBeCloseTo(p.widthPx / p.heightPx, 6);
+    }
+  });
+
   it('gives the same result for the same input', () => {
     const photos = randomPhotos(rng(7), 6, 2);
     expect(layoutSpread(photos, zone, magazine)).toEqual(layoutSpread(photos, zone, magazine));

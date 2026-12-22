@@ -80,7 +80,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 08 | `onnxruntime-node` 1.31 nema binarije za Intel Mac (samo arm64) | Na Intel Macu lica ostaju prazna uz upozorenje u logu, ostalo radi |
 | 08 | Nema novog polja u modelu za "lica obrađena"; pri otvaranju se traže lica za sve fotke, a cache (`faces.json`) odgovara odmah | Jednostavnije od zastavice; ponovno računa samo ako je cache obrisan |
 | 08 | Instalacija za Windows narasla na 154 MB (ONNX Runtime ~66 MB, samo win32/x64) | Binarije drugih platformi su isključene u `electron-builder.yml` |
-| 09 | Prilagodba omjera pri popuni zone je jednaka za sve ćelije (jedan faktor), ne po fotki | Najjednostavnije s jamstvom ≤15 % obreza; raspodjelu po licima i ocjeni rješava task 10 |
+| 09, 10, 15 | Fotke se nikad ne režu automatski: `fitTree` više nema `stretch` ni granicu od 15 %, ocjena nema kazne za obrez, a predložak zadržava raspored (stablo), ali ne i omjere. Režu samo ručni zahvati (razdjelnik, zum, slobodni okvir) | Zahtjev korisnika (2026-12-22): format fotke mora ostati isti; cijena je više praznog prostora |
 | 09 | Property test koristi vlastiti generator sa sjemenom, bez `fast-check` | Bez nove ovisnosti |
 | 10 | Biblioteka topologija je generirana (sva uređena stabla do 8 fotki, najviše 4 dijela po čvoru), ne ručno složena | Pokriva sve ručne rasporede; ocjena bira dobre, a kronologija je očuvana po konstrukciji |
 | 10 | Lice u pregibu ima prednost pred pravilom "istaknuta je najveća" | Kad se pravila sukobe, lice u pregibu je greška u tisku; test provjerava istaknutu kad god je to moguće bez lica u pregibu |
@@ -106,7 +106,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 14 | Prelazak u `grid` briše slojeve i zaključavanja; spread s više od 8 fotki ne može u `grid` (poruka) | Rešetka nema slojeve; topologije idu do 8 fotki |
 | 14 | Prečaci: Ctrl/⌘+Shift+F (grid/free), Ctrl/⌘+] i [ (slojevi), Ctrl/⌘+K (zaključavanje) | Task ne propisuje prečace |
 | 14 | Poznat problem: e2e "imports 1000 photos…" i "scrolls 2000 photos…" povremeno vise na `app.close()` dok prepoznavanje lica nakon velikog uvoza još radi (isto i na commitu taska 13) | Nije uzrokovano taskovima 13–14; treba zaseban popravak gašenja workera |
-| 15 | Predložak čuva stablo s omjerima; ćelija n dobiva n-tu fotku po vremenu snimanja, a raspored ide `layoutByRatios` preko cijele zone (uvijek popunjena, obrez prema licima) | Kriterij traži popunjenu zonu i za druge omjere fotki |
 | 15 | Predlošci se imenuju automatski ("3 photos · Layout 1"), bez dijaloga za ime | Task ne traži imenovanje |
 | 15 | Novi spread se dodaje iza otvorenog kao prazan `grid`; brisanje bez potvrde (undo postoji) | Najjednostavnije |
 | 16 | Main sada odbija sve dozvole renderera osim `local-fonts` (`restrictPermissions`) | Electron bez rukovatelja dopušta sve; `queryLocalFonts` traži `local-fonts` |

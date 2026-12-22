@@ -1,20 +1,15 @@
 /**
- * Fitting a slicing tree into a zone (architecture §6.2): cell aspects are stretched together,
- * within the crop limit, until the tree fills the zone; then sizes are pushed down to the cells.
+ * Fitting a slicing tree into a zone (architecture §6.2): every cell has exactly its photo's
+ * shape, so nothing is cropped; the tree is as large as the zone allows and centred in it.
  */
 import type { LayoutNode, RectMm } from '../model';
 import { affineOf, heightAt, widthAt, type AspectOf } from './affine';
-
-/** Largest share of a photo's width or height that a cell may cut off. */
-export const MAX_CROP = 0.15;
 
 export interface FitResult {
   /** Cell rectangles in mm, by frame id. */
   rects: Record<string, RectMm>;
   /** The same tree with `ratios` set from the computed sizes. */
   tree: LayoutNode;
-  /** Common factor applied to every cell aspect (1 = no crop needed). */
-  stretch: number;
   /** True when the tree fills the zone completely; otherwise it is centred with empty space. */
   filled: boolean;
 }
@@ -24,41 +19,8 @@ export function zoneOf(canvas: { w: number; h: number }, margin: number): RectMm
   return { x: margin, y: margin, w: canvas.w - 2 * margin, h: canvas.h - 2 * margin };
 }
 
-/** 30 halvings of a ±15 % range leave an error far below a micrometre. */
-const BISECT_STEPS = 30;
-
-export function fitTree(
-  tree: LayoutNode,
-  aspectOf: AspectOf,
-  zone: RectMm,
-  gap: number,
-  maxCrop = MAX_CROP,
-): FitResult {
-  const lo = 1 - maxCrop;
-  const hi = 1 / (1 - maxCrop);
-  const widthFor = (s: number): number =>
-    widthAt(
-      affineOf(tree, (id) => aspectOf(id) * s, gap),
-      zone.h,
-    );
-
-  // Width at the zone's height grows with the stretch; find the stretch that matches the zone.
-  let stretch: number;
-  if (widthFor(hi) < zone.w) stretch = hi;
-  else if (widthFor(lo) > zone.w) stretch = lo;
-  else {
-    let a = lo;
-    let b = hi;
-    for (let i = 0; i < BISECT_STEPS; i++) {
-      const mid = (a + b) / 2;
-      if (widthFor(mid) < zone.w) a = mid;
-      else b = mid;
-    }
-    stretch = (a + b) / 2;
-  }
-
-  const aspect: AspectOf = (id) => aspectOf(id) * stretch;
-  const root = affineOf(tree, aspect, gap);
+export function fitTree(tree: LayoutNode, aspectOf: AspectOf, zone: RectMm, gap: number): FitResult {
+  const root = affineOf(tree, aspectOf, gap);
   let w = widthAt(root, zone.h);
   let h = zone.h;
   if (w > zone.w) {
@@ -74,7 +36,7 @@ export function fitTree(
       rects[node.frameId] = r;
       return node;
     }
-    const parts = node.children.map((c) => affineOf(c, aspect, gap));
+    const parts = node.children.map((c) => affineOf(c, aspectOf, gap));
     const sizes = node.dir === 'row' ? parts.map((p) => widthAt(p, r.h)) : parts.map((p) => heightAt(p, r.w));
     const total = sizes.reduce((s, v) => s + v, 0);
     let offset = 0;
@@ -90,5 +52,5 @@ export function fitTree(
     return { ...node, ratios: sizes.map((s) => s / total), children };
   };
 
-  return { rects, tree: place(tree, box), stretch, filled };
+  return { rects, tree: place(tree, box), filled };
 }

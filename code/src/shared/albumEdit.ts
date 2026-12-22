@@ -2,7 +2,7 @@
  * The album as a whole (E8) and saved layouts (E10): reorder, add and delete spreads, save a
  * spread's layout as a template and apply it to another spread. Pure, one undo step each.
  */
-import { cropForCell, layoutByRatios } from './layout';
+import { cropForCell, fitTree } from './layout';
 import type { Frame, LayoutNode, LayoutTemplate, Project, Spread } from './model';
 import { photoMap, spreadPhotos, withSpread, type GridContext } from './spreadEdit';
 
@@ -88,8 +88,8 @@ export function templatesFor(project: Project, spread: Spread): LayoutTemplate[]
 
 /**
  * Applies a template to a spread with as many photos (E10): the n-th photo by capture order goes
- * to cell n, the template's proportions fill the whole zone with equal gaps, and each photo gets
- * a face-aware crop for its cell. The spread becomes a grid spread.
+ * to cell n, and the template's arrangement is fitted to the photos' own shapes, so none is
+ * cropped. The spread becomes a grid spread.
  */
 export function applyTemplate(
   project: Project,
@@ -109,8 +109,12 @@ export function applyTemplate(
       node.kind === 'cell'
         ? { kind: 'cell', frameId: frameIdOfCell.get(node.frameId) ?? node.frameId }
         : { ...node, children: node.children.map(remap) };
-    const tree = remap(template.tree);
-    const { rects } = layoutByRatios(tree, ctx.zone, ctx.gapMm);
+    const photoOfCell = new Map(ordered.map((p, i) => [frameIdOfCell.get(String(i)), p]));
+    const aspectOf = (id: string): number => {
+      const p = photoOfCell.get(id);
+      return p ? p.widthPx / p.heightPx : 1;
+    };
+    const { tree, rects } = fitTree(remap(template.tree), aspectOf, ctx.zone, ctx.gapMm);
     const frames: Frame[] = ordered.map((p, i) => {
       const id = frameIdOfCell.get(String(i)) as string;
       const old = byPhoto.get(p.id);

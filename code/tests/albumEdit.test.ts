@@ -96,23 +96,20 @@ describe('album overview (E8)', () => {
   });
 });
 
-/** All frames inside the zone, and together with the gaps they reach every edge of it. */
-function expectFillsZone(spread: Spread, zone: RectMm): void {
-  const rects = spread.frames.map((f) => f.rect);
-  const left = Math.min(...rects.map((r) => r.x));
-  const top = Math.min(...rects.map((r) => r.y));
-  const right = Math.max(...rects.map((r) => r.x + r.w));
-  const bottom = Math.max(...rects.map((r) => r.y + r.h));
-  expect(left).toBeCloseTo(zone.x, 6);
-  expect(top).toBeCloseTo(zone.y, 6);
-  expect(right).toBeCloseTo(zone.x + zone.w, 6);
-  expect(bottom).toBeCloseTo(zone.y + zone.h, 6);
-  const area = rects.reduce((s, r) => s + r.w * r.h, 0);
-  expect(area).toBeGreaterThan(zone.w * zone.h * 0.9); // only the gaps are left empty
+/** Every frame has its photo's shape and lies inside the zone. */
+function expectUncropped(p: Project, spread: Spread, zone: RectMm): void {
+  for (const { photoId, rect } of spread.frames) {
+    const ph = p.photos.find((x) => x.id === photoId)!;
+    expect(rect.w / rect.h).toBeCloseTo(ph.widthPx / ph.heightPx, 6);
+    expect(rect.x).toBeGreaterThanOrEqual(zone.x - 1e-6);
+    expect(rect.y).toBeGreaterThanOrEqual(zone.y - 1e-6);
+    expect(rect.x + rect.w).toBeLessThanOrEqual(zone.x + zone.w + 1e-6);
+    expect(rect.y + rect.h).toBeLessThanOrEqual(zone.y + zone.h + 1e-6);
+  }
 }
 
 describe('saved layouts (E10)', () => {
-  it('a template applied to a spread with other photo shapes still fills the zone', () => {
+  it('a template applied to a spread with other photo shapes does not crop them', () => {
     let p = setup();
     const ctx = gridContext(p, canvas);
     expect(canSaveTemplate(p, 's1')).toBe(true);
@@ -127,11 +124,11 @@ describe('saved layouts (E10)', () => {
     const s2 = applied.spreads[1]!;
     expect(s2.mode).toBe('grid');
     expect(s2.frames.map((f) => f.photoId).sort()).toEqual(['p3', 'p4', 'p5']);
-    expectFillsZone(s2, ctx.zone);
-    // Same proportions as the source spread: the split ratios carry over.
-    const ratios = (node: Spread['tree']): unknown =>
-      node?.kind === 'split' ? [node.ratios, node.children.map(ratios)] : 'cell';
-    expect(ratios(s2.tree)).toEqual(ratios(p.spreads[0]!.tree));
+    expectUncropped(applied, s2, ctx.zone);
+    // Same arrangement as the source spread; sizes follow the photos.
+    const shape = (node: Spread['tree']): unknown =>
+      node?.kind === 'split' ? [node.dir, node.children.map(shape)] : 'cell';
+    expect(shape(s2.tree)).toEqual(shape(p.spreads[0]!.tree));
   });
 
   it('ignores a template with another photo count, and deletes templates', () => {

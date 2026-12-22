@@ -44,7 +44,7 @@ test('album overview: drag to reorder in one undo step, add and delete spreads',
   await app.close();
 });
 
-test('a saved layout applied to a spread with other photo shapes fills the zone', async () => {
+test('a saved layout applied to a spread with other photo shapes does not crop them', async () => {
   // Spread 1: landscape, portrait, landscape. Spread 2: landscape, portrait, portrait.
   const { app, page, file } = await openAlbum([
     ['0', '1', '2'],
@@ -55,23 +55,16 @@ test('a saved layout applied to a spread with other photo shapes fills the zone'
   await expect(page.getByTestId('template-item')).toHaveText(/3 photos · Layout 1/);
 
   await clickMenu(app, 'view.nextSpread');
-  const ratios = (i: number): number[] => {
-    const t = readProject(file).spreads[i]!.tree!;
-    return t.kind === 'split' ? t.ratios : [];
-  };
-  expect(ratios(1)).not.toEqual(ratios(0));
+  type Tree = ReturnType<typeof readProject>['spreads'][number]['tree'];
+  const shape = (t: Tree): unknown => (t?.kind === 'split' ? [t.dir, t.children.map(shape)] : 'cell');
+  const shapeOf = (i: number): unknown => shape(readProject(file).spreads[i]!.tree);
   await page.getByTestId('template-apply').click();
-  await expect.poll(() => ratios(1)).toEqual(ratios(0));
+  await expect.poll(() => shapeOf(1)).toEqual(shapeOf(0));
 
-  const spread = readProject(file).spreads[1]!;
-  const rects = spread.frames.map((f) => f.rect);
-  const edges = [
-    Math.min(...rects.map((x) => x.x)),
-    Math.min(...rects.map((x) => x.y)),
-    Math.max(...rects.map((x) => x.x + x.w)),
-    Math.max(...rects.map((x) => x.y + x.h)),
-  ];
-  // The zone: 574 × 216 mm less a 10 mm margin.
-  [10, 10, 564, 206].forEach((v, k) => expect(edges[k]).toBeCloseTo(v, 6));
+  const saved = readProject(file);
+  for (const { photoId, rect } of saved.spreads[1]!.frames) {
+    const photo = saved.photos.find((p) => p.id === photoId)!;
+    expect(rect.w / rect.h).toBeCloseTo(photo.widthPx / photo.heightPx, 6);
+  }
   await app.close();
 });

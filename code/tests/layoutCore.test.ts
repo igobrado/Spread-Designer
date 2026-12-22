@@ -8,7 +8,6 @@ import {
   effectiveDpi,
   fitTree,
   heightAt,
-  MAX_CROP,
   visibleArea,
   zoneOf,
 } from '@shared/layout';
@@ -85,25 +84,39 @@ describe('affine description (architecture §6.1)', () => {
 });
 
 describe('fitting a tree into the zone (architecture §6.2)', () => {
-  it('fills the zone when the crop limit allows it and stores ratios', () => {
+  it('fills the zone when the photo shapes allow it and stores ratios', () => {
     const tree = split('row', cell('a'), cell('b'));
-    const fit = fitTree(tree, () => 1.5, zone, GAP);
+    const fit = fitTree(tree, () => (zone.w - GAP) / 2 / zone.h, zone, GAP);
     expect(fit.filled).toBe(true);
     expect(fit.rects.a!.w + GAP + fit.rects.b!.w).toBeCloseTo(zone.w, 6);
     expect(fit.rects.a!.h).toBeCloseTo(zone.h, 6);
     expect(fit.tree.kind === 'split' && fit.tree.ratios).toEqual([0.5, 0.5]);
   });
 
-  it('centres the layout when even 15 % crop cannot fill the zone', () => {
+  it('centres the layout uncropped when it cannot fill the zone', () => {
     const fit = fitTree(cell('a'), () => 2 / 3, zone, GAP);
     expect(fit.filled).toBe(false);
     const r = fit.rects.a!;
     expect(r.h).toBeCloseTo(zone.h, 6);
     expect(r.x + r.w / 2).toBeCloseTo(zone.x + zone.w / 2, 6);
-    expect(cropFraction(2 / 3, r.w / r.h)).toBeCloseTo(MAX_CROP, 6);
+    expect(cropFraction(2 / 3, r.w / r.h)).toBeCloseTo(0, 6);
   });
 
-  it('property: sizes add up in every split, no cell crops more than 15 %', () => {
+  it('keeps 5×7 photos whole when the layout stays centred, too narrow or too wide', () => {
+    const aspects: Record<string, number> = { a: 5 / 7, b: 7 / 5, c: 7 / 5 };
+    const narrow = split('row', cell('a'), split('column', cell('b'), cell('c')));
+    const wide = split('row', cell('a'), cell('b'), cell('c'));
+    for (const [tree, z] of [
+      [narrow, zoneOf({ w: 400, h: 150 }, 10)],
+      [wide, zoneOf({ w: 220, h: 220 }, 10)],
+    ] as const) {
+      const fit = fitTree(tree, (id) => aspects[id]!, z, GAP);
+      expect(fit.filled).toBe(false);
+      for (const [id, r] of Object.entries(fit.rects)) expect(r.w / r.h).toBeCloseTo(aspects[id]!, 6);
+    }
+  });
+
+  it('property: sizes add up in every split, no cell crops its photo', () => {
     const next = rng(20261222);
     for (let run = 0; run < 500; run++) {
       const leaves = 1 + Math.floor(next() * 8);
@@ -134,7 +147,7 @@ describe('fitting a tree into the zone (architecture §6.2)', () => {
       for (const [id, r] of Object.entries(fit.rects)) {
         expect(r.w).toBeGreaterThan(0);
         expect(r.h).toBeGreaterThan(0);
-        expect(cropFraction(aspects[id]!, r.w / r.h)).toBeLessThanOrEqual(MAX_CROP + 1e-9);
+        expect(cropFraction(aspects[id]!, r.w / r.h)).toBeLessThan(1e-9);
       }
     }
   });

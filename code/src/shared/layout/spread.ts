@@ -4,8 +4,8 @@
  */
 import type { FaceBox, FrameCrop, LayoutNode, RectMm } from '../model';
 import { affineOf, widthAt } from './affine';
-import { cropForCell, cropFraction, visibleArea } from './crop';
-import { fitTree, MAX_CROP } from './fit';
+import { cropForCell, visibleArea } from './crop';
+import { fitTree } from './fit';
 import { topologies } from './topologies';
 
 export interface LayoutPhoto {
@@ -25,8 +25,6 @@ export interface SpreadOptions {
 }
 
 export interface ScoreParts {
-  crop: number;
-  facesCut: number;
   empty: number;
   facesInGutter: number;
   cutsInGutter: number;
@@ -52,8 +50,6 @@ export interface SpreadCandidate {
 const WEIGHT: Record<keyof ScoreParts, number> = {
   facesInGutter: 1000,
   heroNotLargest: 100,
-  crop: 4,
-  facesCut: 2,
   empty: 6,
   cutsInGutter: 1,
   balance: 1,
@@ -64,8 +60,6 @@ const WEIGHT: Record<keyof ScoreParts, number> = {
 const SHORTLIST = 300;
 /** A cell smaller than this share of the average cell looks lost. */
 const SMALL_CELL = 0.35;
-/** Share of a face that must stay visible not to count as cut. */
-const FACE_VISIBLE = 0.95;
 
 const aspectOfPhoto = (p: LayoutPhoto): number => p.widthPx / p.heightPx;
 
@@ -90,9 +84,6 @@ function depthsOf(tree: LayoutNode): number[] {
   return depths;
 }
 
-/** Fill mismatch the crop limit cannot absorb, as a log ratio. */
-const CROP_SLACK = -Math.log(1 - MAX_CROP);
-
 /** Cheap ranking before the full fit: how far the tree is from filling the zone, and hero depth. */
 function quickScore(
   tree: LayoutNode,
@@ -106,7 +97,7 @@ function quickScore(
     zone.h,
   );
   const mismatch = Math.abs(Math.log(natural / zone.w));
-  let estimate = mismatch + 4 * Math.max(0, mismatch - CROP_SLACK);
+  let estimate = 5 * mismatch;
   const depths = depthsOf(tree);
   for (const h of heroes) estimate += 0.5 * (depths[h] ?? 0);
   return estimate;
@@ -125,8 +116,6 @@ function scoreFit(
   options: SpreadOptions,
 ): { parts: ScoreParts; crops: Record<string, FrameCrop> } {
   const parts: ScoreParts = {
-    crop: 0,
-    facesCut: 0,
     empty: 0,
     facesInGutter: 0,
     cutsInGutter: 0,
@@ -150,7 +139,6 @@ function scoreFit(
     const cellAspect = r.w / r.h;
     const crop = cropForCell(photo, cellAspect);
     crops[photo.id] = crop;
-    parts.crop += cropFraction(aspectOfPhoto(photo), cellAspect);
 
     const visible = visibleArea(photo, cellAspect, crop);
     for (const f of photo.faces) {
@@ -158,7 +146,6 @@ function scoreFit(
         (overlap(f.x, f.x + f.w, visible.x, visible.x + visible.w) *
           overlap(f.y, f.y + f.h, visible.y, visible.y + visible.h)) /
         (f.w * f.h);
-      if (shown < FACE_VISIBLE) parts.facesCut++;
       if (fold && shown > 0) {
         // Face position on the spread in mm.
         const x1 = r.x + ((Math.max(f.x, visible.x) - visible.x) / visible.w) * r.w;
@@ -179,7 +166,6 @@ function scoreFit(
     maxArea = Math.max(maxArea, a);
   });
 
-  parts.crop /= photos.length;
   // Gaps count as used space: only the area outside the fitted layout is empty.
   const xs = Object.values(rects);
   const boxW = Math.max(...xs.map((r) => r.x + r.w)) - Math.min(...xs.map((r) => r.x));
