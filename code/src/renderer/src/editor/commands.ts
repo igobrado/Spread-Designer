@@ -1,6 +1,16 @@
 /** Spread edits started from the UI (E1–E4, A4). Each one is a single undo step. */
 import { MAX_PHOTOS_PER_SPREAD, type SpreadCandidate } from '@shared/layout';
 import type { LayoutNode } from '@shared/model';
+import {
+  addSpread,
+  applyTemplate,
+  canSaveTemplate,
+  deleteSpread,
+  deleteTemplate,
+  moveSpread,
+  photoCount,
+  saveTemplate,
+} from '@shared/albumEdit';
 import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { applyCandidate, gridContext, gridPhotos, removeFrame, spreadPhotos } from '@shared/spreadEdit';
@@ -145,4 +155,53 @@ export function toggleSelectedLock(): void {
   const frame = spread?.frames.find((f) => f.id === frameId);
   if (spread && frame)
     useProjectStore.getState().update((p) => setLocked(p, spread.id, frame.id, !frame.locked));
+}
+
+/** Adds an empty spread after the open one and opens it (E8). */
+export function addSpreadAfterCurrent(): void {
+  const { project, update } = useProjectStore.getState();
+  if (!project) return;
+  const editor = useEditorStore.getState();
+  const at = project.spreads.length === 0 ? 0 : editor.spreadIndex + 1;
+  update((p) => addSpread(p, at));
+  editor.setSpread(at);
+}
+
+/** Deletes the open spread; the next one (or the new last one) opens. */
+export function deleteCurrentSpread(): void {
+  const spread = openSpread();
+  if (!spread) return;
+  useProjectStore.getState().update((p) => deleteSpread(p, spread.id));
+  const count = useProjectStore.getState().project?.spreads.length ?? 0;
+  const editor = useEditorStore.getState();
+  editor.setSpread(Math.min(editor.spreadIndex, Math.max(0, count - 1)));
+}
+
+/** Moves a spread in the album; the moved spread stays open. One undo step (E8). */
+export function moveSpreadTo(from: number, to: number): void {
+  useProjectStore.getState().update((p) => moveSpread(p, from, to));
+  useEditorStore.getState().setSpread(to);
+}
+
+/** Saves the open spread's layout as a template (E10). */
+export function saveCurrentTemplate(): void {
+  const spread = openSpread();
+  const project = useProjectStore.getState().project;
+  if (!spread || !project) return;
+  if (!canSaveTemplate(project, spread.id))
+    return useEditorStore.getState().showNotice(strings.templates.cannotSave);
+  const count = photoCount(spread);
+  const n = project.savedLayouts.filter((t) => t.photoCount === count).length + 1;
+  useProjectStore.getState().update((p) => saveTemplate(p, spread.id, strings.templates.name(count, n)));
+}
+
+/** Lays the open spread out with a saved template (E10). */
+export function applyTemplateToCurrent(templateId: string, canvas: Canvas): void {
+  const spread = openSpread();
+  if (!spread) return;
+  useProjectStore.getState().update((p) => applyTemplate(p, spread.id, templateId, gridContext(p, canvas)));
+}
+
+export function removeTemplate(templateId: string): void {
+  useProjectStore.getState().update((p) => deleteTemplate(p, templateId));
 }

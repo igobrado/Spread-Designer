@@ -9,6 +9,9 @@ interface EditorState {
   cropFrameId: string | undefined;
   /** Short message shown over the spread, e.g. why a drop did nothing. */
   notice: string | undefined;
+  /** The album overview (E8) is shown instead of the open spread. */
+  overview: boolean;
+  setOverview(overview: boolean): void;
   setSpread(index: number): void;
   step(delta: number, count: number): void;
   selectFrame(id: string | undefined): void;
@@ -24,6 +27,8 @@ export const useEditorStore = create<EditorState>((set) => ({
   selectedFrameId: undefined,
   cropFrameId: undefined,
   notice: undefined,
+  overview: false,
+  setOverview: (overview) => set({ overview }),
   setSpread: (spreadIndex) => set({ spreadIndex, selectedFrameId: undefined, cropFrameId: undefined }),
   step: (delta, count) =>
     set((s) => ({

@@ -3,9 +3,18 @@ import { cropForCell, MAX_CROP_ZOOM } from '@shared/layout';
 import type { FrameCrop, Project } from '@shared/model';
 import { fileName } from '@shared/photoBrowser';
 import { setFrameCrop } from '@shared/spreadEdit';
+import { canSaveTemplate, photoCount, templatesFor } from '@shared/albumEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
-import { moveSelectedLayer, removeSelectedFrame, toggleSelectedLock, toggleSpreadMode } from './commands';
+import {
+  applyTemplateToCurrent,
+  removeTemplate,
+  saveCurrentTemplate,
+  moveSelectedLayer,
+  removeSelectedFrame,
+  toggleSelectedLock,
+  toggleSpreadMode,
+} from './commands';
 import { useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
@@ -39,6 +48,7 @@ export function SpreadProperties(props: Props): JSX.Element | null {
         </div>
       </div>
       <FrameProperties {...props} />
+      <TemplatesSection {...props} />
     </>
   );
 }
@@ -140,6 +150,58 @@ function FrameProperties(props: Props): JSX.Element | null {
           </label>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Saved layouts (E10): save the open spread's layout, apply one with the same photo count. */
+function TemplatesSection(props: Props): JSX.Element | null {
+  const spreadIndex = useEditorStore((s) => s.spreadIndex);
+  const spread = props.project.spreads[spreadIndex];
+  if (!spread) return null;
+  const tt = strings.templates;
+  const count = photoCount(spread);
+  const templates = templatesFor(props.project, spread);
+  return (
+    <div className="properties-section" data-testid="templates">
+      <span className="field-label">{tt.title}</span>
+      {count > 0 &&
+        (templates.length ? (
+          <ul className="template-list">
+            {templates.map((tpl) => (
+              <li key={tpl.id} className="template-item" data-testid="template-item">
+                <span title={tpl.name}>{tpl.name}</span>
+                <button
+                  className="button"
+                  onClick={() => applyTemplateToCurrent(tpl.id, props.canvas)}
+                  data-testid="template-apply"
+                >
+                  {tt.apply}
+                </button>
+                <button
+                  className="button"
+                  onClick={() => removeTemplate(tpl.id)}
+                  data-testid="template-delete"
+                >
+                  {tt.delete}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">{tt.none(count)}</p>
+        ))}
+      <div className="frame-actions">
+        <button
+          className="button"
+          onClick={saveCurrentTemplate}
+          disabled={!canSaveTemplate(props.project, spread.id)}
+          title={canSaveTemplate(props.project, spread.id) ? undefined : tt.cannotSave}
+          data-testid="template-save"
+        >
+          {tt.save}
+        </button>
+      </div>
     </div>
   );
 }

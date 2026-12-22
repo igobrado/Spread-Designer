@@ -16,8 +16,8 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Promjena redoslijeda je jedan undo korak.
-- [ ] Predložak primijenjen na spread s drugim omjerima fotki i dalje popuni zonu.
+- [x] Promjena redoslijeda je jedan undo korak.
+- [x] Predložak primijenjen na spread s drugim omjerima fotki i dalje popuni zonu.
 
 ## Verifikacija
 

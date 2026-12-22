@@ -45,6 +45,7 @@
   --size-divider-hit: 8px;
   --size-divider-line: 2px;
   --size-handle: 9px;
+  --size-overview-thumb: 120px;
   /* Set on the spread stage by script: 1 / zoom. */
   --inv-zoom: 1;
 

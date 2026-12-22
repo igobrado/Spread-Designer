@@ -14,17 +14,23 @@ export const canvas = { w: 574, h: 216 };
 export const readProject = (file: string): Project => JSON.parse(readFileSync(file, 'utf-8')) as Project;
 export const spreadIn = (file: string): Spread => readProject(file).spreads[0]!;
 
-/** A project with five photos (0–4.jpg), `onSpread` of them on one grid spread, open in the app. */
-export async function openGridSpread(
-  onSpread: readonly string[] = ['0', '1', '2'],
+/** Photos 0–5.jpg in capture order; 1, 4 and 5 are portrait. */
+const PORTRAIT = new Set([1, 4, 5]);
+const COLORS = ['#c94', '#7ab', '#a6c', '#5a7', '#d77', '#68c'];
+
+/**
+ * A project with six photos (0–5.jpg) and one grid spread per group in `spreads`, each laid out
+ * by the engine, open in the app at the first spread.
+ */
+export async function openAlbum(
+  spreads: readonly (readonly string[])[],
 ): Promise<{ app: ElectronApplication; page: Page; file: string }> {
   const dir = mkdtempSync(join(tmpdir(), 'sd-grid-'));
-  const colors = ['#c94', '#7ab', '#a6c', '#5a7', '#d77'];
   await Promise.all(
-    colors.map((color, i) =>
+    COLORS.map((color, i) =>
       makePhoto(join(dir, `${i}.jpg`), {
-        width: i === 1 ? 2000 : 3000,
-        height: i === 1 ? 3000 : 2000,
+        width: PORTRAIT.has(i) ? 2000 : 3000,
+        height: PORTRAIT.has(i) ? 3000 : 2000,
         color,
         takenAt: `2026:06:20 12:00:0${i}`,
       }),
@@ -34,24 +40,37 @@ export async function openGridSpread(
   const page = await app.firstWindow();
   await page.getByTestId('app-version').waitFor();
   const file = await createProjectViaUi(app, page, 'Grid');
-  await importFolder(page, dir, colors.length);
-  await expect.poll(() => readProject(file).photos.length).toBe(colors.length);
+  await importFolder(page, dir, COLORS.length);
+  await expect.poll(() => readProject(file).photos.length).toBe(COLORS.length);
 
   let project = readProject(file);
-  project = { ...project, spreads: [{ id: 's1', mode: 'grid', frames: [], texts: [] }] };
+  project = {
+    ...project,
+    spreads: spreads.map((_, i) => ({ id: `s${i + 1}`, mode: 'grid', frames: [], texts: [] })),
+  };
   const ctx = gridContext(project, canvas);
   const byName = (n: string): string => project.photos.find((p) => p.path.endsWith(`${n}.jpg`))!.id;
-  for (const name of onSpread) {
-    const photos = gridPhotos(project, 's1', byName(name))!;
-    const best = layoutSpread(photos, ctx.zone, { gapMm: ctx.gapMm, gutterZoneMm: ctx.gutterZoneMm })[0]!;
-    project = applyCandidate(project, 's1', best);
-  }
+  spreads.forEach((names, i) => {
+    for (const name of names) {
+      const photos = gridPhotos(project, `s${i + 1}`, byName(name))!;
+      const best = layoutSpread(photos, ctx.zone, { gapMm: ctx.gapMm, gutterZoneMm: ctx.gutterZoneMm })[0]!;
+      project = applyCandidate(project, `s${i + 1}`, best);
+    }
+  });
   writeFileSync(file, JSON.stringify(project));
   await app.evaluate(({ BrowserWindow }, path) => {
     BrowserWindow.getAllWindows()[0]!.webContents.send('project:open-request', path);
   }, file);
-  await expect(page.getByTestId('frame')).toHaveCount(onSpread.length);
+  await expect(page.getByTestId('spread-thumb')).toHaveCount(spreads.length);
+  await expect(page.getByTestId('frame')).toHaveCount(spreads[0]?.length ?? 0);
   return { app, page, file };
+}
+
+/** A project with six photos (0–5.jpg), `onSpread` of them on one grid spread, open in the app. */
+export function openGridSpread(
+  onSpread: readonly string[] = ['0', '1', '2'],
+): Promise<{ app: ElectronApplication; page: Page; file: string }> {
+  return openAlbum([onSpread]);
 }
 
 export async function centre(locator: Locator): Promise<{ x: number; y: number }> {

@@ -53,6 +53,10 @@ export const actions: readonly ActionDef[] = [
   { id: 'frame.bringForward', menu: 'edit', accelerator: 'CmdOrCtrl+]' },
   { id: 'frame.sendBackward', menu: 'edit', accelerator: 'CmdOrCtrl+[' },
   { id: 'frame.lock', menu: 'edit', accelerator: 'CmdOrCtrl+K' },
+  { id: 'view.overview', menu: 'view', accelerator: 'CmdOrCtrl+Shift+O' },
+  { id: 'album.addSpread', menu: 'album', accelerator: 'CmdOrCtrl+Shift+N' },
+  { id: 'album.deleteSpread', menu: 'album' },
+  { id: 'layout.saveTemplate', menu: 'album' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 

@@ -36,7 +36,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 12 | [Editor: store, undo, prikaz spreada i vodilice](12-editor-prikaz.md) | 04, 09 | E6, E7, E9, G4 | done | Undo: `History` (Immer patches) u `project/store`; `update(recipe, {record:false})` za pozadinske promjene. Vodilice iz `shared/guides.ts`. Canvas u mm, zoom kao CSS transform na stageu (`--inv-zoom` za UI unutar spreada). |
 | 13 | [Pametna rešetka: dodavanje, zamjena, razdjelnici, obrez](13-pametna-resetka.md) | 11, 12 | E1, E2, E3, E4, A4 | done | Uređivanje u `shared/spreadEdit.ts` (čiste funkcije) i `layout/grid.ts` (`layoutByRatios`, `moveDivider`, `clampCrop`, `photoPlacement` za izvoz). Gesta = jedan undo korak preko `update(…, {merge})`. Slobodni spread zasad: zamjena, obrez, brisanje. |
 | 14 | [Slobodni način](14-slobodni-nacin.md) | 13 | E5 | done | Logika u `shared/freeEdit.ts` (`toFreeMode`/`toGridMode`, `setFrameRect`, `moveLayer`, `setLocked`, `addFreeFrame`, `snapMove`/`resizeRect`, `SNAP_MM = 2`). E2e pomoćnici za spreadove su u `e2e/spreads.ts`. |
-| 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | todo | |
+| 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | done | `shared/albumEdit.ts` (`moveSpread`, `addSpread`, `deleteSpread`, `saveTemplate`, `applyTemplate`, `templatesFor`). Pregled je `album/AlbumOverview.tsx` (View → Album Overview); sličica spreada je `editor/SpreadThumbPaper.tsx`. E2e `openAlbum` u `e2e/spreads.ts` gradi više spreadova. |
 | 16 | [Tekst i boja pozadine](16-tekst-i-pozadina.md) | 12 | T1, T2 | todo | |
 | 17 | [Promjena formata i vlastiti lab profil](17-format-i-vlastiti-profil.md) | 13 | L3, L4 | todo | |
 
@@ -100,3 +100,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 14 | Prelazak u `grid` briše slojeve i zaključavanja; spread s više od 8 fotki ne može u `grid` (poruka) | Rešetka nema slojeve; topologije idu do 8 fotki |
 | 14 | Prečaci: Ctrl/⌘+Shift+F (grid/free), Ctrl/⌘+] i [ (slojevi), Ctrl/⌘+K (zaključavanje) | Task ne propisuje prečace |
 | 14 | Poznat problem: e2e "imports 1000 photos…" i "scrolls 2000 photos…" povremeno vise na `app.close()` dok prepoznavanje lica nakon velikog uvoza još radi (isto i na commitu taska 13) | Nije uzrokovano taskovima 13–14; treba zaseban popravak gašenja workera |
+| 15 | Predložak čuva stablo s omjerima; ćelija n dobiva n-tu fotku po vremenu snimanja, a raspored ide `layoutByRatios` preko cijele zone (uvijek popunjena, obrez prema licima) | Kriterij traži popunjenu zonu i za druge omjere fotki |
+| 15 | Predlošci se imenuju automatski ("3 photos · Layout 1"), bez dijaloga za ime | Task ne traži imenovanje |
+| 15 | Novi spread se dodaje iza otvorenog kao prazan `grid`; brisanje bez potvrde (undo postoji) | Najjednostavnije |

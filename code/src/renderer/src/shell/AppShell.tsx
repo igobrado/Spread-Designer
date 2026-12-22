@@ -2,9 +2,11 @@ import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import { spreadSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
+import { AlbumOverview } from '../album/AlbumOverview';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
+import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
 import { SpreadProperties } from '../editor/SpreadProperties';
@@ -78,6 +80,7 @@ export function AppShell(): JSX.Element {
   useEffect(() => {
     if (loads > 0) void checkMissing();
     useEditorStore.getState().setSpread(0);
+    useEditorStore.getState().setOverview(false);
   }, [loads]);
 
   useEffect(() => {
@@ -99,6 +102,7 @@ export function AppShell(): JSX.Element {
   const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const notice = useEditorStore((s) => s.notice);
+  const overview = useEditorStore((s) => s.overview);
   const selectedFrameOpen = Boolean(
     selectedFrameId && project?.spreads[openIndex]?.frames.some((f) => f.id === selectedFrameId && f.photoId),
   );
@@ -134,6 +138,11 @@ export function AppShell(): JSX.Element {
       isTyping(document.activeElement) ? document.execCommand('redo') : useProjectStore.getState().redo(),
     'view.prevSpread': () => useEditorStore.getState().step(-1, project?.spreads.length ?? 0),
     'view.nextSpread': () => useEditorStore.getState().step(1, project?.spreads.length ?? 0),
+    'view.overview': () =>
+      project && useEditorStore.getState().setOverview(!useEditorStore.getState().overview),
+    'album.addSpread': () => project && addSpreadAfterCurrent(),
+    'album.deleteSpread': () => project && deleteCurrentSpread(),
+    'layout.saveTemplate': () => project && saveCurrentTemplate(),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -204,10 +213,11 @@ export function AppShell(): JSX.Element {
             </div>
           </div>
         )}
-        {project && canvas && spreadCount > 0 && (
+        {project && canvas && spreadCount > 0 && !overview && (
           <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
         )}
-        {project && spreadCount === 0 && <p className="empty">{strings.editor.noSpreads}</p>}
+        {project && spreadCount === 0 && !overview && <p className="empty">{strings.editor.noSpreads}</p>}
+        {project && canvas && overview && <AlbumOverview project={project} canvas={canvas} />}
         {notice && (
           <div className="editor-notice" role="status" data-testid="editor-notice">
             {notice}
@@ -225,7 +235,18 @@ export function AppShell(): JSX.Element {
       {bottom && (
         <Panel area="bottom" title={strings.panels.spreads}>
           <div className="spreads-panel">
-            <SpreadsSummary />
+            <div className="spreads-side">
+              <SpreadsSummary />
+              {project && (
+                <button
+                  className="link-button"
+                  onClick={() => useEditorStore.getState().setOverview(!overview)}
+                  data-testid="open-overview"
+                >
+                  {overview ? strings.overview.back : strings.actions['view.overview']}
+                </button>
+              )}
+            </div>
             {project && canvas && spreadCount > 0 && <SpreadStrip project={project} canvas={canvas} />}
           </div>
         </Panel>

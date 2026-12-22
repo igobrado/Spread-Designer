@@ -1,0 +1,134 @@
+/**
+ * The album as a whole (E8) and saved layouts (E10): reorder, add and delete spreads, save a
+ * spread's layout as a template and apply it to another spread. Pure, one undo step each.
+ */
+import { cropForCell, layoutByRatios } from './layout';
+import type { Frame, LayoutNode, LayoutTemplate, Project, Spread } from './model';
+import { photoMap, spreadPhotos, withSpread, type GridContext } from './spreadEdit';
+
+/** Moves the spread at `from` so it ends up at index `to`. */
+export function moveSpread(project: Project, from: number, to: number): Project {
+  const n = project.spreads.length;
+  if (from === to || from < 0 || from >= n || to < 0 || to >= n) return project;
+  const spreads = [...project.spreads];
+  const [moved] = spreads.splice(from, 1);
+  spreads.splice(to, 0, moved as Spread);
+  return { ...project, spreads };
+}
+
+/** Inserts an empty grid spread at `at` (clamped to the album). */
+export function addSpread(project: Project, at: number, id: string = crypto.randomUUID()): Project {
+  const spreads = [...project.spreads];
+  spreads.splice(Math.max(0, Math.min(at, spreads.length)), 0, { id, mode: 'grid', frames: [], texts: [] });
+  return { ...project, spreads };
+}
+
+export function deleteSpread(project: Project, spreadId: string): Project {
+  const spreads = project.spreads.filter((s) => s.id !== spreadId);
+  return spreads.length === project.spreads.length ? project : { ...project, spreads };
+}
+
+/** Number of photos on a spread. */
+export const photoCount = (spread: Spread): number => spread.frames.filter((f) => f.photoId).length;
+
+/**
+ * The tree of a grid spread with its cells numbered by the photos' capture order ('0', '1', …),
+ * so it can be applied to any spread with as many photos. Undefined for free or empty spreads.
+ */
+function templateTree(project: Project, spread: Spread): LayoutNode | undefined {
+  if (spread.mode !== 'grid' || !spread.tree) return undefined;
+  const ordered = spreadPhotos(project, spread.id);
+  if (!ordered || ordered.length !== spread.frames.length) return undefined;
+  const indexOfPhoto = new Map(ordered.map((p, i) => [p.id, String(i)]));
+  const indexOfFrame = new Map(
+    spread.frames.map((f) => [f.id, f.photoId ? indexOfPhoto.get(f.photoId) : undefined]),
+  );
+  let complete = true;
+  const renumber = (node: LayoutNode): LayoutNode => {
+    if (node.kind === 'cell') {
+      const index = indexOfFrame.get(node.frameId);
+      if (index === undefined) complete = false;
+      return { kind: 'cell', frameId: index ?? node.frameId };
+    }
+    return { ...node, children: node.children.map(renumber) };
+  };
+  const tree = renumber(spread.tree);
+  return complete ? tree : undefined;
+}
+
+export function canSaveTemplate(project: Project, spreadId: string): boolean {
+  const spread = project.spreads.find((s) => s.id === spreadId);
+  return Boolean(spread && templateTree(project, spread));
+}
+
+/** Saves the spread's layout as a template (E10). */
+export function saveTemplate(
+  project: Project,
+  spreadId: string,
+  name: string,
+  id: string = crypto.randomUUID(),
+): Project {
+  const spread = project.spreads.find((s) => s.id === spreadId);
+  const tree = spread && templateTree(project, spread);
+  if (!spread || !tree) return project;
+  const template: LayoutTemplate = { id, name, photoCount: photoCount(spread), tree };
+  return { ...project, savedLayouts: [...project.savedLayouts, template] };
+}
+
+export function deleteTemplate(project: Project, templateId: string): Project {
+  const savedLayouts = project.savedLayouts.filter((t) => t.id !== templateId);
+  return savedLayouts.length === project.savedLayouts.length ? project : { ...project, savedLayouts };
+}
+
+/** Templates that fit a spread: the same number of photos. */
+export function templatesFor(project: Project, spread: Spread): LayoutTemplate[] {
+  const count = photoCount(spread);
+  return project.savedLayouts.filter((t) => t.photoCount === count);
+}
+
+/**
+ * Applies a template to a spread with as many photos (E10): the n-th photo by capture order goes
+ * to cell n, the template's proportions fill the whole zone with equal gaps, and each photo gets
+ * a face-aware crop for its cell. The spread becomes a grid spread.
+ */
+export function applyTemplate(
+  project: Project,
+  spreadId: string,
+  templateId: string,
+  ctx: GridContext,
+  newId: () => string = () => crypto.randomUUID(),
+): Project {
+  const template = project.savedLayouts.find((t) => t.id === templateId);
+  const photos = photoMap(project);
+  return withSpread(project, spreadId, (spread) => {
+    const ordered = spreadPhotos(project, spreadId);
+    if (!template || !ordered || ordered.length !== template.photoCount) return spread;
+    const byPhoto = new Map(spread.frames.flatMap((f) => (f.photoId ? [[f.photoId, f] as const] : [])));
+    const frameIdOfCell = new Map(ordered.map((p, i) => [String(i), byPhoto.get(p.id)?.id ?? newId()]));
+    const remap = (node: LayoutNode): LayoutNode =>
+      node.kind === 'cell'
+        ? { kind: 'cell', frameId: frameIdOfCell.get(node.frameId) ?? node.frameId }
+        : { ...node, children: node.children.map(remap) };
+    const tree = remap(template.tree);
+    const { rects } = layoutByRatios(tree, ctx.zone, ctx.gapMm);
+    const frames: Frame[] = ordered.map((p, i) => {
+      const id = frameIdOfCell.get(String(i)) as string;
+      const old = byPhoto.get(p.id);
+      const rect = rects[id] ?? old?.rect ?? ctx.zone;
+      const photo = photos.get(p.id);
+      const {
+        z: _z,
+        locked: _locked,
+        ...rest
+      } = old ?? { id, crop: { zoom: 1, cx: 0.5, cy: 0.5, rotation: 0 } };
+      return {
+        ...rest,
+        id,
+        photoId: p.id,
+        rect,
+        crop: photo ? cropForCell(photo, rect.w / rect.h) : rest.crop,
+      };
+    });
+    return { ...spread, mode: 'grid', tree, frames };
+  });
+}
