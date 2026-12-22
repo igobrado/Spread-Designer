@@ -6,7 +6,7 @@ import { strings } from './strings';
 
 export type ActionId = keyof typeof strings.actions;
 
-export type MenuId = 'view' | 'help';
+export type MenuId = 'file' | 'view' | 'help';
 
 export interface ActionDef {
   id: ActionId;
@@ -20,6 +20,10 @@ export interface ActionDef {
 }
 
 export const actions: readonly ActionDef[] = [
+  { id: 'file.new', menu: 'file', accelerator: 'CmdOrCtrl+N' },
+  { id: 'file.open', menu: 'file', accelerator: 'CmdOrCtrl+O' },
+  { id: 'file.save', menu: 'file', accelerator: 'CmdOrCtrl+S' },
+  { id: 'file.saveAs', menu: 'file', accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'view.toggleLeftPanel', menu: 'view', accelerator: 'F7' },
   { id: 'view.toggleRightPanel', menu: 'view', accelerator: 'F8' },
   { id: 'view.toggleBottomPanel', menu: 'view', accelerator: 'F6' },

@@ -1,7 +1,13 @@
 import type { ActionId } from './actions';
 import type { LabProfile } from './lab';
+import type { Project } from './model';
 
 export type ResolvedTheme = 'dark' | 'light';
+
+export interface OpenedProject {
+  path: string;
+  project: Project;
+}
 
 /** API exposed by the preload script on `window.api`. Every renderer ↔ main call goes through here. */
 export interface RendererApi {
@@ -11,6 +17,19 @@ export interface RendererApi {
   lab: {
     /** Valid built-in and user lab profiles; invalid files are logged by main. */
     listProfiles(): Promise<LabProfile[]>;
+  };
+  project: {
+    /** Asks where to save and writes the project there. Resolves to the path, or null if cancelled. */
+    saveAs(project: Project): Promise<string | null>;
+    /** Saves to a path this session opened or created (autosave and Cmd/Ctrl+S). */
+    save(path: string, project: Project): Promise<void>;
+    /** Shows the open dialog. Resolves to null if cancelled. */
+    open(): Promise<OpenedProject | null>;
+    openPath(path: string): Promise<OpenedProject>;
+    /** Main asks the renderer to open a path (Open Recent, file association). */
+    onOpenRequest(listener: (path: string) => void): () => void;
+    /** Main asks the renderer to write pending changes before the window closes. */
+    onFlushRequest(listener: () => Promise<void>): () => void;
   };
   theme: {
     /** Resolved theme: the user's choice, or the OS setting when the choice is "system". */
@@ -31,4 +50,11 @@ export const IpcChannel = {
   actionRun: 'action:run',
   themeGet: 'theme:get',
   themeChanged: 'theme:changed',
+  projectSaveAs: 'project:save-as',
+  projectSave: 'project:save',
+  projectOpen: 'project:open',
+  projectOpenPath: 'project:open-path',
+  projectOpenRequest: 'project:open-request',
+  projectFlushRequest: 'project:flush-request',
+  projectFlushed: 'project:flushed',
 } as const;

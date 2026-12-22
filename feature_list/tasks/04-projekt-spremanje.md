@@ -19,10 +19,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Novi projekt pa zatvori i otvori daje isti sadržaj (usporedba JSON-a).
-- [ ] Prekid zapisa (simuliran u testu) ne ošteti postojeću datoteku.
-- [ ] Povijest nikad nema više od 20 snimki.
-- [ ] Projekt starije `schemaVersion` prođe kroz migraciju.
+- [x] Novi projekt pa zatvori i otvori daje isti sadržaj (usporedba JSON-a).
+- [x] Prekid zapisa (simuliran u testu) ne ošteti postojeću datoteku.
+- [x] Povijest nikad nema više od 20 snimki.
+- [x] Projekt starije `schemaVersion` prođe kroz migraciju.
 
 ## Verifikacija
 

@@ -1,0 +1,196 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
+import { getProduct, type LabProfile } from '@shared/lab';
+import type { Project } from '@shared/model';
+import { createProject } from '@shared/project';
+import { strings } from '@shared/strings';
+
+interface Props {
+  profiles: LabProfile[];
+  onCancel(): void;
+  /** Receives the new project; the caller asks where to save it. */
+  onCreate(project: Project): void;
+}
+
+const t = strings.newProject;
+
+export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.Element {
+  const id = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState('');
+  const [client, setClient] = useState('');
+  const [weddingDate, setWeddingDate] = useState('');
+  const [profileId, setProfileId] = useState(profiles[0]?.id ?? '');
+  const [productId, setProductId] = useState(profiles[0]?.products[0]?.id ?? '');
+  const [formatId, setFormatId] = useState(profiles[0]?.products[0]?.formats[0]?.id ?? '');
+  const [paper, setPaper] = useState('');
+  const [error, setError] = useState<string>();
+
+  const profile = profiles.find((p) => p.id === profileId);
+  const product = profile ? getProduct(profile, productId) : undefined;
+
+  useEffect(() => nameRef.current?.focus(), []);
+
+  // A parent choice resets its dependent choices to the first valid option.
+  const chooseProduct = (next: LabProfile | undefined, id: string): void => {
+    const p = next ? getProduct(next, id) : undefined;
+    setProductId(id);
+    setFormatId(p?.formats[0]?.id ?? '');
+    setPaper('');
+  };
+  const chooseProfile = (id: string): void => {
+    const next = profiles.find((p) => p.id === id);
+    setProfileId(id);
+    chooseProduct(next, next?.products[0]?.id ?? '');
+  };
+
+  const spreads = product ? `${product.spreads.min}–${product.spreads.max}` : '';
+
+  const submit = (e: FormEvent): void => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError(t.nameRequired);
+      nameRef.current?.focus();
+      return;
+    }
+    if (!profile) return;
+    onCreate(
+      createProject({
+        name,
+        client,
+        weddingDate,
+        profile,
+        productId,
+        formatId,
+        ...(paper ? { paper } : {}),
+      }),
+    );
+  };
+
+  const field = (key: string): string => `${id}-${key}`;
+
+  return (
+    <div className="dialog-backdrop">
+      <form
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={field('title')}
+        onSubmit={submit}
+        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
+        noValidate
+      >
+        <h2 id={field('title')} className="dialog-title">
+          {t.title}
+        </h2>
+        {profiles.length === 0 ? (
+          <p className="form-error">{t.noProfiles}</p>
+        ) : (
+          <div className="form-grid">
+            <label htmlFor={field('name')}>{t.name}</label>
+            <input
+              id={field('name')}
+              ref={nameRef}
+              className="input"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? field('error') : undefined}
+            />
+
+            <label htmlFor={field('client')}>{t.client}</label>
+            <input
+              id={field('client')}
+              className="input"
+              value={client}
+              onChange={(e) => setClient(e.target.value)}
+            />
+
+            <label htmlFor={field('date')}>{t.weddingDate}</label>
+            <input
+              id={field('date')}
+              className="input"
+              type="date"
+              value={weddingDate}
+              onChange={(e) => setWeddingDate(e.target.value)}
+            />
+
+            <label htmlFor={field('lab')}>{t.lab}</label>
+            <select
+              id={field('lab')}
+              className="input"
+              value={profileId}
+              onChange={(e) => chooseProfile(e.target.value)}
+            >
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.lab}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor={field('product')}>{t.product}</label>
+            <select
+              id={field('product')}
+              className="input"
+              value={productId}
+              onChange={(e) => chooseProduct(profile, e.target.value)}
+            >
+              {profile?.products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor={field('format')}>{t.format}</label>
+            <select
+              id={field('format')}
+              className="input"
+              value={formatId}
+              onChange={(e) => setFormatId(e.target.value)}
+            >
+              {product?.formats.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor={field('paper')}>{t.paper}</label>
+            <select
+              id={field('paper')}
+              className="input"
+              value={paper}
+              onChange={(e) => setPaper(e.target.value)}
+            >
+              <option value="">{t.noPaper}</option>
+              {product?.papers.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+
+            <span>{t.spreads}</span>
+            <span className="form-hint" data-testid="spread-range">
+              {spreads}
+            </span>
+          </div>
+        )}
+        {error && (
+          <p id={field('error')} className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="dialog-actions">
+          <button type="button" className="button" onClick={onCancel}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="button button-primary" disabled={profiles.length === 0}>
+            {t.create}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

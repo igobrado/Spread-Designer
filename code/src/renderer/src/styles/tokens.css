@@ -34,7 +34,7 @@
   --size-panel-left: 280px;
   --size-panel-right: 280px;
   --size-panel-bottom: 132px;
-  --size-dialog: 440px;
+  --size-dialog: 480px;
 
   /* Motion */
   --duration-fast: 120ms;
@@ -51,6 +51,7 @@
   --color-accent: #4c9aff;
   --color-accent-contrast: #0b1a2e;
   --color-focus: #4c9aff;
+  --color-danger: #ff6b6b;
   --color-overlay: rgb(0 0 0 / 55%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 50%);
 }
@@ -68,6 +69,7 @@
   --color-accent: #1f6fe5;
   --color-accent-contrast: #ffffff;
   --color-focus: #1f6fe5;
+  --color-danger: #c62828;
   --color-overlay: rgb(0 0 0 / 30%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 20%);
 }

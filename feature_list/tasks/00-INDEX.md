@@ -15,7 +15,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
-| 04 | [Novi projekt, otvaranje i automatsko spremanje](04-projekt-spremanje.md) | 02, 03 | P1, P8 | todo | |
+| 04 | [Novi projekt, otvaranje i automatsko spremanje](04-projekt-spremanje.md) | 02, 03 | P1, P8 | done | Projekt je u Zustand storeu (`renderer/src/project/store.ts`); svaka izmjena ide kroz `update(recipe)`, što povećava `revision` i pokreće autosave (2 s). Main sprema samo na putanje odabrane u dijalogu ili otvorene u sesiji. Oporavak: noviji, ispravan `<file>.tmp` nudi se pri otvaranju. Povijest je u `<file>-history/`. |
 | 05 | [Uvoz fotki, sličice, pregledi i cache](05-uvoz-i-cache.md) | 04 | P2 | todo | |
 | 06 | [Traka s fotkama, sortiranje i filteri](06-traka-s-fotkama.md) | 05 | P4, P5, P6 | todo | |
 | 07 | [Ponovno povezivanje i zamjena uređenom verzijom](07-ponovno-povezivanje.md) | 05 | P7 | todo | |
@@ -57,5 +57,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | --- | --- | --- |
 | 01 | TypeScript 6.0 umjesto 7 | `typescript-eslint` podržava TypeScript samo do < 6.1 |
 | 01 | Windows instalacija se gradi Windows Nodeom preko `scripts/build-win.sh` | NSIS na Linuxu traži `wine`, a instalacija traži sudo; odluka korisnika |
+| 04 | Zustand uveden u tasku 04 umjesto 12 | Projekt treba stanje u rendereru čim se može otvoriti; undo (Immer) i dalje ide u task 12 |
+| 04 | Povijest u mapi `<ime>.sdalbum-history/` | Arhitektura navodi `.sdalbum-history/`; ime projekta u nazivu mape razlikuje povijest više albuma u istoj mapi |
 | 03 | Tema se prenosi atributom `data-theme` umjesto `prefers-color-scheme` | Na Linuxu (WSLg) `nativeTheme.themeSource` ne mijenja `prefers-color-scheme` u rendereru |
 | 01 | Sigurnost prozora provjerena Vitest testom nad `secureWebPreferences` | Electron 45 nema API za čitanje webPreferences iz e2e testa; e2e i dalje provjerava da renderer nema `require` ni `process` |

@@ -1,5 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { launchApp } from './launch';
+import { clickMenu as click } from './menu';
 
 let app: ElectronApplication;
 let page: Page;
@@ -14,13 +15,7 @@ test.afterEach(async () => {
   await app.close();
 });
 
-async function clickMenu(id: string): Promise<void> {
-  await app.evaluate(({ Menu }, itemId) => {
-    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId);
-    if (!item) throw new Error(`Menu item ${itemId} not found`);
-    item.click();
-  }, id);
-}
+const clickMenu = (id: string): Promise<void> => click(app, id);
 
 const bodyBackground = (): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);

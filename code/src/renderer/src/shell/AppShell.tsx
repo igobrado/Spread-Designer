@@ -1,5 +1,10 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import type { LabProfile } from '@shared/lab';
+import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
+import { NewProjectDialog } from '../project/NewProjectDialog';
+import { useProjectStore, type SaveState } from '../project/store';
+import { useProjectFile } from '../project/useProjectFile';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { useActions } from './useActions';
 
@@ -27,12 +32,47 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+function saveLabel(save: SaveState): string {
+  switch (save.kind) {
+    case 'saving':
+      return strings.project.saving;
+    case 'saved':
+      return `${strings.project.savedAt} ${save.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    case 'error':
+      return `${strings.project.saveFailed}: ${save.message}`;
+    default:
+      return '';
+  }
+}
+
 export function AppShell(): JSX.Element {
   const [version, setVersion] = useState<string>();
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
   const [bottom, setBottom] = useState(true);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [profiles, setProfiles] = useState<LabProfile[]>();
+  const [newOpen, setNewOpen] = useState(false);
+  const project = useProjectStore((s) => s.project);
+  const save = useProjectStore((s) => s.save);
+  const file = useProjectFile();
+
+  useEffect(() => {
+    void window.api.lab.listProfiles().then(setProfiles);
+  }, []);
+
+  useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
+
+  useEffect(() => {
+    document.title = project ? `${project.name} — ${strings.appName}` : strings.appName;
+  }, [project]);
+
+  const create = async (created: Project): Promise<void> => {
+    const path = await window.api.project.saveAs(created);
+    if (!path) return; // Cancelled: keep the dialog open so nothing typed is lost.
+    useProjectStore.getState().load(path, created);
+    setNewOpen(false);
+  };
 
   useEffect(() => {
     void window.api.app.getVersion().then(setVersion);
@@ -43,6 +83,10 @@ export function AppShell(): JSX.Element {
     'view.toggleRightPanel': () => setRight((v) => !v),
     'view.toggleBottomPanel': () => setBottom((v) => !v),
     'help.shortcuts': () => setShortcutsOpen(true),
+    'file.new': () => setNewOpen(true),
+    'file.open': () => void file.open(),
+    'file.save': () => void file.save(),
+    'file.saveAs': () => void file.saveAs(),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -63,7 +107,17 @@ export function AppShell(): JSX.Element {
             v{version}
           </span>
         )}
+        {project && (
+          <span className="topbar-project" data-testid="project-name">
+            {project.name}
+          </span>
+        )}
         <span className="topbar-spacer" />
+        {project && (
+          <span className="save-status" data-state={save.kind} data-testid="save-status" role="status">
+            {saveLabel(save)}
+          </span>
+        )}
       </header>
 
       {left && (
@@ -73,7 +127,19 @@ export function AppShell(): JSX.Element {
       )}
 
       <main className="workspace" aria-label={strings.panels.spread}>
-        <p className="empty">{strings.empty.spread}</p>
+        {!project && (
+          <div className="welcome">
+            <p className="empty">{strings.empty.spread}</p>
+            <div className="welcome-actions">
+              <button className="button button-primary" onClick={() => setNewOpen(true)}>
+                {strings.actions['file.new']}
+              </button>
+              <button className="button" onClick={() => void file.open()}>
+                {strings.actions['file.open']}
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {right && (
@@ -89,6 +155,13 @@ export function AppShell(): JSX.Element {
       )}
 
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
+      {newOpen && profiles && (
+        <NewProjectDialog
+          profiles={profiles}
+          onCancel={() => setNewOpen(false)}
+          onCreate={(p) => void create(p)}
+        />
+      )}
     </div>
   );
 }

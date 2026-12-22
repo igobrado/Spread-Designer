@@ -6,7 +6,8 @@ import { strings } from '@shared/strings';
 import { loadLabProfiles } from './labProfiles';
 import { buildMenu } from './menu';
 import { secureWebPreferences } from './security';
-import { readSettings, writeSettings, type AppSettings } from './settings';
+import { registerProjectIpc } from './projectIpc';
+import { addRecent, readSettings, writeSettings, type AppSettings } from './settings';
 
 // Tests run against a throwaway profile folder so they never touch real settings or projects.
 const userDataOverride = process.env['SD_USER_DATA_DIR'];
@@ -36,8 +37,34 @@ function installMenu(): void {
         applyTheme(theme);
         void writeSettings(settingsFile(), settings);
       },
+      getRecent: () => settings.recent,
+      openRecent: (path) => mainWindow?.webContents.send(IpcChannel.projectOpenRequest, path),
     }),
   );
+}
+
+function rememberRecent(path: string): void {
+  settings = { ...settings, recent: addRecent(settings.recent, path) };
+  app.addRecentDocument(path);
+  void writeSettings(settingsFile(), settings);
+  installMenu();
+}
+
+/** Lets the renderer write pending changes before the window closes (at most 3 s). */
+function flushBeforeClose(window: BrowserWindow): void {
+  let flushed = false;
+  window.on('close', (event) => {
+    if (flushed) return;
+    event.preventDefault();
+    const done = (): void => {
+      if (flushed) return;
+      flushed = true;
+      window.close();
+    };
+    ipcMain.once(IpcChannel.projectFlushed, done);
+    setTimeout(done, 3000);
+    window.webContents.send(IpcChannel.projectFlushRequest);
+  });
 }
 
 function createWindow(): BrowserWindow {
@@ -57,6 +84,7 @@ function createWindow(): BrowserWindow {
   });
 
   window.once('ready-to-show', () => window.show());
+  flushBeforeClose(window);
 
   // Links open in the system browser, never inside the app.
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -81,6 +109,11 @@ function resourcesDir(): string {
 function registerIpc(): void {
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
+  registerProjectIpc({
+    getWindow: () => mainWindow,
+    defaultDir: () => app.getPath('documents'),
+    onOpened: rememberRecent,
+  });
   ipcMain.handle(IpcChannel.labListProfiles, async () => {
     const { profiles, errors } = await loadLabProfiles({
       builtin: join(resourcesDir(), 'presets'),

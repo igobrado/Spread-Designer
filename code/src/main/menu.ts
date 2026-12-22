@@ -7,6 +7,8 @@ interface MenuDeps {
   getWindow(): BrowserWindow | undefined;
   getTheme(): ThemeSource;
   setTheme(theme: ThemeSource): void;
+  getRecent(): string[];
+  openRecent(path: string): void;
 }
 
 function themeOf(action: ActionDef): ThemeSource | undefined {
@@ -38,7 +40,26 @@ export function buildMenu(deps: MenuDeps, platform: string = process.platform): 
 
   const template: MenuItemConstructorOptions[] = [
     ...(platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
-    { label: strings.menu.file, submenu: [platform === 'darwin' ? { role: 'close' } : { role: 'quit' }] },
+    {
+      label: strings.menu.file,
+      submenu: [
+        ...of('file')
+          .slice(0, 2)
+          .map((a) => itemFor(a, deps)),
+        {
+          label: strings.menu.openRecent,
+          submenu: deps.getRecent().length
+            ? deps.getRecent().map((path) => ({ label: path, click: () => deps.openRecent(path) }))
+            : [{ label: strings.menu.noRecent, enabled: false }],
+        },
+        { type: 'separator' },
+        ...of('file')
+          .slice(2)
+          .map((a) => itemFor(a, deps)),
+        { type: 'separator' },
+        platform === 'darwin' ? { role: 'close' } : { role: 'quit' },
+      ],
+    },
     { label: strings.menu.edit, role: 'editMenu' },
     {
       label: strings.menu.view,
