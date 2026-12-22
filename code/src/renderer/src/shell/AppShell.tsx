@@ -7,6 +7,7 @@ import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
+import { loadFonts } from '../editor/fonts';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
 import { SpreadProperties } from '../editor/SpreadProperties';
@@ -72,6 +73,7 @@ export function AppShell(): JSX.Element {
 
   useEffect(() => {
     void window.api.lab.listProfiles().then(setProfiles);
+    loadFonts();
   }, []);
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
@@ -103,8 +105,11 @@ export function AppShell(): JSX.Element {
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const notice = useEditorStore((s) => s.notice);
   const overview = useEditorStore((s) => s.overview);
+  const selectedTextId = useEditorStore((s) => s.selectedTextId);
   const selectedFrameOpen = Boolean(
-    selectedFrameId && project?.spreads[openIndex]?.frames.some((f) => f.id === selectedFrameId && f.photoId),
+    (selectedFrameId &&
+      project?.spreads[openIndex]?.frames.some((f) => f.id === selectedFrameId && f.photoId)) ||
+    (selectedTextId && project?.spreads[openIndex]?.texts.some((t) => t.id === selectedTextId)),
   );
 
   const create = async (created: Project): Promise<void> => {

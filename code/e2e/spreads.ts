@@ -24,6 +24,12 @@ const COLORS = ['#c94', '#7ab', '#a6c', '#5a7', '#d77', '#68c'];
  */
 export async function openAlbum(
   spreads: readonly (readonly string[])[],
+  options: {
+    /** Runs after the photos are written and before import, e.g. to replace one. */
+    prepare?: (dir: string) => Promise<void>;
+    /** Changes the project before it is opened. */
+    edit?: (project: Project) => Project;
+  } = {},
 ): Promise<{ app: ElectronApplication; page: Page; file: string }> {
   const dir = mkdtempSync(join(tmpdir(), 'sd-grid-'));
   await Promise.all(
@@ -36,6 +42,7 @@ export async function openAlbum(
       }),
     ),
   );
+  await options.prepare?.(dir);
   const app = await launchApp();
   const page = await app.firstWindow();
   await page.getByTestId('app-version').waitFor();
@@ -57,6 +64,7 @@ export async function openAlbum(
       project = applyCandidate(project, `s${i + 1}`, best);
     }
   });
+  if (options.edit) project = options.edit(project);
   writeFileSync(file, JSON.stringify(project));
   await app.evaluate(({ BrowserWindow }, path) => {
     BrowserWindow.getAllWindows()[0]!.webContents.send('project:open-request', path);

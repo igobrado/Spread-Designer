@@ -59,6 +59,8 @@ export interface RendererApi {
     relink(photos: PhotoFileRef[]): Promise<Record<string, string> | null>;
     /** Finds and processes edited versions next to the given photos (P7). */
     replaceWithEdited(photos: PhotoFileRef[]): Promise<ReplaceResult>;
+    /** Colour of the cached preview at (x, y), both 0–1, as `#rrggbb`; null if it cannot be read (T2). */
+    samplePixel(hash: string, x: number, y: number): Promise<string | null>;
   };
   files: {
     /** Absolute path of a file dropped onto the window. */
@@ -97,4 +99,5 @@ export const IpcChannel = {
   photosMissing: 'photos:missing',
   photosRelink: 'photos:relink',
   photosReplaceEdited: 'photos:replace-edited',
+  photosSamplePixel: 'photos:sample-pixel',
 } as const;

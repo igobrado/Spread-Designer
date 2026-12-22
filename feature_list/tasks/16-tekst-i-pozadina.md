@@ -17,8 +17,8 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Tekst u editoru i u izvozu (task 18) ima istu poziciju i veličinu ± 0,5 mm.
-- [ ] Pipeta vrati boju piksela pregleda ispod kursora.
+- [x] Tekst u editoru i u izvozu (task 18) ima istu poziciju i veličinu ± 0,5 mm. (Strana editora provjerena e2e testom; izvoz mora crtati preko `textBoxStyle` i to provjeriti u tasku 18.)
+- [x] Pipeta vrati boju piksela pregleda ispod kursora.
 
 ## Verifikacija
 

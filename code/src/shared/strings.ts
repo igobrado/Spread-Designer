@@ -50,6 +50,7 @@ export const strings = {
     'album.addSpread': 'Add Spread',
     'album.deleteSpread': 'Delete Spread',
     'layout.saveTemplate': 'Save Layout as Template',
+    'text.add': 'Add Text',
     'help.shortcuts': 'Keyboard Shortcuts',
   },
   panels: {
@@ -175,6 +176,29 @@ export const strings = {
     back: 'Back to Spread',
     empty: 'The album has no spreads. Add one, or auto design the album.',
     photos: (n: number) => (n === 1 ? '1 photo' : `${n} photos`),
+  },
+  background: {
+    title: 'Background',
+    spread: 'This spread',
+    album: 'Album',
+    sameAsAlbum: 'Same as album',
+    pick: 'Pick from photo',
+    picking: 'Click a photo to pick its colour. Esc cancels.',
+  },
+  text: {
+    title: 'Text',
+    font: 'Font',
+    size: 'Size (pt)',
+    lineHeight: 'Line height',
+    align: 'Align',
+    left: 'Left',
+    center: 'Centre',
+    right: 'Right',
+    colour: 'Colour',
+    remove: 'Delete Text',
+    hint: 'Double-click the text to type. Drag to move, drag a handle to resize.',
+    missing: (fonts: string[]) =>
+      `Not installed on this computer: ${fonts.join(', ')}. The text shows in a fallback font until it is installed.`,
   },
   templates: {
     title: 'Saved layouts',

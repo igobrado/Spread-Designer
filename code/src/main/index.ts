@@ -1,6 +1,16 @@
 import { join } from 'node:path';
 import { availableParallelism } from 'node:os';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, utilityProcess } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  session,
+  shell,
+  utilityProcess,
+} from 'electron';
 import type { ThemeSource } from '@shared/actions';
 import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
 import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
@@ -10,7 +20,8 @@ import { ImportService, type WorkerLike } from './importService';
 import { findEditedVersions, findRelinks, missingPaths } from './relink';
 import { loadLabProfiles } from './labProfiles';
 import { buildMenu } from './menu';
-import { secureWebPreferences } from './security';
+import { samplePixel } from './samplePixel';
+import { restrictPermissions, secureWebPreferences } from './security';
 import { registerProjectIpc } from './projectIpc';
 import { addRecent, readSettings, writeSettings, type AppSettings } from './settings';
 
@@ -160,6 +171,9 @@ function registerIpc(): void {
       hashes.filter((h): h is string => typeof h === 'string' && CACHE_KEY_PATTERN.test(h)),
     );
   });
+  ipcMain.handle(IpcChannel.photosSamplePixel, (_e, hash: unknown, x: unknown, y: unknown) =>
+    samplePixel(cacheDir(), hash, x, y),
+  );
   ipcMain.handle(IpcChannel.photosMissing, (_e, paths: string[]) =>
     missingPaths(paths.filter((p) => typeof p === 'string' && isImportable(p))),
   );
@@ -210,6 +224,7 @@ function registerIpc(): void {
 void app.whenReady().then(async () => {
   settings = await readSettings(settingsFile());
   handleImageScheme(cacheDir());
+  restrictPermissions(session.defaultSession);
   applyTheme(settings.theme);
   registerIpc();
   installMenu();

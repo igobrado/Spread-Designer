@@ -13,10 +13,12 @@ import {
 } from '@shared/albumEdit';
 import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
+import { addTextBox, DEFAULT_TEXT } from '@shared/text';
 import { applyCandidate, gridContext, gridPhotos, removeFrame, spreadPhotos } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import { useEditorStore } from './editorStore';
+import { useFonts } from './fonts';
 import { layoutCandidates } from './layoutWorker';
 
 const t = strings.editor;
@@ -204,4 +206,21 @@ export function applyTemplateToCurrent(templateId: string, canvas: Canvas): void
 
 export function removeTemplate(templateId: string): void {
   useProjectStore.getState().update((p) => deleteTemplate(p, templateId));
+}
+
+/** Adds a text box in the middle of the open spread's safe zone and selects it (T1). */
+export function addTextToSpread(canvas: Canvas): void {
+  const spread = openSpread();
+  const project = useProjectStore.getState().project;
+  if (!spread || !project) return;
+  const id = crypto.randomUUID();
+  const safe = guidesFor(canvas, project.settings).safe;
+  // The default font where it is installed, otherwise the first installed one.
+  const { loaded, installed, families } = useFonts.getState();
+  const fontFamily =
+    !loaded || installed.has(DEFAULT_TEXT.fontFamily) ? DEFAULT_TEXT.fontFamily : families[0];
+  useProjectStore
+    .getState()
+    .update((p) => addTextBox(p, spread.id, safe, id, fontFamily ? { fontFamily } : {}));
+  useEditorStore.getState().selectText(id);
 }

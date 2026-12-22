@@ -57,6 +57,7 @@ export const actions: readonly ActionDef[] = [
   { id: 'album.addSpread', menu: 'album', accelerator: 'CmdOrCtrl+Shift+N' },
   { id: 'album.deleteSpread', menu: 'album' },
   { id: 'layout.saveTemplate', menu: 'album' },
+  { id: 'text.add', menu: 'edit', accelerator: 'CmdOrCtrl+T' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 

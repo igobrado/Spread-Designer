@@ -11,7 +11,8 @@ import {
 } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { layoutByRatios, moveDivider, photoPlacement, type Divider } from '@shared/layout';
-import type { Frame, Project } from '@shared/model';
+import type { Frame, Project, RectMm, TextBox } from '@shared/model';
+import { removeTextBox, updateTextBox } from '@shared/text';
 import { gridBox, gridContext, setFrameCrop, setGridTree, swapFrames } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
@@ -20,6 +21,7 @@ import { isTyping } from '../lib/keys';
 import { tokenPx } from '../lib/tokens';
 import {
   addPhotoToSpread,
+  addTextToSpread,
   cycleVariant,
   moveSelectedLayer,
   removeSelectedFrame,
@@ -30,6 +32,15 @@ import { useEditorStore } from './editorStore';
 import { FrameView } from './FrameView';
 import { newGestureKey, PHOTO_DRAG_TYPE } from './gestures';
 import { GuidesView } from './GuidesView';
+import { pickColourAt } from './eyedropper';
+import { TextView } from './TextView';
+
+/** What a resize handle changes: a free frame or a text box. */
+interface Resizable {
+  kind: 'frame' | 'text';
+  id: string;
+  rect: RectMm;
+}
 
 interface View {
   zoom: number;
@@ -64,6 +75,9 @@ export function SpreadCanvas(props: {
 
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const cropFrameId = useEditorStore((s) => s.cropFrameId);
+  const selectedTextId = useEditorStore((s) => s.selectedTextId);
+  const editingTextId = useEditorStore((s) => s.editingTextId);
+  const eyedropper = useEditorStore((s) => s.eyedropper);
   const [drag, setDrag] = useState<{ source: string; target: string | undefined }>();
   /** Lines the dragged frame snapped to, drawn while dragging (E5). */
   const [snap, setSnap] = useState<Pick<Snapped, 'x' | 'y'>>();
@@ -135,6 +149,7 @@ export function SpreadCanvas(props: {
     'frame.bringForward': () => moveSelectedLayer(1),
     'frame.sendBackward': () => moveSelectedLayer(-1),
     'frame.lock': toggleSelectedLock,
+    'text.add': () => addTextToSpread(canvas),
   });
 
   // Fit when the spread opens and whenever the window resizes, until the user zooms.
@@ -181,15 +196,26 @@ export function SpreadCanvas(props: {
   const space = useRef(false);
   useEffect(() => {
     const down = (e: KeyboardEvent): void => {
-      if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) space.current = true;
+      if (e.code === 'Space' && !isTyping(e.target)) space.current = true;
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const editor = useEditorStore.getState();
-      if (e.key === 'Escape' || e.key === 'Enter') {
+      if (e.key === 'Escape' && editor.eyedropper) {
+        editor.setEyedropper(undefined);
+      } else if (e.key === 'Escape' || e.key === 'Enter') {
         if (editor.cropFrameId) editor.setCropFrame(undefined);
-        else if (e.key === 'Escape') editor.selectFrame(undefined);
+        else if (e.key === 'Escape') {
+          editor.selectFrame(undefined);
+          editor.selectText(undefined);
+        }
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && editor.selectedFrameId) {
         e.preventDefault();
         removeSelectedFrame(canvas);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && editor.selectedTextId) {
+        e.preventDefault();
+        const textId = editor.selectedTextId;
+        const spreadId = useProjectStore.getState().project?.spreads[editor.spreadIndex]?.id;
+        if (spreadId) useProjectStore.getState().update((p) => removeTextBox(p, spreadId, textId));
+        editor.selectText(undefined);
       }
     };
     const up = (e: KeyboardEvent): void => {
@@ -205,8 +231,11 @@ export function SpreadCanvas(props: {
 
   const onPointerDown = (e: React.PointerEvent): void => {
     if (e.button === 0 && !space.current) {
-      // A press on the empty canvas or paper clears the selection.
-      useEditorStore.getState().selectFrame(undefined);
+      // A press on the empty canvas or paper clears the selection (and cancels the eyedropper).
+      const editor = useEditorStore.getState();
+      editor.selectFrame(undefined);
+      editor.selectText(undefined);
+      editor.setEyedropper(undefined);
       return;
     }
     if (e.button !== 1 && !(e.button === 0 && space.current)) return;
@@ -237,6 +266,17 @@ export function SpreadCanvas(props: {
     if (e.button !== 0 || space.current || !spread) return;
     e.stopPropagation();
     const editor = useEditorStore.getState();
+    if (editor.eyedropper) {
+      // Eyedropper (T2): the colour of the preview pixel under the pointer.
+      const photo = frame.photoId ? project.photos.find((p) => p.id === frame.photoId) : undefined;
+      const paper = (e.currentTarget as HTMLElement).closest('.spread-paper')?.getBoundingClientRect();
+      if (photo && paper) {
+        const at = { x: toMm(e.clientX - paper.left), y: toMm(e.clientY - paper.top) };
+        void pickColourAt(photo, frame, at, editor.eyedropper);
+      }
+      editor.setEyedropper(undefined);
+      return;
+    }
     editor.selectFrame(frame.id);
     const startX = e.clientX;
     const startY = e.clientY;
@@ -329,20 +369,65 @@ export function SpreadCanvas(props: {
     window.addEventListener('pointercancel', end);
   };
 
-  /** Drag a resize handle of a free frame; only the moving edges snap (E5). */
-  const onHandlePointerDown = (e: React.PointerEvent, frame: Frame, handle: Handle): void => {
-    if (e.button !== 0 || space.current || !spread || frame.locked) return;
+  /** Moves a free frame or a text box to `rect`, as part of the gesture `merge`. */
+  const placeItem = (item: Resizable, rect: RectMm, merge: string): void => {
+    if (!spread) return;
+    useProjectStore
+      .getState()
+      .update(
+        (p) =>
+          item.kind === 'frame'
+            ? setFrameRect(p, spread.id, item.id, rect)
+            : updateTextBox(p, spread.id, item.id, { rect }),
+        { merge },
+      );
+  };
+
+  /** Drag a resize handle of a free frame or a text box; only the moving edges snap (E5, T1). */
+  const onHandlePointerDown = (e: React.PointerEvent, item: Resizable, handle: Handle): void => {
+    if (e.button !== 0 || space.current || !spread) return;
     e.stopPropagation();
     const startX = e.clientX;
     const startY = e.clientY;
     const merge = newGestureKey('resize');
-    const lines = snapLines(spread, frame.id, guides);
+    const lines = snapLines(spread, item.id, guides);
     const move = (ev: PointerEvent): void => {
       const dx = toMm(ev.clientX - startX);
       const dy = toMm(ev.clientY - startY);
-      const snapped = resizeRect(frame.rect, handle, dx, dy, ev.altKey ? { x: [], y: [] } : lines);
+      const snapped = resizeRect(item.rect, handle, dx, dy, ev.altKey ? { x: [], y: [] } : lines);
       setSnap({ x: snapped.x, y: snapped.y });
-      useProjectStore.getState().update((p) => setFrameRect(p, spread.id, frame.id, snapped.rect), { merge });
+      placeItem(item, snapped.rect, merge);
+    };
+    const end = (): void => {
+      setSnap(undefined);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+
+  /** Press on a text box: select it; drag moves it with snapping (T1). */
+  const onTextPointerDown = (e: React.PointerEvent, text: TextBox): void => {
+    if (e.button !== 0 || space.current || !spread) return;
+    e.stopPropagation();
+    useEditorStore.getState().selectText(text.id);
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const merge = newGestureKey('text');
+    const lines = snapLines(spread, text.id, guides);
+    let dragging = false;
+    const move = (ev: PointerEvent): void => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging && Math.hypot(dx, dy) < DRAG_START) return;
+      dragging = true;
+      const raw = { ...text.rect, x: text.rect.x + toMm(dx), y: text.rect.y + toMm(dy) };
+      const snapped = ev.altKey ? { rect: raw } : snapMove(raw, lines);
+      setSnap({ x: snapped.x, y: snapped.y });
+      placeItem({ kind: 'text', id: text.id, rect: text.rect }, snapped.rect, merge);
     };
     const end = (): void => {
       setSnap(undefined);
@@ -359,13 +444,25 @@ export function SpreadCanvas(props: {
   const photos = new Map(project.photos.map((p) => [p.id, p]));
   const frames = stackOrder(spread.frames);
   const selected = spread.frames.find((f) => f.id === selectedFrameId);
-  const showHandles = spread.mode === 'free' && selected && !selected.locked && cropFrameId !== selected.id;
+  const selectedText = spread.texts.find((t) => t.id === selectedTextId);
+  const resizable: Resizable | undefined =
+    selectedText && editingTextId !== selectedText.id
+      ? { kind: 'text', id: selectedText.id, rect: selectedText.rect }
+      : spread.mode === 'free' && selected && !selected.locked && cropFrameId !== selected.id
+        ? { kind: 'frame', id: selected.id, rect: selected.rect }
+        : undefined;
   const box = spread.mode === 'grid' && spread.tree ? gridBox(spread) : undefined;
   const dividers =
     box && spread.tree ? layoutByRatios(spread.tree, box, project.settings.gapMm).dividers : [];
 
   return (
-    <div ref={hostRef} className="spread-host" data-testid="spread-host" onPointerDown={onPointerDown}>
+    <div
+      ref={hostRef}
+      className="spread-host"
+      data-testid="spread-host"
+      data-eyedropper={eyedropper}
+      onPointerDown={onPointerDown}
+    >
       <div ref={stageRef} className="spread-stage" data-testid="spread-stage">
         <div
           className="spread-paper"
@@ -420,7 +517,21 @@ export function SpreadCanvas(props: {
               onPointerDown={(e) => onDividerPointerDown(e, d)}
             />
           ))}
-          {showHandles &&
+          {spread.texts.map((t) => (
+            <TextView
+              key={t.id}
+              box={t}
+              selected={t.id === selectedTextId}
+              editing={t.id === editingTextId}
+              onPointerDown={onTextPointerDown}
+              onDoubleClick={(box) => useEditorStore.getState().setEditingText(box.id)}
+              onCommit={(box, text) => {
+                useEditorStore.getState().setEditingText(undefined);
+                useProjectStore.getState().update((p) => updateTextBox(p, spread.id, box.id, { text }));
+              }}
+            />
+          ))}
+          {resizable &&
             HANDLES.map((h) => (
               <div
                 key={h}
@@ -429,13 +540,13 @@ export function SpreadCanvas(props: {
                 data-handle={h}
                 style={{
                   left:
-                    selected.rect.x +
-                    (h.includes('w') ? 0 : h.includes('e') ? selected.rect.w : selected.rect.w / 2),
+                    resizable.rect.x +
+                    (h.includes('w') ? 0 : h.includes('e') ? resizable.rect.w : resizable.rect.w / 2),
                   top:
-                    selected.rect.y +
-                    (h.includes('n') ? 0 : h.includes('s') ? selected.rect.h : selected.rect.h / 2),
+                    resizable.rect.y +
+                    (h.includes('n') ? 0 : h.includes('s') ? resizable.rect.h : resizable.rect.h / 2),
                 }}
-                onPointerDown={(e) => onHandlePointerDown(e, selected, h)}
+                onPointerDown={(e) => onHandlePointerDown(e, resizable, h)}
               />
             ))}
           {snap?.x !== undefined && (

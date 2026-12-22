@@ -53,6 +53,8 @@ const api: RendererApi = {
       ipcRenderer.invoke(IpcChannel.photosRelink, photos) as Promise<Record<string, string> | null>,
     replaceWithEdited: (photos) =>
       ipcRenderer.invoke(IpcChannel.photosReplaceEdited, photos) as Promise<ReplaceResult>,
+    samplePixel: (hash, x, y) =>
+      ipcRenderer.invoke(IpcChannel.photosSamplePixel, hash, x, y) as Promise<string | null>,
   },
   files: {
     pathForFile: (file) => webUtils.getPathForFile(file),
