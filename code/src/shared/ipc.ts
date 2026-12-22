@@ -36,6 +36,8 @@ export interface ReplaceResult {
 export interface RendererApi {
   app: {
     getVersion(): Promise<string>;
+    /** Writes an error the window caught into the local log (G8). */
+    logError(message: string): void;
   };
   lab: {
     /** Valid built-in and user lab profiles; invalid files are logged by main. */
@@ -107,6 +109,7 @@ export interface RendererApi {
 /** IPC channel names, shared by main and preload. */
 export const IpcChannel = {
   appGetVersion: 'app:get-version',
+  appLogError: 'app:log-error',
   labListProfiles: 'lab:list-profiles',
   labSaveProfile: 'lab:save-profile',
   actionRun: 'action:run',

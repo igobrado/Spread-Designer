@@ -9,6 +9,8 @@ interface MenuDeps {
   setTheme(theme: ThemeSource): void;
   getRecent(): string[];
   openRecent(path: string): void;
+  /** Actions main carries out itself instead of sending them to the window. */
+  inMain?: Partial<Record<ActionDef['id'], () => void>>;
 }
 
 function themeOf(action: ActionDef): ThemeSource | undefined {
@@ -30,7 +32,11 @@ function itemFor(action: ActionDef, deps: MenuDeps): MenuItemConstructorOptions 
     id: action.id,
     label: actionLabel(action.id),
     ...(action.accelerator ? { accelerator: action.accelerator } : {}),
-    click: () => deps.getWindow()?.webContents.send(IpcChannel.actionRun, action.id),
+    click: () => {
+      const own = deps.inMain?.[action.id];
+      if (own) own();
+      else deps.getWindow()?.webContents.send(IpcChannel.actionRun, action.id);
+    },
   };
 }
 

@@ -35,6 +35,7 @@ import { readProject, saveProject } from './projectFile';
 import { ImportService, type WorkerLike } from './importService';
 import { findEditedVersions, findRelinks, missingPaths } from './relink';
 import { loadLabProfiles, saveUserProfile } from './labProfiles';
+import { logRendererError, logWarning, setupLogging, showLogs } from './logging';
 import { buildMenu } from './menu';
 import { samplePixel } from './samplePixel';
 import { restrictPermissions, secureWebPreferences } from './security';
@@ -44,6 +45,7 @@ import { addRecent, readSettings, writeSettings, type AppSettings } from './sett
 // Tests run against a throwaway profile folder so they never touch real settings or projects.
 const userDataOverride = process.env['SD_USER_DATA_DIR'];
 if (userDataOverride) app.setPath('userData', userDataOverride);
+setupLogging();
 
 registerImageScheme();
 
@@ -82,6 +84,7 @@ function installMenu(): void {
       },
       getRecent: () => settings.recent,
       openRecent: (path) => mainWindow?.webContents.send(IpcChannel.projectOpenRequest, path),
+      inMain: { 'help.showLogs': showLogs },
     }),
   );
 }
@@ -174,7 +177,12 @@ function getExportService(): ExportService {
         serviceName: 'Album export',
       }) as unknown as ExportWorkerLike,
     workerCount: exportWorkerCount(),
-    emit: (event) => mainWindow?.webContents.send(IpcChannel.exportEvent, event),
+    emit: (event) => {
+      if (event.type === 'spread-failed')
+        logWarning(`Export of spread ${event.number} failed: ${event.message}`);
+      if (event.type === 'failed') logWarning(`Export failed: ${event.message}`);
+      mainWindow?.webContents.send(IpcChannel.exportEvent, event);
+    },
     removeDir: (dir) => rm(dir, { recursive: true, force: true }),
   });
   return exportService;
@@ -330,6 +338,7 @@ function registerIpc(): void {
   registerExportIpc();
   registerPackageIpc();
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
+  ipcMain.on(IpcChannel.appLogError, (_e, message: unknown) => logRendererError(message));
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
   ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
     let chosen = paths;

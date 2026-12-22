@@ -35,4 +35,7 @@ mac:
   target:
     - target: dmg
   category: public.app-category.photography
-  identity: null
+  # No Apple certificate: ad-hoc signing, without which Apple Silicon refuses to start the app
+  # ("damaged"). Hardened runtime would reject the Electron frameworks' own signature.
+  identity: '-'
+  hardenedRuntime: false

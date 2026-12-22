@@ -4,5 +4,12 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"]
   },
-  "include": ["e2e/**/*", "src/shared/**/*", "tests/fixtures/**/*"]
+  "include": [
+    "e2e/**/*",
+    "src/shared/**/*",
+    "src/workers/imageProcessing.ts",
+    "src/workers/cachePaths.ts",
+    "tests/fixtures/**/*",
+    "tests/helpers.ts"
+  ]
 }

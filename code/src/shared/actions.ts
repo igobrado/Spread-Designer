@@ -64,6 +64,7 @@ export const actions: readonly ActionDef[] = [
   { id: 'album.changeFormat', menu: 'album' },
   { id: 'lab.profiles', menu: 'album' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
+  { id: 'help.showLogs', menu: 'help' },
 ];
 
 export function actionLabel(id: ActionId): string {

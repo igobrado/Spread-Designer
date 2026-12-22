@@ -14,6 +14,7 @@ import {
 const api: RendererApi = {
   app: {
     getVersion: () => ipcRenderer.invoke(IpcChannel.appGetVersion) as Promise<string>,
+    logError: (message) => ipcRenderer.send(IpcChannel.appLogError, message),
   },
   lab: {
     listProfiles: () =>

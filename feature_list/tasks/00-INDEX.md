@@ -47,7 +47,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | done | `planSpread` (shared/exportPlan.ts) daje piksele iz `spreadPx` profila; `renderSpread` (workers/exportSpread.ts) slaže spread u `sharp`-u; `ExportService` drži do 4 `exportWorker` procesa samo dok izvoz traje. Tekst: `textLayerSvg` → PNG u rendereru. Task 19 može PDF složiti iz `renderSpread` izlaza. |
 | 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | done | Vrste izvoza `pdf` i `client-pdf` u istom dijalogu; spreadovi idu kao JPG u privremenu mapu, zatim export worker slaže PDF (`writePdf`, `pdf-lib`) i briše mapu. Stranica = `spreadMm` u pt. PDF klijenta 40 spreadova s detaljnim fotkama ≈ 36 MB. |
 | 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | done | ZIP (`yazl`/`yauzl`, ZIP64): `project.sdalbum` s putanjama `photos/…` + originali bez kompresije. Otvaranje raspakira u odabranu mapu, vrati `mtime` (quickHash ostaje isti) i napravi preglede. `readProject` općenito razrješava relativne putanje. **Ručna provjera Windows → Mac otvorena, napraviti uz task 21.** |
-| 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | todo | |
+| 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | in-progress | Log, rušenja, offline e2e i README gotovi. Mjereno u aplikaciji (e2e `performance.spec.ts`, WSL2): projekt s 2000 fotki otvoren za 1,7–1,8 s, auto-dizajn 40 spreadova 0,9–1,0 s. Čeka build i instalaciju na Windowsu i Macu (uz potvrdu korisnika). |
 
 ## Odstupanja
 

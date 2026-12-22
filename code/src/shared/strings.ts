@@ -57,6 +57,7 @@ export const strings = {
     'album.changeFormat': 'Change Format…',
     'lab.profiles': 'Lab Profiles…',
     'help.shortcuts': 'Keyboard Shortcuts',
+    'help.showLogs': 'Show Logs',
   },
   panels: {
     photos: 'Photos',
