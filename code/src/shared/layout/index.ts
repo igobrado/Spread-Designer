@@ -1,0 +1,4 @@
+/** Layout engine (architecture §6). Pure: no Electron or DOM, so it runs in tests and Web Workers. */
+export * from './affine';
+export * from './crop';
+export * from './fit';

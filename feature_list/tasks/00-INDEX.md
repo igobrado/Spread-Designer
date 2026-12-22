@@ -25,7 +25,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
-| 09 | [Layout engine: stablo, uklapanje, obrez](09-layout-jezgra.md) | 02 | E7 (izračun) | todo | |
+| 09 | [Layout engine: stablo, uklapanje, obrez](09-layout-jezgra.md) | 02 | E7 (izračun) | done | `shared/layout`: `affineOf`, `fitTree(tree, aspectOf, zone, gap)` → `rects` po frameId + stablo s `ratios`, `cropForCell`, `effectiveDpi`, `LOW_DPI`. Popuna zone: zajednički faktor omjera svih ćelija (bisekcija) unutar ±15 %; inače centrirano (`filled: false`). Primjer iz kriterija: 3:2 + 2:3 + 2:3. |
 | 10 | [Layout engine: kandidati, ocjena i varijante](10-layout-kandidati.md) | 09 | A3, A4, A5 | todo | |
 | 11 | [Auto-dizajn cijelog albuma](11-auto-dizajn.md) | 06, 10 | A1, A2 | todo | |
 
@@ -74,3 +74,5 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 08 | `onnxruntime-node` 1.31 nema binarije za Intel Mac (samo arm64) | Na Intel Macu lica ostaju prazna uz upozorenje u logu, ostalo radi |
 | 08 | Nema novog polja u modelu za "lica obrađena"; pri otvaranju se traže lica za sve fotke, a cache (`faces.json`) odgovara odmah | Jednostavnije od zastavice; ponovno računa samo ako je cache obrisan |
 | 08 | Instalacija za Windows narasla na 154 MB (ONNX Runtime ~66 MB, samo win32/x64) | Binarije drugih platformi su isključene u `electron-builder.yml` |
+| 09 | Prilagodba omjera pri popuni zone je jednaka za sve ćelije (jedan faktor), ne po fotki | Najjednostavnije s jamstvom ≤15 % obreza; raspodjelu po licima i ocjeni rješava task 10 |
+| 09 | Property test koristi vlastiti generator sa sjemenom, bez `fast-check` | Bez nove ovisnosti |

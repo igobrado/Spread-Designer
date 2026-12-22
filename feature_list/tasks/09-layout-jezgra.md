@@ -19,10 +19,10 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Primjer iz arhitekture (3 fotke, red, 580 mm, gap 5) daje h = 201,2 mm ± 0,1.
-- [ ] Za nasumična stabla (property test) zbroj širina i razmaka u svakom redu jednak je širini roditelja ± 0,01 mm.
-- [ ] Nijedna ćelija nema obrez veći od 15 %.
-- [ ] Jedan spread se izračuna ispod 1 ms.
+- [x] Primjer iz arhitekture (3 fotke, red, 580 mm, gap 5) daje h = 201,2 mm ± 0,1.
+- [x] Za nasumična stabla (property test) zbroj širina i razmaka u svakom redu jednak je širini roditelja ± 0,01 mm.
+- [x] Nijedna ćelija nema obrez veći od 15 %.
+- [x] Jedan spread se izračuna ispod 1 ms.
 
 ## Verifikacija
 
