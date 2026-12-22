@@ -613,6 +613,104 @@ kbd {
   opacity: 0.6;
 }
 
+/* Task 14: free mode. */
+.spread-paper[data-mode='free'] .frame:not([data-locked]):not([data-cropping]) {
+  cursor: move;
+}
+
+.handle {
+  position: absolute;
+  z-index: 1002;
+  width: calc(var(--size-handle) * var(--inv-zoom));
+  height: calc(var(--size-handle) * var(--inv-zoom));
+  transform: translate(-50%, -50%);
+  border: calc(var(--border-width) * var(--inv-zoom)) solid var(--color-accent);
+  background: var(--color-surface);
+}
+
+.handle-nw,
+.handle-se {
+  cursor: nwse-resize;
+}
+
+.handle-ne,
+.handle-sw {
+  cursor: nesw-resize;
+}
+
+.handle-n,
+.handle-s {
+  cursor: ns-resize;
+}
+
+.handle-e,
+.handle-w {
+  cursor: ew-resize;
+}
+
+.snap-line {
+  position: absolute;
+  z-index: 1001;
+  background: var(--color-snap);
+  pointer-events: none;
+}
+
+.snap-line-x {
+  top: 0;
+  width: calc(var(--border-width) * var(--inv-zoom));
+}
+
+.snap-line-y {
+  left: 0;
+  height: calc(var(--border-width) * var(--inv-zoom));
+}
+
+.frame-lock {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  width: var(--size-badge);
+  height: var(--size-badge);
+  margin: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-badge-bg);
+  color: var(--color-badge-text);
+  transform: scale(var(--inv-zoom));
+  transform-origin: 100% 0;
+}
+
+.segmented {
+  display: inline-flex;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.segmented > button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.segmented > button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.properties-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
 .divider {
   position: absolute;
   z-index: 1000;
@@ -678,7 +776,7 @@ kbd {
 
 .field {
   display: grid;
-  grid-template-columns: 5em 1fr 4em;
+  grid-template-columns: 4.5em minmax(0, 1fr) 3.5em;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);

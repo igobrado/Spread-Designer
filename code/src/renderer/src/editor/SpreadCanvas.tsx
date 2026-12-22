@@ -1,4 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
+import {
+  HANDLES,
+  resizeRect,
+  setFrameRect,
+  snapLines,
+  snapMove,
+  stackOrder,
+  type Handle,
+  type Snapped,
+} from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { layoutByRatios, moveDivider, photoPlacement, type Divider } from '@shared/layout';
 import type { Frame, Project } from '@shared/model';
@@ -8,7 +18,14 @@ import { useProjectStore } from '../project/store';
 import { useActions } from '../shell/useActions';
 import { isTyping } from '../lib/keys';
 import { tokenPx } from '../lib/tokens';
-import { addPhotoToSpread, cycleVariant, removeSelectedFrame } from './commands';
+import {
+  addPhotoToSpread,
+  cycleVariant,
+  moveSelectedLayer,
+  removeSelectedFrame,
+  toggleSelectedLock,
+  toggleSpreadMode,
+} from './commands';
 import { useEditorStore } from './editorStore';
 import { FrameView } from './FrameView';
 import { newGestureKey, PHOTO_DRAG_TYPE } from './gestures';
@@ -48,6 +65,10 @@ export function SpreadCanvas(props: {
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const cropFrameId = useEditorStore((s) => s.cropFrameId);
   const [drag, setDrag] = useState<{ source: string; target: string | undefined }>();
+  /** Lines the dragged frame snapped to, drawn while dragging (E5). */
+  const [snap, setSnap] = useState<Pick<Snapped, 'x' | 'y'>>();
+
+  const guides = guidesFor(canvas, project.settings);
 
   /** Screen pixels to mm at the current zoom. */
   const toMm = (px: number): number => px / view.current.zoom;
@@ -110,6 +131,10 @@ export function SpreadCanvas(props: {
     'view.zoomFit': fit,
     'layout.nextVariant': () => void cycleVariant(1, canvas),
     'layout.prevVariant': () => void cycleVariant(-1, canvas),
+    'spread.toggleMode': () => void toggleSpreadMode(canvas),
+    'frame.bringForward': () => moveSelectedLayer(1),
+    'frame.sendBackward': () => moveSelectedLayer(-1),
+    'frame.lock': toggleSelectedLock,
   });
 
   // Fit when the spread opens and whenever the window resizes, until the user zooms.
@@ -220,6 +245,7 @@ export function SpreadCanvas(props: {
     const cropping = editor.cropFrameId === frame.id && photo;
     let dragging = false;
     let target: string | undefined;
+    const lines = snapLines(spread, frame.id, guides);
 
     const move = (ev: PointerEvent): void => {
       const dx = ev.clientX - startX;
@@ -240,6 +266,17 @@ export function SpreadCanvas(props: {
       }
       if (!dragging && Math.hypot(dx, dy) < DRAG_START) return;
       dragging = true;
+      if (spread.mode === 'free') {
+        // Free mode: the frame follows the pointer and snaps; Alt moves it freely (E5).
+        if (frame.locked) return;
+        const raw = { ...frame.rect, x: frame.rect.x + toMm(dx), y: frame.rect.y + toMm(dy) };
+        const snapped = ev.altKey ? { rect: raw } : snapMove(raw, lines);
+        setSnap({ x: snapped.x, y: snapped.y });
+        useProjectStore
+          .getState()
+          .update((p) => setFrameRect(p, spread.id, frame.id, snapped.rect), { merge });
+        return;
+      }
       const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-frame-id]');
       const id = over?.dataset.frameId;
       target = id && id !== frame.id ? id : undefined;
@@ -250,6 +287,7 @@ export function SpreadCanvas(props: {
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', cancel);
       setDrag(undefined);
+      setSnap(undefined);
       if (dragging && target) {
         const other = target;
         useProjectStore
@@ -291,9 +329,37 @@ export function SpreadCanvas(props: {
     window.addEventListener('pointercancel', end);
   };
 
+  /** Drag a resize handle of a free frame; only the moving edges snap (E5). */
+  const onHandlePointerDown = (e: React.PointerEvent, frame: Frame, handle: Handle): void => {
+    if (e.button !== 0 || space.current || !spread || frame.locked) return;
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const merge = newGestureKey('resize');
+    const lines = snapLines(spread, frame.id, guides);
+    const move = (ev: PointerEvent): void => {
+      const dx = toMm(ev.clientX - startX);
+      const dy = toMm(ev.clientY - startY);
+      const snapped = resizeRect(frame.rect, handle, dx, dy, ev.altKey ? { x: [], y: [] } : lines);
+      setSnap({ x: snapped.x, y: snapped.y });
+      useProjectStore.getState().update((p) => setFrameRect(p, spread.id, frame.id, snapped.rect), { merge });
+    };
+    const end = (): void => {
+      setSnap(undefined);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+
   if (!spread) return <div ref={hostRef} className="spread-host" />;
   const photos = new Map(project.photos.map((p) => [p.id, p]));
-  const frames = [...spread.frames].sort((a, b) => (a.z ?? 0) - (b.z ?? 0));
+  const frames = stackOrder(spread.frames);
+  const selected = spread.frames.find((f) => f.id === selectedFrameId);
+  const showHandles = spread.mode === 'free' && selected && !selected.locked && cropFrameId !== selected.id;
   const box = spread.mode === 'grid' && spread.tree ? gridBox(spread) : undefined;
   const dividers =
     box && spread.tree ? layoutByRatios(spread.tree, box, project.settings.gapMm).dividers : [];
@@ -319,7 +385,9 @@ export function SpreadCanvas(props: {
             const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
             if (!photoId) return;
             e.preventDefault();
-            void addPhotoToSpread(spread.id, photoId, canvas);
+            const paper = e.currentTarget.getBoundingClientRect();
+            const at = { x: toMm(e.clientX - paper.left), y: toMm(e.clientY - paper.top) };
+            void addPhotoToSpread(spread.id, photoId, canvas, at);
           }}
         >
           {frames.map((f) => (
@@ -332,6 +400,7 @@ export function SpreadCanvas(props: {
                 cropping: f.id === cropFrameId,
                 dropTarget: f.id === drag?.target,
                 dragging: f.id === drag?.source,
+                locked: f.locked,
               }}
               onPointerDown={onFramePointerDown}
               onDoubleClick={(frame) => frame.photoId && useEditorStore.getState().setCropFrame(frame.id)}
@@ -351,8 +420,40 @@ export function SpreadCanvas(props: {
               onPointerDown={(e) => onDividerPointerDown(e, d)}
             />
           ))}
+          {showHandles &&
+            HANDLES.map((h) => (
+              <div
+                key={h}
+                className={`handle handle-${h}`}
+                data-testid="resize-handle"
+                data-handle={h}
+                style={{
+                  left:
+                    selected.rect.x +
+                    (h.includes('w') ? 0 : h.includes('e') ? selected.rect.w : selected.rect.w / 2),
+                  top:
+                    selected.rect.y +
+                    (h.includes('n') ? 0 : h.includes('s') ? selected.rect.h : selected.rect.h / 2),
+                }}
+                onPointerDown={(e) => onHandlePointerDown(e, selected, h)}
+              />
+            ))}
+          {snap?.x !== undefined && (
+            <div
+              className="snap-line snap-line-x"
+              data-testid="snap-line"
+              style={{ left: snap.x, height: canvas.h }}
+            />
+          )}
+          {snap?.y !== undefined && (
+            <div
+              className="snap-line snap-line-y"
+              data-testid="snap-line"
+              style={{ top: snap.y, width: canvas.w }}
+            />
+          )}
         </div>
-        <GuidesView guides={guidesFor(canvas, project.settings)} />
+        <GuidesView guides={guides} />
       </div>
     </div>
   );

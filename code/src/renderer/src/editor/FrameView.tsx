@@ -12,7 +12,8 @@ export interface FrameState {
   /** Another frame is dragged over this one: dropping swaps them. */
   dropTarget?: boolean;
   /** This frame is being dragged. */
-  dragging?: boolean;
+  dragging?: boolean | undefined;
+  locked?: boolean | undefined;
 }
 
 /** One frame in mm units: the photo's visible part fills it, cut to the frame (architecture §8). */
@@ -33,6 +34,7 @@ export function FrameView(props: {
     'data-cropping': state.cropping || undefined,
     'data-drop-target': state.dropTarget || undefined,
     'data-dragging': state.dragging || undefined,
+    'data-locked': state.locked || undefined,
     onPointerDown: (e: PointerEvent) => props.onPointerDown?.(e, frame),
     onDoubleClick: () => props.onDoubleClick?.(frame),
   };
@@ -59,11 +61,25 @@ export function FrameView(props: {
           transform: crop.rotation ? `rotate(${crop.rotation}deg)` : undefined,
         }}
       />
+      {state.locked && (
+        <span className="frame-lock" title={strings.frame.locked} data-testid="frame-locked">
+          <LockIcon />
+        </span>
+      )}
       {low && (
         <span className="frame-badge" title={t.lowDpiDetail(dpi, LOW_DPI)} data-testid="low-dpi">
           {dpi} {t.dpi}
         </span>
       )}
     </div>
+  );
+}
+
+function LockIcon(): JSX.Element {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />
+      <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
   );
 }

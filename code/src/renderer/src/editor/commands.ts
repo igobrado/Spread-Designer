@@ -1,7 +1,9 @@
 /** Spread edits started from the UI (E1–E4, A4). Each one is a single undo step. */
 import { MAX_PHOTOS_PER_SPREAD, type SpreadCandidate } from '@shared/layout';
 import type { LayoutNode } from '@shared/model';
-import { applyCandidate, gridContext, gridPhotos, removeFrame } from '@shared/spreadEdit';
+import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
+import { guidesFor } from '@shared/guides';
+import { applyCandidate, gridContext, gridPhotos, removeFrame, spreadPhotos } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import { useEditorStore } from './editorStore';
@@ -25,14 +27,25 @@ async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: stri
   });
 }
 
-/** Drops a photo on a grid spread: it becomes a new cell and the spread is laid out again (E1). */
-export async function addPhotoToSpread(spreadId: string, photoId: string, canvas: Canvas): Promise<void> {
+/**
+ * Drops a photo on a spread. In a grid it becomes a new cell and the spread is laid out again
+ * (E1); in free mode it becomes a new top frame where it was dropped (E5).
+ */
+export async function addPhotoToSpread(
+  spreadId: string,
+  photoId: string,
+  canvas: Canvas,
+  at: { x: number; y: number },
+): Promise<void> {
   const { project, update } = useProjectStore.getState();
   const spread = project?.spreads.find((s) => s.id === spreadId);
   if (!project || !spread) return;
   const notice = useEditorStore.getState().showNotice;
-  if (spread.mode !== 'grid') return notice(t.freeSpread);
   if (spread.frames.some((f) => f.photoId === photoId)) return notice(t.alreadyOnSpread);
+  if (spread.mode === 'free') {
+    const safe = guidesFor(canvas, project.settings).safe;
+    return update((p) => addFreeFrame(p, spreadId, photoId, at, safe));
+  }
   if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
   const best = (await candidatesFor(spreadId, canvas, photoId))?.[0];
   if (best) update((p) => applyCandidate(p, spreadId, best));
@@ -43,8 +56,9 @@ export function removeSelectedFrame(canvas: Canvas): void {
   const { project, update } = useProjectStore.getState();
   const { spreadIndex, selectedFrameId, selectFrame } = useEditorStore.getState();
   const spread = project?.spreads[spreadIndex];
-  if (!project || !spread || !selectedFrameId) return;
-  update((p) => removeFrame(p, spread.id, selectedFrameId, gridContext(p, canvas)));
+  const frame = spread?.frames.find((f) => f.id === selectedFrameId);
+  if (!project || !spread || !frame || frame.locked) return;
+  update((p) => removeFrame(p, spread.id, frame.id, gridContext(p, canvas)));
   selectFrame(undefined);
 }
 
@@ -86,4 +100,49 @@ export async function cycleVariant(delta: number, canvas: Canvas): Promise<void>
   if (!candidate) return;
   useProjectStore.getState().update((p) => applyCandidate(p, spread.id, candidate));
   showNotice(t.variant(next + 1, candidates.length));
+}
+
+const openSpread = () => {
+  const project = useProjectStore.getState().project;
+  return project?.spreads[useEditorStore.getState().spreadIndex];
+};
+
+/** Free mode keeps every frame where it is; grid mode lays the photos out again (E5). */
+export async function toggleSpreadMode(canvas: Canvas): Promise<void> {
+  const spread = openSpread();
+  const project = useProjectStore.getState().project;
+  if (!spread || !project) return;
+  const { update } = useProjectStore.getState();
+  if (spread.mode === 'grid') return update((p) => toFreeMode(p, spread.id));
+  const photos = spreadPhotos(project, spread.id);
+  if (!photos && spread.frames.length > MAX_PHOTOS_PER_SPREAD) {
+    return useEditorStore.getState().showNotice(t.tooManyForGrid(MAX_PHOTOS_PER_SPREAD));
+  }
+  const ctx = gridContext(project, canvas);
+  const best = photos
+    ? (
+        await layoutCandidates(photos, ctx.zone, {
+          gapMm: ctx.gapMm,
+          gutterZoneMm: ctx.gutterZoneMm,
+          maxCandidates: 1,
+        })
+      )[0]
+    : undefined;
+  update((p) => toGridMode(p, spread.id, best));
+}
+
+/** Moves the selected frame one layer up or down (free mode). */
+export function moveSelectedLayer(delta: 1 | -1): void {
+  const spread = openSpread();
+  const frameId = useEditorStore.getState().selectedFrameId;
+  if (spread && frameId) useProjectStore.getState().update((p) => moveLayer(p, spread.id, frameId, delta));
+}
+
+/** Locks or unlocks the selected frame. */
+export function toggleSelectedLock(): void {
+  const spread = openSpread();
+  const frameId = useEditorStore.getState().selectedFrameId;
+  const frame = spread?.frames.find((f) => f.id === frameId);
+  if (spread && frame)
+    useProjectStore.getState().update((p) => setLocked(p, spread.id, frame.id, !frame.locked));
 }

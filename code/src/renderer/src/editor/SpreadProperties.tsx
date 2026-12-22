@@ -5,18 +5,46 @@ import { fileName } from '@shared/photoBrowser';
 import { setFrameCrop } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
-import { removeSelectedFrame } from './commands';
+import { moveSelectedLayer, removeSelectedFrame, toggleSelectedLock, toggleSpreadMode } from './commands';
 import { useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
 const MAX_ROTATION = 45;
 
-/** Properties of the selected frame: zoom and rotation of its photo, reset and remove (E4). */
-export function FrameProperties(props: {
-  project: Project;
-  canvas: { w: number; h: number };
-}): JSX.Element | null {
+type Props = { project: Project; canvas: { w: number; h: number } };
+
+/** Layout mode of the open spread (E5), then the selected frame's properties. */
+export function SpreadProperties(props: Props): JSX.Element | null {
+  const spreadIndex = useEditorStore((s) => s.spreadIndex);
+  const spread = props.project.spreads[spreadIndex];
+  if (!spread) return null;
+  const te = strings.editor;
+  const set = (mode: 'grid' | 'free'): void => {
+    if (spread.mode !== mode) void toggleSpreadMode(props.canvas);
+  };
+  return (
+    <>
+      <div className="properties-section">
+        <div className="field">
+          <span className="field-label">{te.layout}</span>
+          <span className="segmented" role="group" aria-label={te.layout}>
+            <button aria-pressed={spread.mode === 'grid'} onClick={() => set('grid')} data-testid="mode-grid">
+              {te.grid}
+            </button>
+            <button aria-pressed={spread.mode === 'free'} onClick={() => set('free')} data-testid="mode-free">
+              {te.free}
+            </button>
+          </span>
+        </div>
+      </div>
+      <FrameProperties {...props} />
+    </>
+  );
+}
+
+/** The selected frame: zoom and rotation of its photo, reset and remove (E4), layers and lock (E5). */
+function FrameProperties(props: Props): JSX.Element | null {
   const { project, canvas } = props;
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const frameId = useEditorStore((s) => s.selectedFrameId);
@@ -37,7 +65,7 @@ export function FrameProperties(props: {
   };
 
   return (
-    <div className="frame-properties" data-testid="frame-properties">
+    <div className="frame-properties properties-section" data-testid="frame-properties">
       <div className="field">
         <span className="field-label">{t.photo}</span>
         <span className="field-value" title={photo.path}>
@@ -77,15 +105,41 @@ export function FrameProperties(props: {
           {t.degrees}
         </span>
       </label>
-      <p className="hint">{cropping ? t.cropping : t.cropHint}</p>
+      <p className="hint">
+        {frame.locked ? t.locked : cropping ? t.cropping : spread.mode === 'free' ? t.freeHint : t.cropHint}
+      </p>
       <div className="frame-actions">
         <button className="button" onClick={() => setCrop(cropForCell(photo, frame.rect.w / frame.rect.h))}>
           {t.resetCrop}
         </button>
-        <button className="button" onClick={() => removeSelectedFrame(canvas)} data-testid="frame-remove">
+        <button
+          className="button"
+          onClick={() => removeSelectedFrame(canvas)}
+          disabled={frame.locked}
+          data-testid="frame-remove"
+        >
           {t.remove}
         </button>
       </div>
+      {spread.mode === 'free' && (
+        <div className="frame-actions">
+          <button className="button" onClick={() => moveSelectedLayer(1)} data-testid="frame-forward">
+            {t.bringForward}
+          </button>
+          <button className="button" onClick={() => moveSelectedLayer(-1)} data-testid="frame-backward">
+            {t.sendBackward}
+          </button>
+          <label className="field-inline">
+            <input
+              type="checkbox"
+              checked={Boolean(frame.locked)}
+              onChange={toggleSelectedLock}
+              data-testid="frame-lock"
+            />
+            {t.lock}
+          </label>
+        </div>
+      )}
     </div>
   );
 }

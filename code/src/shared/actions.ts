@@ -49,6 +49,10 @@ export const actions: readonly ActionDef[] = [
   { id: 'layout.nextVariant', menu: 'album', accelerator: 'CmdOrCtrl+L' },
   { id: 'layout.prevVariant', menu: 'album', accelerator: 'CmdOrCtrl+Shift+L' },
   { id: 'frame.remove', rendererKey: 'Delete' },
+  { id: 'spread.toggleMode', menu: 'album', accelerator: 'CmdOrCtrl+Shift+F' },
+  { id: 'frame.bringForward', menu: 'edit', accelerator: 'CmdOrCtrl+]' },
+  { id: 'frame.sendBackward', menu: 'edit', accelerator: 'CmdOrCtrl+[' },
+  { id: 'frame.lock', menu: 'edit', accelerator: 'CmdOrCtrl+K' },
   { id: 'help.shortcuts', menu: 'help', accelerator: 'CmdOrCtrl+/', rendererKey: '?' },
 ];
 

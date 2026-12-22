@@ -42,6 +42,10 @@ export const strings = {
     'layout.nextVariant': 'Next Layout Variant',
     'layout.prevVariant': 'Previous Layout Variant',
     'frame.remove': 'Remove Photo from Spread',
+    'spread.toggleMode': 'Switch Grid / Free Layout',
+    'frame.bringForward': 'Bring Forward',
+    'frame.sendBackward': 'Send Backward',
+    'frame.lock': 'Lock / Unlock Frame',
     'help.shortcuts': 'Keyboard Shortcuts',
   },
   panels: {
@@ -154,6 +158,10 @@ export const strings = {
     freeSpread: 'This spread is in free mode: photos are added and arranged in free mode.',
     noVariants: 'This spread has no other layouts.',
     variant: (n: number, of: number) => `Layout ${n} of ${of}`,
+    layout: 'Layout',
+    grid: 'Grid',
+    free: 'Free',
+    tooManyForGrid: (max: number) => `A grid layout holds at most ${max} photos.`,
   },
   frame: {
     photo: 'Photo',
@@ -165,6 +173,11 @@ export const strings = {
     cropHint:
       'Double-click the photo to pan and zoom it in its frame. Drag it onto another photo to swap them.',
     cropping: 'Drag to move the photo, scroll to zoom. Press Esc when done.',
+    bringForward: 'Bring Forward',
+    sendBackward: 'Send Backward',
+    lock: 'Locked',
+    locked: 'Locked: it cannot be moved or removed.',
+    freeHint: 'Drag to move, drag a handle to resize. Hold Alt to move without snapping.',
   },
   autoDesign: {
     title: 'Auto Design Album',

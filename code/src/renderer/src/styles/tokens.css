@@ -44,6 +44,7 @@
   --size-frame-outline: 2px;
   --size-divider-hit: 8px;
   --size-divider-line: 2px;
+  --size-handle: 9px;
   /* Set on the spread stage by script: 1 / zoom. */
   --inv-zoom: 1;
 
@@ -75,6 +76,7 @@
   --color-guide-safe: #4c9aff;
   --color-guide-gutter: rgb(255 170 0 / 18%);
   --color-guide-centre: rgb(255 170 0 / 70%);
+  --color-snap: #ff3dbb;
   --shadow-paper: 0 4px 24px rgb(0 0 0 / 45%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 50%);
 }
@@ -105,6 +107,7 @@
   --color-guide-safe: #1f6fe5;
   --color-guide-gutter: rgb(230 140 0 / 18%);
   --color-guide-centre: rgb(230 140 0 / 75%);
+  --color-snap: #e0009b;
   --shadow-paper: 0 4px 24px rgb(0 0 0 / 18%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 20%);
 }

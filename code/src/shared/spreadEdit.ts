@@ -32,7 +32,7 @@ export function gridContext(project: Project, canvas: { w: number; h: number }):
   return { zone: zoneOf(canvas, s.marginMm), gapMm: s.gapMm, gutterZoneMm: s.gutterZoneMm };
 }
 
-function withSpread(project: Project, spreadId: string, change: (spread: Spread) => Spread): Project {
+export function withSpread(project: Project, spreadId: string, change: (spread: Spread) => Spread): Project {
   const index = project.spreads.findIndex((s) => s.id === spreadId);
   const spread = project.spreads[index];
   if (!spread) return project;
@@ -43,7 +43,8 @@ function withSpread(project: Project, spreadId: string, change: (spread: Spread)
   return { ...project, spreads };
 }
 
-const photoMap = (project: Project): Map<string, Photo> => new Map(project.photos.map((p) => [p.id, p]));
+export const photoMap = (project: Project): Map<string, Photo> =>
+  new Map(project.photos.map((p) => [p.id, p]));
 
 const toLayoutPhoto = (p: Photo): LayoutPhoto => ({
   id: p.id,
@@ -64,7 +65,17 @@ export function gridPhotos(
   addPhotoId?: string,
 ): LayoutPhoto[] | undefined {
   const spread = project.spreads.find((s) => s.id === spreadId);
-  if (spread?.mode !== 'grid') return undefined;
+  return spread?.mode === 'grid' ? spreadPhotos(project, spreadId, addPhotoId) : undefined;
+}
+
+/** Like gridPhotos, in any mode: the photos a new grid layout of the spread would hold. */
+export function spreadPhotos(
+  project: Project,
+  spreadId: string,
+  addPhotoId?: string,
+): LayoutPhoto[] | undefined {
+  const spread = project.spreads.find((s) => s.id === spreadId);
+  if (!spread) return undefined;
   const ids = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : []));
   if (addPhotoId !== undefined) {
     if (ids.includes(addPhotoId)) return undefined;

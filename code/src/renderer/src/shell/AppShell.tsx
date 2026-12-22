@@ -7,7 +7,7 @@ import { SpreadsSummary } from '../album/SpreadsSummary';
 import { useEditorStore } from '../editor/editorStore';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
-import { FrameProperties } from '../editor/FrameProperties';
+import { SpreadProperties } from '../editor/SpreadProperties';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
@@ -217,7 +217,7 @@ export function AppShell(): JSX.Element {
 
       {right && (
         <Panel area="right" title={strings.panels.properties}>
-          {project && canvas && <FrameProperties project={project} canvas={canvas} />}
+          {project && canvas && <SpreadProperties project={project} canvas={canvas} />}
           {!selectedFrameOpen && <p className="empty">{strings.empty.properties}</p>}
         </Panel>
       )}

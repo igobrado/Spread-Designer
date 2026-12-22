@@ -17,9 +17,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Prelazak u `free` ne pomakne nijedan okvir.
-- [ ] Zaključan okvir se ne može pomaknuti ni obrisati.
-- [ ] Poravnanje se uključi na 2 mm od vodilice.
+- [x] Prelazak u `free` ne pomakne nijedan okvir.
+- [x] Zaključan okvir se ne može pomaknuti ni obrisati.
+- [x] Poravnanje se uključi na 2 mm od vodilice.
 
 ## Verifikacija
 
