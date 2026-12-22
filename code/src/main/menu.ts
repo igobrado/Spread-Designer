@@ -60,7 +60,18 @@ export function buildMenu(deps: MenuDeps, platform: string = process.platform): 
         platform === 'darwin' ? { role: 'close' } : { role: 'quit' },
       ],
     },
-    { label: strings.menu.edit, role: 'editMenu' },
+    {
+      label: strings.menu.edit,
+      submenu: [
+        // Undo and redo go to the renderer: the project's history, or the focused text field's.
+        ...of('edit').map((a) => itemFor(a, deps)),
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' },
+      ],
+    },
     {
       label: strings.menu.view,
       submenu: [

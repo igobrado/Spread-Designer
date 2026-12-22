@@ -1,9 +1,12 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
-import type { LabProfile } from '@shared/lab';
+import { spreadSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { SpreadsSummary } from '../album/SpreadsSummary';
+import { useEditorStore } from '../editor/editorStore';
+import { SpreadCanvas } from '../editor/SpreadCanvas';
+import { SpreadStrip } from '../editor/SpreadStrip';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { PhotosPanel } from '../photos/PhotosPanel';
@@ -70,9 +73,10 @@ export function AppShell(): JSX.Element {
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
 
-  // Files may have moved since the project was last open (P7).
+  // Files may have moved since the project was last open (P7); a new project opens at spread 1.
   useEffect(() => {
     if (loads > 0) void checkMissing();
+    useEditorStore.getState().setSpread(0);
   }, [loads]);
 
   useEffect(() => {
@@ -80,6 +84,18 @@ export function AppShell(): JSX.Element {
   }, [project]);
 
   const projectProfile = profiles?.find((p) => p.id === project?.lab.profileId);
+  const canvas = (() => {
+    if (!project || !projectProfile) return undefined;
+    try {
+      const size = spreadSizeMm(projectProfile, project.lab.productId, project.lab.formatId);
+      return { w: size.width, h: size.height };
+    } catch {
+      return undefined;
+    }
+  })();
+  const spreadIndex = useEditorStore((s) => s.spreadIndex);
+  const spreadCount = project?.spreads.length ?? 0;
+  const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
 
   const create = async (created: Project): Promise<void> => {
     const path = await window.api.project.saveAs(created);
@@ -106,6 +122,12 @@ export function AppShell(): JSX.Element {
     'photo.relink': () => void relinkMissing(),
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
     'album.autoDesign': () => project && setDesignOpen(true),
+    'edit.undo': () =>
+      isTyping(document.activeElement) ? document.execCommand('undo') : useProjectStore.getState().undo(),
+    'edit.redo': () =>
+      isTyping(document.activeElement) ? document.execCommand('redo') : useProjectStore.getState().redo(),
+    'view.prevSpread': () => useEditorStore.getState().step(-1, project?.spreads.length ?? 0),
+    'view.nextSpread': () => useEditorStore.getState().step(1, project?.spreads.length ?? 0),
   });
 
   // `?` is not a reliable menu accelerator across keyboard layouts, so it is handled here.
@@ -176,6 +198,10 @@ export function AppShell(): JSX.Element {
             </div>
           </div>
         )}
+        {project && canvas && spreadCount > 0 && (
+          <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
+        )}
+        {project && spreadCount === 0 && <p className="empty">{strings.editor.noSpreads}</p>}
       </main>
 
       {right && (
@@ -186,7 +212,10 @@ export function AppShell(): JSX.Element {
 
       {bottom && (
         <Panel area="bottom" title={strings.panels.spreads}>
-          <SpreadsSummary />
+          <div className="spreads-panel">
+            <SpreadsSummary />
+            {project && canvas && spreadCount > 0 && <SpreadStrip project={project} canvas={canvas} />}
+          </div>
         </Panel>
       )}
 

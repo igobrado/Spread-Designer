@@ -102,6 +102,7 @@ body {
 }
 
 .workspace {
+  position: relative;
   grid-area: center;
   display: flex;
   align-items: center;
@@ -559,4 +560,155 @@ kbd {
   padding-left: var(--space-4);
   color: var(--color-danger);
   user-select: text;
+}
+
+/* Editor (task 12) */
+.spread-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-canvas);
+}
+
+.spread-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.spread-paper {
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-paper);
+}
+
+.frame {
+  position: absolute;
+  overflow: hidden;
+}
+
+.frame-empty {
+  outline: var(--border-width) dashed var(--color-text-muted);
+}
+
+.frame-photo {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.frame-badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: var(--space-1) var(--space-2);
+  margin: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger);
+  color: var(--color-badge-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+  /* Same size on screen at any zoom: the stage sets --inv-zoom. */
+  transform: scale(var(--inv-zoom));
+  transform-origin: 0 0;
+}
+
+.guides {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.guides rect,
+.guides line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-width: var(--border-width);
+}
+
+.guide-trim {
+  stroke: var(--color-guide-trim);
+}
+
+.guide-safe {
+  stroke: var(--color-guide-safe);
+  stroke-dasharray: 4 3;
+}
+
+.guides .guide-gutter {
+  fill: var(--color-guide-gutter);
+  stroke: none;
+}
+
+.guide-centre {
+  stroke: var(--color-guide-centre);
+}
+
+.spreads-panel {
+  display: flex;
+  gap: var(--space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+.spreads-panel > .spreads-summary {
+  flex: 0 0 auto;
+  max-width: var(--size-panel-left);
+}
+
+.spread-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+}
+
+.spread-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.spread-thumb[aria-current='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.spread-thumb-paper {
+  position: relative;
+  display: block;
+  height: var(--size-strip-thumb);
+  overflow: hidden;
+}
+
+.spread-thumb-frame {
+  position: absolute;
+  overflow: hidden;
+}
+
+.spread-thumb-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

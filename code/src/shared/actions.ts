@@ -6,7 +6,7 @@ import { strings } from './strings';
 
 export type ActionId = keyof typeof strings.actions;
 
-export type MenuId = 'file' | 'view' | 'photo' | 'album' | 'help';
+export type MenuId = 'file' | 'edit' | 'view' | 'photo' | 'album' | 'help';
 
 export interface ActionDef {
   id: ActionId;
@@ -26,9 +26,16 @@ export const actions: readonly ActionDef[] = [
   { id: 'file.save', menu: 'file', accelerator: 'CmdOrCtrl+S' },
   { id: 'file.saveAs', menu: 'file', accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'file.import', menu: 'file', accelerator: 'CmdOrCtrl+Shift+I' },
+  { id: 'edit.undo', menu: 'edit', accelerator: 'CmdOrCtrl+Z' },
+  { id: 'edit.redo', menu: 'edit', accelerator: 'CmdOrCtrl+Shift+Z' },
   { id: 'view.toggleLeftPanel', menu: 'view', accelerator: 'F7' },
   { id: 'view.toggleRightPanel', menu: 'view', accelerator: 'F8' },
   { id: 'view.toggleBottomPanel', menu: 'view', accelerator: 'F6' },
+  { id: 'view.zoomIn', menu: 'view', accelerator: 'CmdOrCtrl+=' },
+  { id: 'view.zoomOut', menu: 'view', accelerator: 'CmdOrCtrl+-' },
+  { id: 'view.zoomFit', menu: 'view', accelerator: 'CmdOrCtrl+0' },
+  { id: 'view.prevSpread', menu: 'view', accelerator: 'PageUp' },
+  { id: 'view.nextSpread', menu: 'view', accelerator: 'PageDown' },
   { id: 'view.theme.system', menu: 'view', group: 'theme' },
   { id: 'view.theme.light', menu: 'view', group: 'theme' },
   { id: 'view.theme.dark', menu: 'view', group: 'theme' },

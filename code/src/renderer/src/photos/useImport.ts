@@ -14,7 +14,7 @@ export function useImport(): void {
       if (buffer.length === 0) return;
       const batch = buffer;
       buffer = [];
-      useProjectStore.getState().update((project) => addImportedPhotos(project, batch));
+      useProjectStore.getState().update((project) => addImportedPhotos(project, batch), { record: false });
     };
     const timer = setInterval(flush, FLUSH_INTERVAL_MS);
     const off = window.api.photos.onImportEvent((event) => {

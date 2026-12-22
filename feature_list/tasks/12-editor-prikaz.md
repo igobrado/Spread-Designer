@@ -19,9 +19,9 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Pan i zoom na spreadu s 10 fotki bez trzanja (Performance snimka bez okvira duljih od 16 ms).
-- [ ] Undo i redo vraćaju točno prethodno stanje (test nad storeom).
-- [ ] Vodilice odgovaraju vrijednostima iz profila i postavki projekta.
+- [x] Pan i zoom na spreadu s 10 fotki bez trzanja (Performance snimka bez okvira duljih od 16 ms).
+- [x] Undo i redo vraćaju točno prethodno stanje (test nad storeom).
+- [x] Vodilice odgovaraju vrijednostima iz profila i postavki projekta.
 
 ## Verifikacija
 

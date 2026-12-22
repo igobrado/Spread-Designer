@@ -39,6 +39,9 @@
   --size-thumb-min: 56px;
   --size-thumb-max: 200px;
   --size-badge: 18px;
+  --size-strip-thumb: 44px;
+  /* Set on the spread stage by script: 1 / zoom. */
+  --inv-zoom: 1;
 
   /* Motion */
   --duration-fast: 120ms;
@@ -64,6 +67,11 @@
   --color-label-yellow: #f5c400;
   --color-label-green: #30a46c;
   --color-label-blue: #3e8ef7;
+  --color-guide-trim: #ff4d4f;
+  --color-guide-safe: #4c9aff;
+  --color-guide-gutter: rgb(255 170 0 / 18%);
+  --color-guide-centre: rgb(255 170 0 / 70%);
+  --shadow-paper: 0 4px 24px rgb(0 0 0 / 45%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 50%);
 }
 
@@ -89,5 +97,10 @@
   --color-label-yellow: #e0b000;
   --color-label-green: #218358;
   --color-label-blue: #1f6fe5;
+  --color-guide-trim: #d9363e;
+  --color-guide-safe: #1f6fe5;
+  --color-guide-gutter: rgb(230 140 0 / 18%);
+  --color-guide-centre: rgb(230 140 0 / 75%);
+  --shadow-paper: 0 4px 24px rgb(0 0 0 / 18%);
   --shadow-dialog: 0 12px 40px rgb(0 0 0 / 20%);
 }

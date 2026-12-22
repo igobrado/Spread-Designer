@@ -33,7 +33,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
-| 12 | [Editor: store, undo, prikaz spreada i vodilice](12-editor-prikaz.md) | 04, 09 | E6, E7, E9, G4 | todo | |
+| 12 | [Editor: store, undo, prikaz spreada i vodilice](12-editor-prikaz.md) | 04, 09 | E6, E7, E9, G4 | done | Undo: `History` (Immer patches) u `project/store`; `update(recipe, {record:false})` za pozadinske promjene. Vodilice iz `shared/guides.ts`. Canvas u mm, zoom kao CSS transform na stageu (`--inv-zoom` za UI unutar spreada). |
 | 13 | [Pametna rešetka: dodavanje, zamjena, razdjelnici, obrez](13-pametna-resetka.md) | 11, 12 | E1, E2, E3, E4, A4 | todo | |
 | 14 | [Slobodni način](14-slobodni-nacin.md) | 13 | E5 | todo | |
 | 15 | [Pregled albuma i vlastiti rasporedi](15-pregled-albuma.md) | 13 | E8, E10 | todo | |
@@ -83,3 +83,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 11 | Ako min…max fotki po spreadu ne može točno stati, min se spušta na 1 | Inače bi album ostao prazan (npr. 30 fotki po točno 4) |
 | 11 | Auto-dizajn koristi sve fotke projekta | Opseg ne traži odabir; fotke se biraju pri uvozu |
 | 11 | `layoutSpread` ubrzan (afini izračun bez alokacija, jedna brza procjena, 30 koraka bisekcije): 8 fotki ~19 ms umjesto ~58 ms | Kriterij taska 10 (50 ms) nije vrijedio za sve ulaze; test sada mjeri više ulaza |
+| 12 | Nova ovisnost `immer` (undo preko patcheva); čisti recepti se `reconcile`aju u draft da patchevi budu sitni | Arhitektura traži undo kroz patcheve, a model se mijenja čistim funkcijama |
+| 12 | Uvoz i lica nisu undo koraci (`record: false`) | Undo uvoza bi izbrisao fotke koje su već na disku i u predmemoriji |
+| 12 | Edit meni koristi vlastite Undo/Redo akcije; u tekstnim poljima pozivaju `execCommand` | Ugrađene uloge bi zaobišle store |
+| 12 | Glatkoća pan/zooma mjeri se u e2e testu (razmaci rAF okvira p95 < 18 ms, bez long taskova) umjesto ručne Performance snimke | Ponovljivo u CI-u; 16,7 ms je jedan okvir na 60 Hz |

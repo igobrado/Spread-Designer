@@ -19,7 +19,7 @@ export function useFaces(): void {
       if (buffer.size === 0) return;
       const batch = buffer;
       buffer = new Map();
-      useProjectStore.getState().update((project) => applyFaces(project, batch));
+      useProjectStore.getState().update((project) => applyFaces(project, batch), { record: false });
     };
     const timer = setInterval(flush, FLUSH_INTERVAL_MS);
     const off = window.api.photos.onFacesEvent((event) => buffer.set(event.hash, event.faces));
