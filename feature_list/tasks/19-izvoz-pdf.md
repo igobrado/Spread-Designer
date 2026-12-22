@@ -16,8 +16,8 @@
 
 ## Kriteriji prihvaćanja
 
-- [ ] Stranica PDF-a za lab ima točnu veličinu spreada u mm (± 0,1).
-- [ ] PDF za klijenta albuma od 40 spreadova Soft book 30×20 manji je od 50 MB.
+- [x] Stranica PDF-a za lab ima točnu veličinu spreada u mm (± 0,1).
+- [x] PDF za klijenta albuma od 40 spreadova Soft book 30×20 manji je od 50 MB.
 
 ## Verifikacija
 

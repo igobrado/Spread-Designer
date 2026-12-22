@@ -70,3 +70,31 @@ export async function makePhotoFolder(dir: string, count: number): Promise<strin
   }
   return paths;
 }
+
+/**
+ * A photo with soft, random detail: it compresses about like a real photo, so file sizes of
+ * exports are realistic (a flat colour would make any size limit meaningless).
+ */
+export async function makeTexturedPhoto(
+  path: string,
+  opts: { width: number; height: number; takenAt?: string },
+): Promise<string> {
+  mkdirSync(dirname(path), { recursive: true });
+  const small = await sharp({
+    create: {
+      width: Math.round(opts.width / 8),
+      height: Math.round(opts.height / 8),
+      channels: 3,
+      background: '#808080',
+      noise: { type: 'gaussian', mean: 128, sigma: 50 },
+    },
+  })
+    .png()
+    .toBuffer();
+  await sharp(small)
+    .resize(opts.width, opts.height, { kernel: 'cubic' })
+    .withExif({ IFD2: opts.takenAt ? { DateTimeOriginal: opts.takenAt } : {} })
+    .jpeg({ quality: 85 })
+    .toFile(path);
+  return path;
+}

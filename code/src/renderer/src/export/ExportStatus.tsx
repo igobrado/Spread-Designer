@@ -30,13 +30,24 @@ export function ExportStatus(): JSX.Element | null {
       className="export-status"
       role="status"
       data-testid="export-status"
-      data-state={status.finished ? (status.failures.length ? 'error' : 'done') : 'running'}
+      data-state={
+        status.finished ? (status.failures.length || status.jobError ? 'error' : 'done') : 'running'
+      }
     >
       <p className="export-title" data-testid="export-progress">
-        {status.finished ? t.finished(status.done, status.total) : t.progress(settled, status.total)}
+        {status.finished
+          ? t.finished(status.done, status.total)
+          : settled === status.total
+            ? t.writingPdf
+            : t.progress(settled, status.total)}
       </p>
       {!status.finished && (
         <progress className="export-bar" max={status.total} value={settled} aria-label={t.title} />
+      )}
+      {status.jobError && (
+        <p className="export-error" data-testid="export-job-error">
+          {status.jobError}
+        </p>
       )}
       {status.failures.length > 0 && (
         <ul className="export-errors">

@@ -1,12 +1,13 @@
 /**
- * Renders one spread into its output file(s) (X1–X3): background, then each frame cut from the
+ * Renders one spread into its output file(s) (X1–X3) and puts spreads into a PDF (X2, X8): background, then each frame cut from the
  * original photo (never changed, only read), then the renderer's text layer. Kept free of
  * Electron so it can be tested directly.
  */
-import { access, mkdir, rename, rm } from 'node:fs/promises';
+import { access, mkdir, readFile, rename, rm, writeFile as writeFileBytes } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { PDFDocument } from 'pdf-lib';
 import sharp, { type OverlayOptions, type Sharp } from 'sharp';
-import { JPEG_QUALITY, type FramePlan, type SpreadPlan } from '@shared/exportProtocol';
+import type { FramePlan, PdfPlan, SpreadPlan } from '@shared/exportProtocol';
 import { strings } from '@shared/strings';
 
 // Several workers run side by side; each one keeps to one thread so they do not compete.
@@ -15,6 +16,7 @@ sharp.cache(false);
 
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const MM_PER_INCH = 25.4;
+const MIN_BUDGET_QUALITY = 50;
 
 interface Layer {
   data: Buffer;
@@ -103,7 +105,27 @@ async function writeFile(image: Sharp, plan: SpreadPlan, target: string): Promis
       const ppmm = plan.dpi / MM_PER_INCH;
       await out.tiff({ compression: 'lzw', xres: ppmm, yres: ppmm, resolutionUnit: 'inch' }).toFile(tmp);
     } else {
-      await out.jpeg({ quality: JPEG_QUALITY, chromaSubsampling: '4:4:4' }).toFile(tmp);
+      // Full colour detail for the lab; the client's preview is made small instead.
+      const full = plan.quality >= 90;
+      const encode = (quality: number): Promise<Buffer> =>
+        out
+          .clone()
+          .jpeg({
+            quality,
+            chromaSubsampling: full ? '4:4:4' : '4:2:0',
+            // mozjpeg's trellis and progressive scans: the same quality in fewer bytes.
+            mozjpeg: !full,
+            progressive: !full,
+          })
+          .toBuffer();
+      let quality = plan.quality;
+      let bytes = await encode(quality);
+      // A size budget (client PDF): very detailed spreads give up a little quality.
+      while (plan.maxBytes && bytes.length > plan.maxBytes && quality > MIN_BUDGET_QUALITY) {
+        quality -= 5;
+        bytes = await encode(quality);
+      }
+      await writeFileBytes(tmp, bytes);
     }
     await rename(tmp, target);
   } catch (error) {
@@ -142,4 +164,28 @@ export async function renderSpread(plan: SpreadPlan): Promise<string[]> {
     written.push(file.path);
   }
   return written;
+}
+
+/** Puts the spreads' JPEGs into one PDF, a page per spread at its real size (X2, X8). */
+export async function writePdf(plan: PdfPlan): Promise<string> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(plan.title);
+  doc.setCreator(strings.appName);
+  doc.setProducer(strings.appName);
+  for (const page of plan.pages) {
+    const image = await doc.embedJpg(await readFile(page.image));
+    doc
+      .addPage([page.widthPt, page.heightPt])
+      .drawImage(image, { x: 0, y: 0, width: page.widthPt, height: page.heightPt });
+  }
+  await mkdir(dirname(plan.path), { recursive: true });
+  const tmp = `${plan.path}.${process.pid}.tmp`;
+  try {
+    await writeFileBytes(tmp, await doc.save());
+    await rename(tmp, plan.path);
+  } catch (error) {
+    await rm(tmp, { force: true });
+    throw error;
+  }
+  return plan.path;
 }

@@ -4,7 +4,13 @@
  */
 import type { Project } from './model';
 
-export type ExportFileType = 'jpg' | 'tiff';
+/**
+ * `pdf`: the lab's spreads (full size) in one PDF, a page per spread at its real size (X2).
+ * `client-pdf`: a small PDF of the album for the couple to look through (X8).
+ */
+export type ExportFileType = 'jpg' | 'tiff' | 'pdf' | 'client-pdf';
+
+export const isPdf = (type: ExportFileType): boolean => type === 'pdf' || type === 'client-pdf';
 /** One file per spread, or the spread cut in the middle into a left and a right page. */
 export type ExportSplit = 'spread' | 'page';
 
@@ -16,6 +22,11 @@ export interface ExportSettings {
 export const DEFAULT_EXPORT_SETTINGS: ExportSettings = { fileType: 'jpg', split: 'spread' };
 
 export const JPEG_QUALITY = 95;
+/** Client PDF (X8): small enough to send by email. */
+export const CLIENT_PDF_DPI = 150;
+export const CLIENT_PDF_QUALITY = 80;
+/** The whole client PDF stays under this, so it can be sent by email (X8: below 50 MB). */
+export const CLIENT_PDF_MAX_BYTES = 45 * 1024 * 1024;
 
 /** One photo frame of a spread, ready for the worker. */
 export interface FramePlan {
@@ -54,7 +65,11 @@ export interface SpreadPlan {
   height: number;
   dpi: number;
   background: string;
-  fileType: ExportFileType;
+  /** Spreads for a PDF are written as JPEG and put together afterwards. */
+  fileType: 'jpg' | 'tiff';
+  quality: number;
+  /** Largest JPEG allowed; quality is lowered step by step to stay under it (client PDF). */
+  maxBytes?: number;
   /** Bottom to top. */
   frames: FramePlan[];
   files: FilePlan[];
@@ -62,7 +77,15 @@ export interface SpreadPlan {
   text?: Uint8Array;
 }
 
-export type ExportWorkerRequest = { type: 'export'; taskId: number; plan: SpreadPlan };
+/** A PDF made of JPEG spreads, one per page; page sizes in PostScript points. */
+export interface PdfPlan {
+  path: string;
+  pages: { image: string; widthPt: number; heightPt: number }[];
+  title: string;
+}
+
+export type ExportWorkerRequest =
+  { type: 'export'; taskId: number; plan: SpreadPlan } | { type: 'pdf'; taskId: number; plan: PdfPlan };
 
 export type ExportWorkerResponse =
   { type: 'done'; taskId: number; files: string[] } | { type: 'failed'; taskId: number; message: string };
@@ -79,4 +102,6 @@ export type ExportEvent =
   | { type: 'started'; jobId: number; total: number; folder: string }
   | { type: 'spread-done'; jobId: number; spreadId: string; number: number; files: string[] }
   | { type: 'spread-failed'; jobId: number; spreadId: string; number: number; message: string }
+  /** The export as a whole failed (e.g. the PDF could not be written). */
+  | { type: 'failed'; jobId: number; message: string }
   | { type: 'finished'; jobId: number; done: number; failed: number };

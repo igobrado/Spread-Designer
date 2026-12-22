@@ -6,6 +6,8 @@ export interface ExportStatus {
   total: number;
   done: number;
   failures: { number: number; message: string }[];
+  /** The export as a whole failed, e.g. its PDF was not written. */
+  jobError?: string;
   finished: boolean;
 }
 
@@ -44,6 +46,8 @@ export const useExportStore = create<ExportState>((set) => ({
               ),
             },
           };
+        case 'failed':
+          return { status: { ...status, jobError: event.message } };
         case 'finished':
           return { status: { ...status, finished: true } };
       }

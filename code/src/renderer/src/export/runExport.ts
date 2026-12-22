@@ -1,5 +1,5 @@
 import type { ExportSettings } from '@shared/exportProtocol';
-import type { ExportSize } from '@shared/exportPlan';
+import { outputSize, type ExportSize } from '@shared/exportPlan';
 import type { Project, Spread } from '@shared/model';
 import { textLayerSvg } from '@shared/text';
 import { useExportStore } from './exportStore';
@@ -28,11 +28,12 @@ export async function renderTextLayer(spread: Spread, size: ExportSize): Promise
  */
 export async function runExport(
   project: Project,
-  size: ExportSize,
+  labSize: ExportSize,
   settings: ExportSettings,
 ): Promise<boolean> {
   const folder = await window.api.export.chooseFolder();
   if (!folder) return false;
+  const size = outputSize(labSize, settings);
   try {
     const text: Record<string, Uint8Array> = {};
     for (const spread of project.spreads) {

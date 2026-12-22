@@ -1,3 +1,4 @@
+import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { availableParallelism } from 'node:os';
 import {
@@ -13,7 +14,8 @@ import {
 } from 'electron';
 import type { ThemeSource } from '@shared/actions';
 import type { ExportRequest } from '@shared/exportProtocol';
-import { exportSize, planSpread } from '@shared/exportPlan';
+import { exportSize, outputSize, planPdf, planSpread } from '@shared/exportPlan';
+import { isPdf } from '@shared/exportProtocol';
 import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
 import type { LabProfile } from '@shared/lab';
 import { IpcChannel, type PhotoFileRef, type ReplaceResult, type ResolvedTheme } from '@shared/ipc';
@@ -163,6 +165,7 @@ function getExportService(): ExportService {
       }) as unknown as ExportWorkerLike,
     workerCount: exportWorkerCount(),
     emit: (event) => mainWindow?.webContents.send(IpcChannel.exportEvent, event),
+    removeDir: (dir) => rm(dir, { recursive: true, force: true }),
   });
   return exportService;
 }
@@ -197,13 +200,25 @@ function registerExportIpc(): void {
     const { project, settings } = request;
     const profile = await profileById(project.lab.profileId);
     if (!profile) throw new Error(strings.export.noProfile);
-    const size = exportSize(profile, project);
+    const size = outputSize(exportSize(profile, project), settings);
+    // A PDF's spreads are JPEGs in a temporary folder until the PDF is written.
+    const pdf = isPdf(settings.fileType);
+    const spreadsDir = pdf ? await mkdtemp(join(app.getPath('temp'), 'sd-export-')) : folder;
     const plans = project.spreads.map((spread, i) => {
-      const plan = planSpread(project, i, size, settings, folder, join);
+      const plan = planSpread(project, i, size, settings, spreadsDir, join);
       const text = request.text[spread.id];
       return text ? { ...plan, text } : plan;
     });
-    return getExportService().start(plans, folder);
+    return getExportService().start(
+      plans,
+      folder,
+      pdf
+        ? {
+            tempDir: spreadsDir,
+            plan: (images) => planPdf(project, size, settings, folder, images, join),
+          }
+        : undefined,
+    );
   });
   ipcMain.handle(IpcChannel.exportOpenFolder, async () => {
     if (exportFolder) await shell.openPath(exportFolder);

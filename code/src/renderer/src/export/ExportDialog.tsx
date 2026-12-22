@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type JSX } from 'react';
-import { DEFAULT_EXPORT_SETTINGS, type ExportSettings } from '@shared/exportProtocol';
-import type { ExportSize } from '@shared/exportPlan';
+import { DEFAULT_EXPORT_SETTINGS, isPdf, type ExportSettings } from '@shared/exportProtocol';
+import { outputSize, type ExportSize } from '@shared/exportPlan';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { runExport } from './runExport';
@@ -13,6 +13,8 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
   const [settings, setSettings] = useState<ExportSettings>(DEFAULT_EXPORT_SETTINGS);
   const [busy, setBusy] = useState(false);
   const empty = props.project.spreads.length === 0;
+  const pdf = isPdf(settings.fileType);
+  const size = outputSize(props.size, settings);
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
@@ -49,12 +51,15 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
           >
             <option value="jpg">{t.jpg}</option>
             <option value="tiff">{t.tiff}</option>
+            <option value="pdf">{t.pdf}</option>
+            <option value="client-pdf">{t.clientPdf}</option>
           </select>
           <label htmlFor={`${id}-split`}>{t.split}</label>
           <select
             id={`${id}-split`}
             className="input"
-            value={settings.split}
+            value={pdf ? 'spread' : settings.split}
+            disabled={pdf}
             onChange={(e) => setSettings({ ...settings, split: e.target.value as ExportSettings['split'] })}
           >
             <option value="spread">{t.perSpread}</option>
@@ -62,7 +67,7 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
           </select>
         </div>
         <p className="form-hint" data-testid="export-size">
-          {empty ? t.noSpreads : t.note(props.size.width, props.size.height, props.size.dpi)}
+          {empty ? t.noSpreads : t.note(size.width, size.height, size.dpi)}
         </p>
         <div className="dialog-actions">
           <button type="button" className="button" onClick={props.onClose}>

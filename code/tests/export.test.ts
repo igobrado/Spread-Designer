@@ -1,12 +1,14 @@
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { exportFileName, exportSize, fileStem, planSpread } from '@shared/exportPlan';
+import { readFileSync } from 'node:fs';
+import { PDFDocument } from 'pdf-lib';
+import { exportFileName, exportSize, fileStem, outputSize, planPdf, planSpread } from '@shared/exportPlan';
 import { gridContext, applyCandidate, gridPhotos } from '@shared/spreadEdit';
 import { layoutSpread, photoPlacement } from '@shared/layout';
 import type { Frame, Photo, Project } from '@shared/model';
 import { createProject } from '@shared/project';
-import { renderSpread } from '../src/workers/exportSpread';
+import { renderSpread, writePdf } from '../src/workers/exportSpread';
 import { makePhoto } from './fixtures/images';
 import { fraveroProfile, tempDir } from './helpers';
 
@@ -226,5 +228,48 @@ describe('export rendering', () => {
       join,
     );
     await expect(renderSpread(plan)).rejects.toThrow('Photo not found: IMG_0001.jpg');
+  });
+});
+
+describe('PDF export', () => {
+  it('gives every lab PDF page the spread’s real size in mm (±0.1) and the client PDF 150 DPI images', async () => {
+    const dir = tempDir();
+    const path = await makePhoto(join(dir, 'a.jpg'), { width: 600, height: 400, color: '#7ab' });
+    const project: Project = {
+      ...softBook([photo('a', path, 600, 400)]),
+      spreads: [
+        {
+          id: 's1',
+          mode: 'free',
+          texts: [],
+          frames: [
+            {
+              id: 'f',
+              photoId: 'a',
+              rect: { x: 20, y: 20, w: 300, h: 150 },
+              crop: { zoom: 1, cx: 0.5, cy: 0.5, rotation: 0 },
+            },
+          ],
+        },
+      ],
+    };
+    const lab = exportSize(profile, project);
+    for (const fileType of ['pdf', 'client-pdf'] as const) {
+      const settings = { fileType, split: 'page' as const };
+      const size = outputSize(lab, settings);
+      const spread = planSpread(project, 0, size, settings, join(dir, fileType), join);
+      expect(spread.files).toHaveLength(1);
+      const [image] = await renderSpread(spread);
+      const meta = await sharp(image).metadata();
+      expect([meta.width, meta.height]).toEqual(fileType === 'pdf' ? [6780, 2551] : [3390, 1276]);
+
+      const file = await writePdf(planPdf(project, size, settings, dir, [image!], join));
+      expect(file.endsWith(fileType === 'pdf' ? 'Ana & Marko.pdf' : 'Ana & Marko_preview.pdf')).toBe(true);
+      const doc = await PDFDocument.load(readFileSync(file));
+      const page = doc.getPage(0);
+      const mm = (pt: number): number => (pt / 72) * 25.4;
+      expect(Math.abs(mm(page.getWidth()) - 574)).toBeLessThanOrEqual(0.1);
+      expect(Math.abs(mm(page.getHeight()) - 216)).toBeLessThanOrEqual(0.1);
+    }
   });
 });

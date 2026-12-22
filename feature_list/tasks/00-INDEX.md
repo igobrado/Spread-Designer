@@ -45,7 +45,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
 | 18 | [Izvoz za lab: JPG i TIFF](18-izvoz-jpg-tiff.md) | 13, 16 | X1, X2, X3, X4 | done | `planSpread` (shared/exportPlan.ts) daje piksele iz `spreadPx` profila; `renderSpread` (workers/exportSpread.ts) slaže spread u `sharp`-u; `ExportService` drži do 4 `exportWorker` procesa samo dok izvoz traje. Tekst: `textLayerSvg` → PNG u rendereru. Task 19 može PDF složiti iz `renderSpread` izlaza. |
-| 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | todo | |
+| 19 | [PDF za lab i PDF za klijenta](19-izvoz-pdf.md) | 18 | X2, X8 | done | Vrste izvoza `pdf` i `client-pdf` u istom dijalogu; spreadovi idu kao JPG u privremenu mapu, zatim export worker slaže PDF (`writePdf`, `pdf-lib`) i briše mapu. Stranica = `spreadMm` u pt. PDF klijenta 40 spreadova s detaljnim fotkama ≈ 36 MB. |
 | 20 | [Paket projekta](20-paket-projekta.md) | 07 | P9 | todo | |
 | 21 | [Log, rušenja i izdanje 1.0](21-log-i-izdanje.md) | 18, 19, 20 | G1, G5, G8 | todo | |
 
@@ -114,3 +114,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 18 | Mapu izvoza bira main (dijalog), renderer ne može zadati putanju; `missingExportMessage` se ne koristi jer kriterij traži da nedostajuća fotka zaustavi samo svoj spread | Sigurnost renderera; kriterij taska |
 | 18 | Okvir bez fotke (prazan) se ne izvozi, ostaje pozadina; filtri okvira (`bw`/`sepia`) se ne primjenjuju jer ih ni editor ne prikazuje | WYSIWYG |
 | 18 | e2e „pan and zoom … stay smooth” pada otprilike 1 od 10 puta i bez promjena ovog taska (dugi zadatak > 50 ms ili spor „Create…”); u istu skupinu s ranije zapisanim nestabilnim testovima | Provjereno s 10 ponavljanja prije i poslije |
+| 19 | PDF klijenta ima proračun od 45 MB: spread koji prijeđe svoj udio (45 MB / broj spreadova) ponovno se kodira s kvalitetom nižom za 5, najniže 50; uobičajeno ostaje 80. JPG za klijenta je 4:2:0, mozjpeg, progresivni | Kriterij < 50 MB mora vrijediti i za vrlo detaljne fotke; testne fotke s teksturom daju ~1,2 MB po spreadu na q80 |
+| 19 | Ako ijedan spread ne uspije, PDF se ne zapisuje (poruka u ploči izvoza), a privremeni JPG-ovi se brišu | PDF s rupama ne bi smio otići u lab |
+| 19 | PDF se uvijek izvozi po spreadu (izbor „Files” je onemogućen); imena `{projekt}.pdf` i `{projekt}_preview.pdf` | Jedan spread po stranici prema arhitekturi |
