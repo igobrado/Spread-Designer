@@ -4,7 +4,8 @@ import { getFormat, getProduct } from '@shared/lab';
 import { strings } from '@shared/strings';
 import { useEditorStore, type AppModule } from '../editor/editorStore';
 import { useProjectStore, type SaveState } from '../project/store';
-import { Icon } from './Icon';
+import { SpreadsSummary } from '../album/SpreadsSummary';
+import { Icon, type IconName } from './Icon';
 
 const MODULES: AppModule[] = ['library', 'design', 'review'];
 const MODULE_ACTION = { library: 'view.library', design: 'view.design', review: 'view.review' } as const;
@@ -22,11 +23,36 @@ function saveLabel(save: SaveState): string {
   }
 }
 
+function PanelToggle(props: {
+  icon: IconName;
+  label: string;
+  shown: boolean;
+  testId: string;
+  onClick(): void;
+}): JSX.Element {
+  return (
+    <button
+      className="icon-button panel-toggle"
+      aria-label={props.label}
+      title={props.label}
+      aria-pressed={props.shown}
+      onClick={props.onClick}
+      data-testid={props.testId}
+    >
+      <Icon name={props.icon} />
+    </button>
+  );
+}
+
 /** Project, module switcher and the main actions (Lightroom-style top bar). */
 export function TopBar(props: {
   version: string | undefined;
   profile: LabProfile | undefined;
-  onAutoDesign(): void;
+  /** Undefined in Review, which has no photos panel. */
+  photosShown: boolean | undefined;
+  inspectorShown: boolean;
+  onTogglePhotos(): void;
+  onToggleInspector(): void;
   onExport(): void;
 }): JSX.Element {
   const project = useProjectStore((s) => s.project);
@@ -56,6 +82,7 @@ export function TopBar(props: {
                 {product.name} · {format.name}
               </span>
             )}
+            <SpreadsSummary />
           </>
         ) : (
           <span className="topbar-project">{strings.appName}</span>
@@ -109,10 +136,23 @@ export function TopBar(props: {
             >
               <Icon name="redo" />
             </button>
-            <button className="button" onClick={props.onAutoDesign} data-testid="topbar-auto-design">
-              <Icon name="sparkle" />
-              {strings.shell.autoDesign}
-            </button>
+            <span className="toolbar-separator" />
+            {props.photosShown !== undefined && (
+              <PanelToggle
+                icon="photosPanel"
+                label={strings.actions['view.toggleLeftPanel']}
+                shown={props.photosShown}
+                testId="toggle-photos"
+                onClick={props.onTogglePhotos}
+              />
+            )}
+            <PanelToggle
+              icon="sidePanel"
+              label={strings.actions['view.toggleRightPanel']}
+              shown={props.inspectorShown}
+              testId="toggle-inspector"
+              onClick={props.onToggleInspector}
+            />
             <button className="button button-primary" onClick={props.onExport} data-testid="topbar-export">
               {strings.shell.export}
             </button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
 import {
   HANDLES,
   resizeRect,
@@ -11,7 +11,7 @@ import {
 } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { layoutByRatios, moveDivider, photoPlacement, printedSide, type Divider } from '@shared/layout';
-import type { Frame, Project, RectMm, TextBox } from '@shared/model';
+import type { Frame, Project, RectMm, Spread, TextBox } from '@shared/model';
 import { removeTextBox, updateTextBox } from '@shared/text';
 import { gridBox, gridContext, setFrameCrop, setGridTree, swapFrames } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
@@ -29,11 +29,11 @@ import {
   toggleSpreadMode,
 } from './commands';
 import { useEditorStore } from './editorStore';
-import { FrameBar } from './FrameBar';
 import { FrameView } from './FrameView';
-import { newGestureKey, PHOTO_DRAG_TYPE } from './gestures';
+import { newGestureKey, PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
 import { GuidesView } from './GuidesView';
 import { pickColourAt } from './eyedropper';
+import { SpreadPeek } from './SpreadPeek';
 import { TextView } from './TextView';
 
 /** What a resize handle changes: a free frame or a text box. */
@@ -61,9 +61,13 @@ const STEP = 1.25;
 const DRAG_START = 4;
 /** Wheel events closer together than this zoom a photo as one undo step. */
 const WHEEL_BURST_MS = 400;
+/** Space between spreads in the row, mm. */
+const SPREAD_GAP = 24;
+/** Spreads drawn on each side of the open one. */
+const PEEKS = 2;
 
 /**
- * The open spread, drawn in mm (1 CSS px = 1 mm before zoom). Pan and zoom only change one
+ * The open spread between its neighbours, drawn in mm (1 CSS px = 1 mm before zoom). Pan and zoom only change one
  * transform on the stage, applied directly to the DOM, so they never re-render React (G4).
  */
 export function SpreadCanvas(props: {
@@ -83,11 +87,21 @@ export function SpreadCanvas(props: {
   const editingTextId = useEditorStore((s) => s.editingTextId);
   const eyedropper = useEditorStore((s) => s.eyedropper);
   const showGuides = useEditorStore((s) => s.guides);
-  const [drag, setDrag] = useState<{ source: string; target: string | undefined }>();
+  /** Frame being dragged, over another frame (swap) or another spread (move). */
+  const [drag, setDrag] = useState<{
+    source: string;
+    target?: string | undefined;
+    spread?: string | undefined;
+  }>();
   /** Lines the dragged frame snapped to, drawn while dragging (E5). */
   const [snap, setSnap] = useState<Pick<Snapped, 'x' | 'y'>>();
 
-  const guides = guidesFor(canvas, project.settings, printedSide(index, project.spreads.length));
+  const count = project.spreads.length;
+  /** Set when scrolling opened the next spread: the row stays where it is instead of refitting. */
+  const keepView = useRef(false);
+  const photos = useMemo(() => new Map(project.photos.map((p) => [p.id, p])), [project.photos]);
+
+  const guides = guidesFor(canvas, project.settings, printedSide(index, count));
 
   /** Screen pixels to mm at the current zoom. */
   const toMm = (px: number): number => px / view.current.zoom;
@@ -172,7 +186,11 @@ export function SpreadCanvas(props: {
   });
 
   // Fit when the spread opens and whenever the window resizes, until the user zooms.
-  useLayoutEffect(fit, [fit, index]);
+  useLayoutEffect(() => {
+    if (keepView.current) apply();
+    else fit();
+    keepView.current = false;
+  }, [apply, fit, index]);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -181,8 +199,35 @@ export function SpreadCanvas(props: {
     return () => observer.disconnect();
   }, [fit]);
 
-  // Wheel: pan; Ctrl/⌘ + wheel or a trackpad pinch: zoom around the pointer. Not passive, so the
-  // page itself never scrolls or zooms.
+  /** Scrolls along the row of spreads; the one that reaches the middle of the view opens. */
+  const scrollBy = useCallback(
+    (dx: number, dy: number): void => {
+      const host = hostRef.current;
+      if (!host) return;
+      const v = view.current;
+      // While the whole height is in view there is nothing to scroll up or down: move along the row.
+      const along = canvas.h * v.zoom <= host.clientHeight && Math.abs(dy) > Math.abs(dx);
+      const middle = host.clientWidth / 2;
+      const pitch = canvas.w + SPREAD_GAP;
+      const first = -index * pitch;
+      const last = (count - 1 - index) * pitch + canvas.w;
+      const at = Math.min(last, Math.max(first, (middle - v.x + (along ? dy : dx)) / v.zoom));
+      const step = at > canvas.w + SPREAD_GAP / 2 ? 1 : at < -SPREAD_GAP / 2 ? -1 : 0;
+      view.current = {
+        ...v,
+        x: middle - (at - step * pitch) * v.zoom,
+        y: along ? v.y : v.y - dy,
+        fit: false,
+      };
+      if (step === 0) return apply();
+      keepView.current = true;
+      useEditorStore.getState().setSpread(index + step);
+    },
+    [apply, canvas.h, canvas.w, count, index],
+  );
+
+  // Wheel: scroll the row of spreads; Ctrl/⌘ + wheel or a trackpad pinch: zoom around the pointer.
+  // Not passive, so the page itself never scrolls or zooms.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -202,14 +247,12 @@ export function SpreadCanvas(props: {
       if (e.ctrlKey || e.metaKey) {
         zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX - box.left, e.clientY - box.top);
       } else {
-        const v = view.current;
-        view.current = { ...v, x: v.x - e.deltaX, y: v.y - e.deltaY, fit: false };
-        apply();
+        scrollBy(e.deltaX, e.deltaY);
       }
     };
     host.addEventListener('wheel', onWheel, { passive: false });
     return () => host.removeEventListener('wheel', onWheel);
-  }, [apply, zoomAt, zoomPhoto]);
+  }, [scrollBy, zoomAt, zoomPhoto]);
 
   // Middle button or Space + drag pans. Esc leaves cropping, then the selection; Delete removes.
   const space = useRef(false);
@@ -304,6 +347,7 @@ export function SpreadCanvas(props: {
     const cropping = editor.cropFrameId === frame.id && photo;
     let dragging = false;
     let target: string | undefined;
+    let targetSpread: string | undefined;
     const lines = snapLines(spread, frame.id, guides);
 
     const move = (ev: PointerEvent): void => {
@@ -336,10 +380,11 @@ export function SpreadCanvas(props: {
           .update((p) => setFrameRect(p, spread.id, frame.id, snapped.rect), { merge });
         return;
       }
-      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>('[data-frame-id]');
-      const id = over?.dataset.frameId;
+      const over = document.elementFromPoint(ev.clientX, ev.clientY);
+      const id = over?.closest<HTMLElement>('[data-frame-id]')?.dataset.frameId;
       target = id && id !== frame.id ? id : undefined;
-      setDrag({ source: frame.id, target });
+      targetSpread = over?.closest<HTMLElement>('[data-peek-id]')?.dataset.peekId;
+      setDrag({ source: frame.id, target, spread: targetSpread });
     };
     const end = (): void => {
       window.removeEventListener('pointermove', move);
@@ -352,10 +397,13 @@ export function SpreadCanvas(props: {
         useProjectStore
           .getState()
           .update((p) => swapFrames(p, spread.id, frame.id, other, gridContext(p, canvas, spread.id)));
+      } else if (dragging && targetSpread && frame.photoId) {
+        void addPhotoToSpread(targetSpread, frame.photoId, canvas, { fromSpreadId: spread.id });
       }
     };
     const cancel = (): void => {
       target = undefined;
+      targetSpread = undefined;
       end();
     };
     window.addEventListener('pointermove', move);
@@ -460,7 +508,6 @@ export function SpreadCanvas(props: {
   };
 
   if (!spread) return <div ref={hostRef} className="spread-host" />;
-  const photos = new Map(project.photos.map((p) => [p.id, p]));
   const frames = stackOrder(spread.frames);
   const selected = spread.frames.find((f) => f.id === selectedFrameId);
   const selectedText = spread.texts.find((t) => t.id === selectedTextId);
@@ -470,6 +517,12 @@ export function SpreadCanvas(props: {
       : spread.mode === 'free' && selected && !selected.locked && cropFrameId !== selected.id
         ? { kind: 'frame', id: selected.id, rect: selected.rect }
         : undefined;
+  const peeks = project.spreads.flatMap((_, i) => (i !== index && Math.abs(i - index) <= PEEKS ? [i] : []));
+  /** The spread under a dragged photo: the open one or a neighbour. */
+  const dropSpread = (e: React.DragEvent): { id: string; el: HTMLElement } | undefined => {
+    const el = e.target instanceof Element && e.target.closest<HTMLElement>('.spread-paper, [data-peek-id]');
+    return el ? { id: el.dataset.peekId ?? spread.id, el } : undefined;
+  };
   const box = spread.mode === 'grid' && spread.tree ? gridBox(spread) : undefined;
   const dividers =
     box && spread.tree ? layoutByRatios(spread.tree, box, project.settings.gapMm).dividers : [];
@@ -481,8 +534,43 @@ export function SpreadCanvas(props: {
       data-testid="spread-host"
       data-eyedropper={eyedropper}
       onPointerDown={onPointerDown}
+      onClick={(e) => {
+        const peek = e.target instanceof Element && e.target.closest<HTMLElement>('[data-peek-index]');
+        if (peek && !space.current) useEditorStore.getState().setSpread(Number(peek.dataset.peekIndex));
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(PHOTO_DRAG_TYPE) || !dropSpread(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(SPREAD_DRAG_TYPE) ? 'move' : 'copy';
+      }}
+      onDrop={(e) => {
+        const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+        const over = dropSpread(e);
+        if (!photoId || !over) return;
+        e.preventDefault();
+        const paper = over.el.getBoundingClientRect();
+        const at = { x: toMm(e.clientX - paper.left), y: toMm(e.clientY - paper.top) };
+        const fromSpreadId = e.dataTransfer.getData(SPREAD_DRAG_TYPE) || undefined;
+        void addPhotoToSpread(over.id, photoId, canvas, { at, fromSpreadId });
+      }}
     >
       <div ref={stageRef} className="spread-stage" data-testid="spread-stage">
+        {peeks.map((i) => {
+          const s = project.spreads[i] as Spread;
+          return (
+            <SpreadPeek
+              key={s.id}
+              spread={s}
+              index={i}
+              x={(i - index) * (canvas.w + SPREAD_GAP)}
+              photos={photos}
+              canvas={canvas}
+              background={project.settings.background}
+              side={printedSide(i, count)}
+              dropTarget={drag?.spread === s.id}
+            />
+          );
+        })}
         <div
           className="spread-paper"
           data-testid="spread"
@@ -491,19 +579,6 @@ export function SpreadCanvas(props: {
             width: canvas.w,
             height: canvas.h,
             background: spread.background ?? project.settings.background,
-          }}
-          onDragOver={(e) => {
-            if (!e.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'copy';
-          }}
-          onDrop={(e) => {
-            const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
-            if (!photoId) return;
-            e.preventDefault();
-            const paper = e.currentTarget.getBoundingClientRect();
-            const at = { x: toMm(e.clientX - paper.left), y: toMm(e.clientY - paper.top) };
-            void addPhotoToSpread(spread.id, photoId, canvas, at);
           }}
         >
           {frames.map((f) => (
@@ -592,7 +667,6 @@ export function SpreadCanvas(props: {
           )}
         </div>
         {showGuides && <GuidesView guides={guides} />}
-        {selected?.photoId && !cropFrameId && !drag && !snap && <FrameBar frame={selected} canvas={canvas} />}
       </div>
     </div>
   );

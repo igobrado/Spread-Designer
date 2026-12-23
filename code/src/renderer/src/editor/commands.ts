@@ -1,12 +1,13 @@
 /** Spread edits started from the UI (E1–E4, A4). Each one is a single undo step. */
 import { MAX_PHOTOS_PER_SPREAD, type SpreadCandidate } from '@shared/layout';
-import type { LayoutNode } from '@shared/model';
+import type { LayoutNode, Project } from '@shared/model';
 import {
   addSpread,
   applyTemplate,
   canSaveTemplate,
   deleteSpread,
   deleteTemplate,
+  movePhoto,
   moveSpread,
   photoCount,
   saveTemplate,
@@ -49,26 +50,49 @@ async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: stri
 
 /**
  * Drops a photo on a spread. In a grid it becomes a new cell and the spread is laid out again
- * (E1); in free mode it becomes a new top frame where it was dropped (E5).
+ * (E1); in free mode it becomes a new top frame where it was dropped (E5), or in the middle of the
+ * safe zone without `at`. A photo dragged off another spread (`fromSpreadId`) moves here.
  */
 export async function addPhotoToSpread(
   spreadId: string,
   photoId: string,
   canvas: Canvas,
-  at: { x: number; y: number },
+  drop: { at?: { x: number; y: number }; fromSpreadId?: string | undefined } = {},
 ): Promise<void> {
+  if (drop.fromSpreadId === spreadId) return;
   const { project, update } = useProjectStore.getState();
   const spread = project?.spreads.find((s) => s.id === spreadId);
   if (!project || !spread) return;
   const notice = useEditorStore.getState().showNotice;
   if (spread.frames.some((f) => f.photoId === photoId)) return notice(t.alreadyOnSpread);
+  const from = project.spreads.find((s) => s.id === drop.fromSpreadId);
+  if (from?.frames.some((f) => f.photoId === photoId && f.locked)) return notice(strings.frame.locked);
+
+  let place: (p: Project) => Project;
   if (spread.mode === 'free') {
     const safe = guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
-    return update((p) => addFreeFrame(p, spreadId, photoId, at, safe));
+    const at = drop.at ?? { x: safe.x + safe.w / 2, y: safe.y + safe.h / 2 };
+    place = (p) => addFreeFrame(p, spreadId, photoId, at, safe);
+  } else {
+    if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
+    const best = (await candidatesFor(spreadId, canvas, photoId))?.[0];
+    if (!best) return;
+    place = (p) => applyCandidate(p, spreadId, best);
   }
-  if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
-  const best = (await candidatesFor(spreadId, canvas, photoId))?.[0];
-  if (best) update((p) => applyCandidate(p, spreadId, best));
+  update((p) => (from ? movePhoto(p, photoId, from.id, spreadId, canvas, place) : place(p)));
+  if (openSpread()?.id !== spreadId) revealPhoto(photoId, spreadId);
+}
+
+/** Opens a spread that holds the photo and selects it there: the open spread first, then the album's order. */
+export function revealPhoto(photoId: string, spreadId?: string): void {
+  const spreads = useProjectStore.getState().project?.spreads ?? [];
+  const holds = (i: number): boolean =>
+    (spreadId === undefined || spreads[i]?.id === spreadId) &&
+    Boolean(spreads[i]?.frames.some((f) => f.photoId === photoId));
+  const open = useEditorStore.getState().spreadIndex;
+  const index = holds(open) ? open : spreads.findIndex((_, i) => holds(i));
+  const frame = spreads[index]?.frames.find((f) => f.photoId === photoId);
+  if (frame) useEditorStore.getState().openFrame(index, frame.id);
 }
 
 /** Removes the selected frame's photo from the open spread. */

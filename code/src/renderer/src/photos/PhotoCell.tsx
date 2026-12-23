@@ -45,14 +45,16 @@ function FaceBoxes({ photo }: { photo: Photo }): JSX.Element {
 }
 
 /**
- * One photo in the strip or the library grid: drag it onto a spread, click to select (P4–P6).
+ * One photo in Design or the library grid: drag it onto a spread, click to select (P4–P6).
  * Memoized: scrolling re-renders the grid, and unchanged cells must cost nothing.
  */
 export const PhotoCell = memo(function PhotoCell(props: {
   photo: Photo;
   uses: number;
-  /** The photo is on the open spread (the strip outlines it). */
+  /** The photo is on the open spread (Design outlines it). */
   onSpread?: boolean;
+  /** The photo is in the selected frame. */
+  active?: boolean;
   onClick(e: MouseEvent, id: string): void;
 }): JSX.Element {
   const { photo, uses } = props;
@@ -68,6 +70,7 @@ export const PhotoCell = memo(function PhotoCell(props: {
       title={name}
       data-used={uses > 0 || undefined}
       data-on-spread={props.onSpread || undefined}
+      data-active={props.active || undefined}
       data-missing={missing || undefined}
       onClick={(e) => props.onClick(e, photo.id)}
       draggable

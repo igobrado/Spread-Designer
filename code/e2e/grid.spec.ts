@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { visibleArea } from '../src/shared/layout';
 import { clickMenu } from './menu';
-import { centre, dragMouse, expectUndoTo, openGridSpread, readProject, spreadIn } from './spreads';
+import { centre, dragMouse, expectUndoTo, openAlbum, openGridSpread, readProject, spreadIn } from './spreads';
 
 test.setTimeout(120_000);
 
@@ -105,13 +105,77 @@ test('layout variants cycle for the open spread only', async () => {
   await app.close();
 });
 
-test('the bar over a selected photo removes it', async () => {
+test('the inspector crops the selected photo and removes it', async () => {
   const { app, page, file } = await openGridSpread();
   const start = spreadIn(file);
   await page.locator(`[data-frame-id="${start.frames[0]!.id}"]`).click();
-  await expect(page.getByTestId('frame-bar')).toBeVisible();
-  await page.getByTestId('frame-bar-remove').click();
+  const stage = page.getByTestId('crop-stage');
+  await expect(stage).toBeVisible();
+  const cropNow = () => spreadIn(file).frames[0]!.crop;
+
+  // Zoom, then drag the photo in the panel: the drag is one undo step.
+  await page.getByTestId('crop-zoom').fill('2');
+  await expect.poll(() => cropNow().zoom).toBe(2);
+  const zoomed = spreadIn(file);
+  const c = await centre(stage);
+  await dragMouse(page, c, { x: c.x + 30, y: c.y });
+  await expect.poll(() => cropNow().cx).toBeLessThan(0.5);
+  await expectUndoTo(app, file, zoomed);
+
+  // Scrolling over the photo zooms it; the reset button shows the whole photo again.
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(() => cropNow().zoom).toBeGreaterThan(2);
+  await page.getByTestId('crop-reset').click();
+  await expect.poll(() => spreadIn(file)).toEqual(start);
+
+  await page.getByTestId('frame-remove').click();
   await expect(page.getByTestId('frame')).toHaveCount(2);
   await expectUndoTo(app, file, start);
   await app.close();
 });
+
+test('photos move between spreads in the strip and on the canvas, in one undo step', async () => {
+  const { app, page, file } = await openAlbum([['0'], ['1', '2'], ['3']]);
+  const project = readProject(file);
+  const nameOf = new Map(project.photos.map((p) => [p.id, p.path.split(/[\\/]/).pop()!]));
+  const names = (): string[][] =>
+    readProject(file).spreads.map((s) => s.frames.map((f) => nameOf.get(f.photoId!)!).sort());
+  const before = names();
+
+  // Strip: drop photo 1 on spread 3's group; spread 3 opens with the photo selected.
+  await page
+    .getByTestId('strip-photo')
+    .and(page.getByLabel('1.jpg'))
+    .dragTo(page.getByTestId('photo-group').nth(2));
+  await expect.poll(names).toEqual([['0.jpg'], ['2.jpg'], ['1.jpg', '3.jpg']]);
+  await expect(page.getByTestId('spread-position')).toContainText('Spread 3');
+  await expect(page.getByTestId('frame-properties')).toContainText('1.jpg');
+  await clickMenu(app, 'edit.undo');
+  await expect.poll(names).toEqual(before);
+
+  // A click on a used photo in the browser goes to its spread.
+  await page.getByTestId('photo-grid').getByRole('option', { name: '2.jpg' }).click();
+  await expect(page.getByTestId('spread-position')).toContainText('Spread 2');
+
+  // Canvas: drag the photo onto the spread beside the open one, as far as it is in view.
+  const frame = page.getByTestId('frame').and(page.locator('[data-selected]'));
+  const host = (await page.getByTestId('spread-host').boundingBox())!;
+  await dragMouse(page, await centre(frame), { x: host.x + host.width - 12, y: host.y + host.height / 2 });
+  await expect.poll(names).toEqual([['0.jpg'], ['1.jpg'], ['2.jpg', '3.jpg']]);
+
+  // A click on a neighbour opens it.
+  await page
+    .getByTestId('spread-peek')
+    .and(page.getByLabel('Spread 2'))
+    .click({
+      position: { x: (await peekWidth(page)) - 8, y: 60 },
+    });
+  await expect(page.getByTestId('spread-position')).toContainText('Spread 2');
+  await app.close();
+});
+
+/** Width on screen of a neighbour spread; its inner edge is the part in view. */
+async function peekWidth(page: Page): Promise<number> {
+  return (await page.getByTestId('spread-peek').first().boundingBox())!.width;
+}

@@ -12,6 +12,13 @@ export function printedSide(index: number, count: number): Side | undefined {
   return index === count - 1 ? 'left' : undefined;
 }
 
+/** Numbers of the printed pages on the spread at `index`; page 1 is the first spread's right page. */
+export function printedPages(index: number, count: number): number[] {
+  const side = printedSide(index, count);
+  if (side === 'right') return [1];
+  return side === 'left' ? [2 * index] : [2 * index, 2 * index + 1];
+}
+
 /**
  * The canvas, or only its page on `side`, less the margin; a page also keeps at least the fold
  * zone free at its inner edge.

@@ -54,6 +54,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | # | Task | Ovisi o | Funkcionalnosti | Status | Bilješka |
 | --- | --- | --- | --- | --- | --- |
 | 22 | [Redizajn sučelja](22-redizajn-sucelja.md) | 18, 19, 20 | G2, E6, E8, P4–P6 | done | Moduli u `editorStore.module`; Design: `CanvasToolbar`, `FrameBar`, inspector (`SpreadProperties`, varijante preko `loadVariants`/`applyVariant`), dock (`SpreadDock` + `PhotoStrip` s `VirtualRow`). Library: `PhotoLibrary`/`LibraryPanel`/`PhotoInfo`; Review: `AlbumOverview` + `ReviewPanel`. Provjere albuma u `shared/albumCheck.ts`. |
+| 23 | [Raspored po uzoru na Smart Albums](23-raspored-smart-albums.md) | 22 | E1, E4, E7, E8, P4 | done | `CropPanel` (fotka u inspectoru), `SpreadPeek` (susjedni spreadovi na istom platnu), `SpreadStrip` (fotke po spreadovima), `PhotoBrowser` + `VirtualFlow`, `PanelSection` (sklapanje). Premještanje: `movePhoto` u `shared/albumEdit.ts`, `addPhotoToSpread(…, { fromSpreadId })`. `FrameBar`, `SpreadDock`, `PhotoStrip` i `VirtualRow` su uklonjeni. |
 
 ## Odstupanja
 
@@ -133,3 +134,9 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 22 | Font sučelja ostaje sistemski (nije dodan Inter iz prototipa) | Bez novih datoteka i ovisnosti |
 | 22 | e2e „2000 photos” mjeri pomicanje u Library mreži nakon 1 s mirovanja; prvi prikaz mreže od ~90 sličica zna dati jedan zadatak > 50 ms. Test ostaje u skupini nestabilnih (5/6 prolaza, kao i prije) | Mjeri se pomicanje, ne otvaranje modula |
 | 10, 11, 13, 14, 15, 17 | Prvi spread koristi samo desnu, a zadnji samo lijevu stranicu, za sve uveze. Auto-dizajn, varijante, predlošci, vodilice i promjena formata poštuju to; kad se promijeni koji je spread prvi ili zadnji, `settleEnds` ga ponovno složi (isti undo korak). Izvoz i dalje daje cijelo platno s praznom polovicom | Zahtjev korisnika (2026-12-22). Brošura i web laba to ne navode; za lay flat potvrditi s labom |
+| 23 | Novi task izvan prvotnog plana: raspored Design modula po uzoru na Smart Albums, uz premještanje fotke povlačenjem na drugi spread | Zahtjev korisnika (2026-12-23) |
+| 23 | Fotka povučena iz mreže se dodaje (i ako je već u albumu), a povučena iz trake ili s platna se premješta | Zadržava ponašanje iz taska 13; premještanje je uvijek s poznatog spreada |
+| 23 | Brojevi stranica u traci broje tiskane stranice (spread 1 = stranica 1), a izvoz po stranici i dalje broji i praznu polovicu (spread 1 → `_01`, `_02`) | Kao u Smart Albumsu; imena datoteka za lab nisu mijenjana |
+| 23 | Popravak: na Macu Cmd+Q je zatvarao prozor, ali aplikacija je ostajala pokrenuta (spremanje prije zatvaranja poništilo je gašenje) | Zbog toga je i e2e visio na `app.close()`; vjerojatno i dio ranije zapisanih nestabilnih testova na Macu |
+| 23 | Tri e2e testa (vodilice, snap, tekst u izvozu) prilagođena praznoj polovici prvog spreada | Bili su zastarjeli od commita 833ab87 |
+| 23 | Na hostu s Nodeom 26 `npm test` pada u EXIF testu, a `performance.spec` u pripremi fotki (`exifr` ne zatvara `FileHandle`). S Nodeom 24 iz Electrona (`ELECTRON_RUN_AS_NODE=1`) sve prolazi | Aplikacija koristi Electronov Node 24, pa nije pogođena; za testove koristiti Node 24 |

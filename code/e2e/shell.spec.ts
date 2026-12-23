@@ -36,11 +36,19 @@ test('menu actions hide and show panels and switch modules', async () => {
   await clickMenu('view.toggleLeftPanel');
   await expect(page.getByTestId('panel-photos')).toBeVisible();
 
+  // The photos of each spread are in a strip once the album has spreads.
+  await expect(page.getByTestId('panel-spreads')).toHaveCount(0);
+  await clickMenu('album.addSpread');
+  await expect(page.getByTestId('panel-spreads')).toBeVisible();
   await clickMenu('view.toggleBottomPanel');
   await expect(page.getByTestId('panel-spreads')).toHaveCount(0);
   await clickMenu('view.toggleRightPanel');
   await expect(page.getByTestId('panel-inspector')).toHaveCount(0);
-  await clickMenu('view.toggleRightPanel');
+  await page.getByTestId('toggle-inspector').click();
+  await expect(page.getByTestId('panel-inspector')).toBeVisible();
+  await page.getByTestId('toggle-photos').click();
+  await expect(page.getByTestId('panel-photos')).toHaveCount(0);
+  await page.getByTestId('toggle-photos').click();
 
   // Library shows the filters on the left; Review shows the album overview.
   await clickMenu('view.library');

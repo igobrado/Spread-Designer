@@ -27,6 +27,8 @@ interface EditorState {
   setEditingText(id: string | undefined): void;
   setEyedropper(target: EditorState['eyedropper']): void;
   setSpread(index: number): void;
+  /** Opens a spread with one of its frames selected. */
+  openFrame(index: number, frameId: string): void;
   step(delta: number, count: number): void;
   selectFrame(id: string | undefined): void;
   setCropFrame(id: string | undefined): void;
@@ -66,6 +68,14 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedTextId: undefined,
       editingTextId: undefined,
     }),
+  openFrame: (spreadIndex, selectedFrameId) =>
+    set((s) => ({
+      spreadIndex,
+      selectedFrameId,
+      cropFrameId: s.cropFrameId === selectedFrameId ? s.cropFrameId : undefined,
+      selectedTextId: undefined,
+      editingTextId: undefined,
+    })),
   step: (delta, count) =>
     set((s) => ({
       spreadIndex: Math.min(Math.max(0, s.spreadIndex + delta), Math.max(0, count - 1)),

@@ -4,6 +4,7 @@ import { spreadSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
+import { AlbumWarnings } from '../album/SpreadsSummary';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { ChangeFormatDialog } from '../album/ChangeFormatDialog';
 import { ReviewPanel } from '../album/ReviewPanel';
@@ -15,13 +16,13 @@ import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
-import { SpreadDock } from '../editor/SpreadDock';
+import { SpreadStrip } from '../editor/SpreadStrip';
 import { SpreadProperties } from '../editor/SpreadProperties';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
+import { PhotoBrowser } from '../photos/PhotoBrowser';
 import { LibraryPanel, PhotoInfo, PhotoLibrary } from '../photos/PhotoLibrary';
 import { PhotoNotices } from '../photos/PhotoNotices';
-import { PhotoStrip } from '../photos/PhotoStrip';
 import { usePhotoMarkKeys } from '../photos/usePhotoBrowser';
 import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
@@ -267,17 +268,18 @@ export function AppShell(): JSX.Element {
             )}
             {overlays}
           </div>
+          {spreadsShown && canvas && spreadCount > 0 && (
+            <>
+              <AlbumWarnings />
+              <SpreadStrip project={project} canvas={canvas} />
+            </>
+          )}
+          {photosShown && <PhotoBrowser onAutoDesign={() => setDesignOpen(true)} />}
         </main>
         {inspectorShown && (
           <SidePanel side="right" label={strings.panels.properties} testId="panel-inspector">
             {canvas && <SpreadProperties project={project} canvas={canvas} />}
           </SidePanel>
-        )}
-        {(spreadsShown || photosShown) && (
-          <div className="dock">
-            {spreadsShown && <SpreadDock project={project} canvas={canvas} profile={projectProfile} />}
-            {photosShown && <PhotoStrip onCameraClocks={() => setClocksOpen(true)} />}
-          </div>
         )}
       </>
     );
@@ -306,7 +308,10 @@ export function AppShell(): JSX.Element {
       <TopBar
         version={version}
         profile={projectProfile}
-        onAutoDesign={() => setDesignOpen(true)}
+        photosShown={module === 'review' ? undefined : photosShown}
+        inspectorShown={inspectorShown}
+        onTogglePhotos={() => setPhotosShown((v) => !v)}
+        onToggleInspector={() => setInspectorShown((v) => !v)}
         onExport={() => setExportOpen(true)}
       />
 

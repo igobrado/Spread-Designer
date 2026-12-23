@@ -35,7 +35,8 @@ export function PhotoFilters(props: {
   layout: 'bar' | 'panel';
   total: number;
   shown: number;
-  onCameraClocks(): void;
+  /** Shows the Camera Clocks link (Library; in Design it is in the Photo menu). */
+  onCameraClocks?(): void;
 }): JSX.Element {
   const { sort, filter, setSort, setFilter, clearFilter } = useBrowserStore();
   const filtered = isFiltered(filter);
@@ -116,9 +117,11 @@ export function PhotoFilters(props: {
             {tp.clearFilters}
           </button>
         )}
-        <button className="link-button" onClick={props.onCameraClocks}>
-          {tp.cameraClocks}
-        </button>
+        {props.onCameraClocks && (
+          <button className="link-button" onClick={props.onCameraClocks}>
+            {tp.cameraClocks}
+          </button>
+        )}
       </span>
     </div>
   );

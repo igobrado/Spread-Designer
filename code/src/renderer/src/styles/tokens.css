@@ -44,19 +44,22 @@
   --size-icon-sm: 14px;
   --size-module-min: 260px;
   --size-panel-left: 248px;
-  --size-panel-right: 288px;
+  --size-panel-right: 340px;
+  --size-crop-stage: 236px;
   --size-dialog: 480px;
   --size-dialog-wide: 640px;
   --size-export-status: 320px;
   --size-thumb: 120px;
   --size-thumb-min: 72px;
   --size-thumb-max: 240px;
-  --size-strip-photo: 88px;
+  --size-design-thumb: 88px;
+  --size-group-photo: 58px;
+  --size-group-min: 92px;
+  --size-thumb-slider: 96px;
+  --size-photos-min: 160px;
   --size-badge: 18px;
   --size-dot: 8px;
   --size-swatch: 24px;
-  --size-strip-thumb: 56px;
-  --size-variant: 52px;
   --size-info-preview: 220px;
   --size-welcome-mark: 48px;
   /* Screen sizes inside the spread, scaled by --inv-zoom so they stay the same at any zoom. */
@@ -64,7 +67,6 @@
   --size-divider-hit: 8px;
   --size-divider-line: 2px;
   --size-handle: 9px;
-  --size-frame-bar-offset: 40px;
   --size-overview-min: 300px;
   --size-scrollbar: 10px;
   /* Set on the spread stage by script: 1 / zoom. */

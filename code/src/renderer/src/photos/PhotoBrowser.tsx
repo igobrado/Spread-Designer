@@ -1,0 +1,118 @@
+import { useCallback, useMemo, useState, type JSX, type MouseEvent } from 'react';
+import type { Photo } from '@shared/model';
+import { strings } from '@shared/strings';
+import { revealPhoto } from '../editor/commands';
+import { useEditorStore } from '../editor/editorStore';
+import { tokenPx } from '../lib/tokens';
+import { useProjectStore } from '../project/store';
+import { Icon } from '../shell/Icon';
+import { useBrowserStore } from './browserStore';
+import { useImportStore } from './importStore';
+import { PhotoCell } from './PhotoCell';
+import { PhotoFilters, UsageTabs } from './PhotoFilters';
+import { startImport } from './useImport';
+import { usePhotoBrowser } from './usePhotoBrowser';
+import { VirtualFlow } from './VirtualFlow';
+
+/** Landscape photos are capped so one panorama cannot fill a row. */
+const MAX_ASPECT = 2;
+
+/** Every photo under the spreads in Design (P4): drag one onto a spread, click a used one to go to it. */
+export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
+  const { photos, visible, usage, onCellClick } = usePhotoBrowser();
+  const importing = useImportStore((s) => s.active);
+  const size = useBrowserStore((s) => s.designThumbSize);
+  const spreadIndex = useEditorStore((s) => s.spreadIndex);
+  const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
+  const spread = useProjectStore((s) => s.project?.spreads[spreadIndex]);
+  const [sizes] = useState(() => ({
+    min: tokenPx('--size-thumb-min', 72),
+    max: tokenPx('--size-thumb-max', 240),
+    initial: tokenPx('--size-design-thumb', 88),
+    gap: tokenPx('--space-2', 8),
+  }));
+  const height = size ?? sizes.initial;
+  const onSpread = useMemo(
+    () => new Set(spread?.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])) ?? []),
+    [spread],
+  );
+  const activeId = spread?.frames.find((f) => f.id === selectedFrameId)?.photoId;
+  const widthOf = useCallback(
+    (p: Photo) => Math.round(height * Math.min(MAX_ASPECT, p.widthPx / Math.max(1, p.heightPx))),
+    [height],
+  );
+  const counts = useMemo(() => {
+    const used = photos.filter((p) => usage.get(p.id)).length;
+    return { all: photos.length, unused: photos.length - used, used };
+  }, [photos, usage]);
+  const onClick = useCallback(
+    (e: MouseEvent, id: string): void => {
+      onCellClick(e, id);
+      if (!e.shiftKey && !e.metaKey && !e.ctrlKey) revealPhoto(id);
+    },
+    [onCellClick],
+  );
+
+  return (
+    <section className="photo-browser" aria-label={strings.panels.photos} data-testid="panel-photos">
+      <div className="photo-toolbar">
+        <button className="button" onClick={() => void startImport()} disabled={importing}>
+          <Icon name="plus" />
+          {strings.dock.import}
+        </button>
+        <button className="button" onClick={props.onAutoDesign} data-testid="auto-design">
+          <Icon name="sparkle" />
+          {strings.shell.autoDesign}
+        </button>
+        {photos.length > 0 && (
+          <>
+            <UsageTabs counts={counts} />
+            <span className="spacer" />
+            <PhotoFilters layout="bar" total={photos.length} shown={visible.length} />
+            <input
+              className="design-thumb-size"
+              type="range"
+              aria-label={strings.photos.thumbSize}
+              title={strings.photos.thumbSize}
+              min={sizes.min}
+              max={sizes.max}
+              step={4}
+              value={height}
+              onChange={(e) => useBrowserStore.getState().setDesignThumbSize(Number(e.target.value))}
+            />
+          </>
+        )}
+      </div>
+      {photos.length === 0 && !importing && <p className="empty library-empty">{strings.empty.photos}</p>}
+      {photos.length > 0 && visible.length === 0 && (
+        <p className="empty library-empty">{strings.photos.noMatch}</p>
+      )}
+      {photos.length > 0 && (
+        <VirtualFlow
+          items={visible}
+          rowHeight={height}
+          widthOf={widthOf}
+          gap={sizes.gap}
+          keyOf={(p) => p.id}
+          renderCell={(p) => (
+            <PhotoCell
+              photo={p}
+              uses={usage.get(p.id) ?? 0}
+              onSpread={onSpread.has(p.id)}
+              active={p.id === activeId}
+              onClick={onClick}
+            />
+          )}
+          containerProps={{
+            className: 'photo-flow',
+            role: 'listbox',
+            'aria-label': strings.panels.photos,
+            'aria-multiselectable': true,
+            'data-testid': 'photo-grid',
+            onClick: () => useBrowserStore.getState().clearSelection(),
+          }}
+        />
+      )}
+    </section>
+  );
+}

@@ -1,8 +1,9 @@
 import type { JSX, PointerEvent } from 'react';
 import { frameDpi } from '@shared/albumCheck';
-import { LOW_DPI, photoPlacement } from '@shared/layout';
+import { LOW_DPI } from '@shared/layout';
 import type { Frame, Photo } from '@shared/model';
 import { strings } from '@shared/strings';
+import { FramePhoto } from './FramePhoto';
 
 const t = strings.editor;
 
@@ -42,26 +43,11 @@ export function FrameView(props: {
   if (!photo) {
     return <div className="frame frame-empty" style={style} title={t.emptyFrame} {...common} />;
   }
-  const place = photoPlacement(photo, rect, crop);
   const dpi = frameDpi(frame, photo);
   const low = dpi < LOW_DPI;
   return (
     <div className="frame" style={style} data-photo-id={photo.id} data-low-dpi={low || undefined} {...common}>
-      <img
-        className="frame-photo"
-        src={`sdimg://preview/${photo.quickHash}`}
-        alt=""
-        draggable={false}
-        decoding="async"
-        style={{
-          left: place.left,
-          top: place.top,
-          width: place.width,
-          height: place.height,
-          transformOrigin: `${place.originX}px ${place.originY}px`,
-          transform: crop.rotation ? `rotate(${crop.rotation}deg)` : undefined,
-        }}
-      />
+      <FramePhoto photo={photo} size={rect} crop={crop} />
       {state.locked && (
         <span className="frame-lock" title={strings.frame.locked} data-testid="frame-locked">
           <LockIcon />
@@ -69,7 +55,7 @@ export function FrameView(props: {
       )}
       {low && (
         <span className="frame-badge" title={t.lowDpiDetail(dpi, LOW_DPI)} data-testid="low-dpi">
-          {dpi} {t.dpi}
+          {dpi} {t.ppi}
         </span>
       )}
     </div>

@@ -56,17 +56,16 @@ p {
   display: none;
 }
 
-/* ───── Shell: top bar, side panels, workspace, dock ───── */
+/* ───── Shell: top bar, side panels, workspace ───── */
 
 .shell {
   display: grid;
   height: 100%;
-  grid-template-rows: var(--size-topbar) minmax(0, 1fr) auto;
+  grid-template-rows: var(--size-topbar) minmax(0, 1fr);
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'top top top'
-    'left center right'
-    'bottom bottom bottom';
+    'left center right';
 }
 
 .topbar {
@@ -175,13 +174,6 @@ p {
   padding: var(--space-5) var(--space-4);
 }
 
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
 .section-title {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
@@ -207,8 +199,45 @@ p {
 
 .workspace-design .canvas-area {
   position: relative;
+  flex: 1.15 1 0;
+  min-height: 0;
+}
+
+/* Photos under the spreads in Design. */
+.photo-browser {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: var(--size-photos-min);
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.photo-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.design-thumb-size {
+  width: var(--size-thumb-slider);
+}
+
+.photo-flow {
   flex: 1;
   min-height: 0;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  overflow-y: auto;
+  outline: none;
+}
+
+.photo-flow .thumb-cell {
+  border-radius: 0;
+  outline-offset: var(--border-width);
 }
 
 .view-toolbar {
@@ -235,45 +264,6 @@ p {
   width: var(--border-width);
   margin: var(--space-2) var(--space-1);
   background: var(--color-border);
-}
-
-.dock {
-  grid-area: bottom;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--color-surface);
-  border-top: var(--border-width) solid var(--color-border);
-}
-
-.dock-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--size-control);
-  padding: var(--space-1) var(--space-4) 0;
-  color: var(--color-text-faint);
-  white-space: nowrap;
-}
-
-.dock-meta {
-  color: var(--color-text-faint);
-}
-
-.photo-strip {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-top: var(--border-width) solid var(--color-border);
-}
-
-.spread-dock + .photo-strip {
-  margin-top: var(--space-1);
-}
-
-.spread-dock:only-child,
-.photo-strip:only-child {
-  border-top: 0;
 }
 
 .welcome {
@@ -422,6 +412,16 @@ p {
   color: var(--color-text);
 }
 
+.icon-button-sm {
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+}
+
+.icon-button-sm .icon {
+  width: var(--size-icon-sm);
+  height: var(--size-icon-sm);
+}
+
 .icon-button[aria-pressed='true'] {
   background: var(--color-accent);
   color: var(--color-accent-contrast);
@@ -438,6 +438,11 @@ p {
 
 .link-button:hover {
   text-decoration: underline;
+}
+
+.panel-toggle[aria-pressed='true'] {
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
 }
 
 /* Segmented control: module switcher, Grid / Free, All / Unused / Used. */
@@ -880,6 +885,10 @@ kbd {
 
 /* ───── Photos: strip, library grid, cells ───── */
 
+.photo-filters-bar {
+  flex-wrap: wrap;
+}
+
 .photo-filters {
   display: flex;
   align-items: center;
@@ -893,6 +902,7 @@ kbd {
 
 .photo-filters-bar select {
   flex: none;
+  width: auto;
 }
 
 .photo-filters-panel {
@@ -915,34 +925,6 @@ kbd {
   align-items: center;
   gap: var(--space-1) var(--space-3);
   color: var(--color-text-faint);
-}
-
-.photo-row {
-  flex: none;
-  height: calc(var(--size-strip-photo) + var(--space-5));
-  padding: var(--space-2) var(--space-4) var(--space-3);
-  overflow-x: auto;
-  overflow-y: hidden;
-  outline: none;
-}
-
-.vrow-content {
-  position: relative;
-  height: var(--size-strip-photo);
-}
-
-.vrow-cell {
-  position: absolute;
-  top: 0;
-  height: 100%;
-}
-
-.strip-empty {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: calc(var(--size-strip-photo) + var(--space-5));
-  padding: 0 var(--space-4);
 }
 
 .library {
@@ -988,15 +970,11 @@ kbd {
   cursor: default;
 }
 
-.photo-row .thumb-cell {
-  background: transparent;
-  outline-offset: var(--border-width);
-}
-
 .thumb-cell[data-on-spread] {
   outline-color: var(--color-text-faint);
 }
 
+.thumb-cell[data-active],
 .thumb-cell[aria-selected='true'] {
   outline-color: var(--color-accent);
 }
@@ -1009,7 +987,7 @@ kbd {
   pointer-events: none;
 }
 
-.photo-row .thumb {
+.photo-flow .thumb {
   object-fit: cover;
 }
 
@@ -1134,88 +1112,113 @@ kbd {
   max-height: 100%;
 }
 
-/* ───── Spreads: dock strip, album overview ───── */
-
-.spreads-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text);
-}
+/* ───── Spreads: photo groups, album overview ───── */
 
 .album-warnings {
   display: flex;
-  gap: var(--space-3);
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
-  padding: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
   list-style: none;
   color: var(--color-warning);
-  white-space: normal;
   user-select: text;
 }
 
+/* The album's photos grouped by spread, under the spreads. */
 .spread-strip {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  flex: none;
   min-width: 0;
   margin: 0;
-  padding: var(--space-2) var(--space-4) var(--space-2);
+  padding: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-sunken);
   list-style: none;
 }
 
-.spread-thumb {
+.photo-group {
+  flex: none;
+  min-width: var(--size-group-min);
+  border-right: var(--border-width) solid var(--color-border);
+}
+
+.photo-group[data-current] {
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 calc(var(--border-width) * 2) 0 var(--color-accent);
+}
+
+.photo-group[data-drop-target] {
+  box-shadow: inset 0 0 0 calc(var(--border-width) * 2) var(--color-accent);
+}
+
+.photo-group-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-1);
   border: 0;
-  border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-faint);
   font: inherit;
   font-size: var(--font-size-xs);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.spread-thumb-wrap {
-  position: relative;
-  display: block;
-  outline: calc(var(--border-width) * 2) solid transparent;
-  outline-offset: calc(var(--border-width) * 2);
-  border-radius: var(--border-width);
+.photo-group-head strong {
+  font-weight: var(--font-weight-bold);
 }
 
-.spread-thumb:hover .spread-thumb-wrap {
-  outline-color: var(--color-border);
-}
-
-.spread-thumb[aria-current='true'] {
+.photo-group-head[aria-current='true'] {
   color: var(--color-text);
 }
 
-.spread-thumb[aria-current='true'] .spread-thumb-wrap {
-  outline-color: var(--color-accent);
+.photo-group-photos {
+  display: flex;
+  gap: var(--space-2);
+  min-height: calc(var(--size-group-photo) + var(--space-3));
+  padding: 0 var(--space-3) var(--space-3);
 }
 
-.spread-thumb-warning {
-  position: absolute;
-  right: var(--space-1);
-  top: var(--space-1);
+.photo-group-photo {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--color-border);
+  cursor: grab;
+}
+
+.photo-group-photo[aria-pressed='true'] {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+  outline-offset: var(--border-width);
+}
+
+.strip-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 var(--space-4);
+}
+
+.spread-warning {
   width: var(--size-dot);
   height: var(--size-dot);
   border-radius: 50%;
   background: var(--color-warning);
-  box-shadow: 0 0 0 var(--border-width) var(--color-badge-bg);
 }
 
 .spread-thumb-paper {
   position: relative;
   display: block;
-  height: var(--size-strip-thumb);
   overflow: hidden;
   box-shadow: 0 0 0 var(--border-width) var(--color-paper-edge);
 }
@@ -1353,30 +1356,117 @@ kbd {
 
 /* ───── Inspector ───── */
 
-.photo-summary-row {
+.panel-fold {
+  gap: 0;
+  padding: 0;
+}
+
+.fold-title {
+  font-size: var(--font-size-md);
+}
+
+.fold-button {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold-button:hover {
+  background: var(--color-hover);
+}
+
+.fold-button .section-meta {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.fold-button .icon {
+  margin-left: auto;
+  color: var(--color-text-faint);
+  transition: transform var(--duration-fast);
+}
+
+.fold-button[aria-expanded='true'] .icon {
+  transform: rotate(90deg);
+}
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.saved-layouts {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
 }
 
-.photo-summary-thumb {
-  width: var(--size-variant);
-  height: var(--size-variant);
+.crop-title {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The selected photo, large: the frame in the middle, what it cuts off faded around it. */
+.crop-stage {
+  position: relative;
   flex: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  object-fit: contain;
+  width: 100%;
+  height: var(--size-crop-stage);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-canvas);
+  touch-action: none;
 }
 
-.photo-summary-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-0);
-  min-width: 0;
+.crop-stage[data-cropped] {
+  cursor: grab;
 }
 
-.dpi {
-  color: var(--color-success);
+.crop-stage[data-panning] {
+  cursor: grabbing;
+}
+
+.crop-box {
+  position: absolute;
+}
+
+.crop-outside {
+  opacity: 0.28;
+}
+
+.crop-inside {
+  overflow: hidden;
+}
+
+.crop-edge {
+  outline: calc(var(--border-width) * 2) solid var(--color-accent);
+}
+
+.crop-sliders {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3.5em auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.crop-value {
+  text-align: right;
 }
 
 .dpi-low {
@@ -1385,8 +1475,8 @@ kbd {
 
 .variant-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .variant {
@@ -1478,6 +1568,32 @@ kbd {
   box-shadow: var(--shadow-paper);
 }
 
+/* The spreads before and after the open one, in the same row. */
+.spread-peek {
+  position: absolute;
+  top: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-paper);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity var(--duration-fast);
+}
+
+.spread-peek:hover,
+.spread-peek[data-drop-target] {
+  opacity: 0.8;
+}
+
+.spread-peek[data-drop-target] {
+  outline: calc(var(--size-frame-outline) * var(--inv-zoom)) solid var(--color-accent);
+}
+
+.spread-peek .text-box {
+  pointer-events: none;
+}
+
 .frame {
   position: absolute;
   overflow: hidden;
@@ -1546,21 +1662,6 @@ kbd {
   color: var(--color-badge-text);
   transform: scale(var(--inv-zoom));
   transform-origin: 100% 0;
-}
-
-/* Floating toolbar over the selected photo; drawn in mm, kept at screen size. */
-.frame-bar {
-  position: absolute;
-  z-index: 1003;
-  display: flex;
-  gap: var(--space-0);
-  padding: var(--space-0);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised);
-  transform: scale(var(--inv-zoom)) translateY(calc(-100% - var(--space-2)));
-  transform-origin: 0 0;
 }
 
 .spread-paper[data-mode='free'] .frame:not([data-locked]):not([data-cropping]) {

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { frameDpi } from '@shared/albumCheck';
-import { cropForCell, LOW_DPI, MAX_CROP_ZOOM, type SpreadCandidate } from '@shared/layout';
-import type { FrameCrop, Project } from '@shared/model';
-import { fileName } from '@shared/photoBrowser';
-import { setFrameCrop, spreadSide } from '@shared/spreadEdit';
+import { LOW_DPI, type SpreadCandidate } from '@shared/layout';
+import type { Frame, Photo, Project, Spread } from '@shared/model';
+import { spreadSide } from '@shared/spreadEdit';
 import { canSaveTemplate, photoCount, templatesFor } from '@shared/albumEdit';
 import type { TextBox } from '@shared/model';
 import {
@@ -16,6 +15,8 @@ import {
 import { useFonts } from './fonts';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
+import { Icon } from '../shell/Icon';
+import { PanelSection } from '../shell/PanelSection';
 import {
   addSpreadAfterCurrent,
   applyTemplateToCurrent,
@@ -29,11 +30,11 @@ import {
   removeSelectedFrame,
   toggleSelectedLock,
 } from './commands';
+import { CropPanel } from './CropPanel';
 import { useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
-const MAX_ROTATION = 45;
 /** Layouts shown in the inspector; Album › Next Layout Variant reaches the rest. */
 const MAX_VARIANTS = 6;
 
@@ -48,11 +49,23 @@ export function SpreadProperties(props: Props): JSX.Element | null {
     <div className="panel-sections">
       <FrameProperties {...props} />
       <TextProperties {...props} />
+      <SelectHint />
       <LayoutsSection {...props} />
       <BackgroundSection {...props} />
-      <TemplatesSection {...props} />
+      <PhotoInformation {...props} />
       <SpreadSection {...props} />
     </div>
+  );
+}
+
+/** With nothing selected: where the photo controls will be. */
+function SelectHint(): JSX.Element | null {
+  const none = useEditorStore((s) => !s.selectedFrameId && !s.selectedTextId);
+  if (!none) return null;
+  return (
+    <section className="panel-section">
+      <p className="hint">{strings.inspector.selectHint}</p>
+    </section>
   );
 }
 
@@ -85,11 +98,7 @@ function LayoutsSection(props: Props): JSX.Element | null {
   const ready = state?.key === key ? state.candidates : undefined;
   const current = ready ? currentVariant(spread.id, ready) : -1;
   return (
-    <section className="panel-section" data-testid="layouts">
-      <div className="section-head">
-        <h2 className="section-title">{ti.layouts}</h2>
-        <span className="section-meta">{ti.photosOnSpread(photoIds.length)}</span>
-      </div>
+    <PanelSection id="layouts" title={ti.layouts} meta={ti.photosOnSpread(photoIds.length)}>
       {spread.mode !== 'grid' ? (
         <p className="hint">{ti.layoutsFree}</p>
       ) : !ready ? (
@@ -125,7 +134,8 @@ function LayoutsSection(props: Props): JSX.Element | null {
           ))}
         </div>
       )}
-    </section>
+      <SavedLayouts {...props} />
+    </PanelSection>
   );
 }
 
@@ -134,8 +144,7 @@ function SpreadSection(props: Props): JSX.Element {
   const ti = strings.inspector;
   const round = (v: number): number => Math.round(v * 10) / 10;
   return (
-    <section className="panel-section">
-      <h2 className="section-title">{ti.spread}</h2>
+    <PanelSection id="spread-size" title={ti.spread} startsClosed>
       <dl className="info-list">
         <dt>{ti.size}</dt>
         <dd>{ti.sizeMm(round(props.canvas.w), round(props.canvas.h))}</dd>
@@ -150,101 +159,37 @@ function SpreadSection(props: Props): JSX.Element {
           {strings.actions['album.deleteSpread']}
         </button>
       </div>
-    </section>
+    </PanelSection>
   );
 }
 
-/** The selected frame: zoom and rotation of its photo, reset and remove (E4), layers and lock (E5). */
-function FrameProperties(props: Props): JSX.Element | null {
-  const { project, canvas } = props;
+/** The selected frame and its photo, if there is one on the open spread. */
+function useSelection(project: Project): { spread: Spread; frame: Frame; photo: Photo } | undefined {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const frameId = useEditorStore((s) => s.selectedFrameId);
-  const cropping = useEditorStore((s) => s.cropFrameId === frameId);
-  // One slider drag or key press sequence on a slider is one undo step.
-  const merge = useRef('');
   const spread = project.spreads[spreadIndex];
   const frame = spread?.frames.find((f) => f.id === frameId);
   const photo = frame?.photoId ? project.photos.find((p) => p.id === frame.photoId) : undefined;
-  if (!spread || !frame || !photo) return null;
-  const dpi = frameDpi(frame, photo);
+  return spread && frame && photo ? { spread, frame, photo } : undefined;
+}
 
-  const setCrop = (crop: FrameCrop, key?: string): void =>
-    useProjectStore
-      .getState()
-      .update((p) => setFrameCrop(p, spread.id, frame.id, crop), key ? { merge: key } : {});
-  const startGesture = (): void => {
-    merge.current = newGestureKey('slider');
-  };
-
+/** The selected photo: crop (E4), remove, layers and lock (E5). */
+function FrameProperties({ project, canvas }: Props): JSX.Element | null {
+  const selection = useSelection(project);
+  if (!selection) return null;
+  const { spread, frame, photo } = selection;
   return (
-    <section className="panel-section" data-testid="frame-properties">
-      <h2 className="section-title">{t.photo}</h2>
-      <div className="photo-summary-row">
-        <img
-          className="photo-summary-thumb"
-          src={`sdimg://thumb/${photo.quickHash}`}
-          alt=""
-          draggable={false}
-        />
-        <div className="photo-summary-text">
-          <span className="field-value" title={photo.path}>
-            {fileName(photo.path)}
-          </span>
-          <span className="hint">{strings.library.sizePx(photo.widthPx, photo.heightPx)}</span>
-          <span className={dpi < LOW_DPI ? 'dpi dpi-low' : 'dpi'}>
-            {dpi < LOW_DPI ? strings.editor.lowDpiDetail(dpi, LOW_DPI) : t.prints(dpi)}
-          </span>
-        </div>
-      </div>
-      <label className="field">
-        <span className="field-label">{t.zoom}</span>
-        <input
-          type="range"
-          min={1}
-          max={MAX_CROP_ZOOM / 2}
-          step={0.01}
-          value={frame.crop.zoom}
-          onPointerDown={startGesture}
-          onKeyDown={startGesture}
-          onChange={(e) => setCrop({ ...frame.crop, zoom: Number(e.target.value) }, merge.current)}
-          data-testid="crop-zoom"
-        />
-        <span className="field-value">{Math.round(frame.crop.zoom * 100)} %</span>
-      </label>
-      <label className="field">
-        <span className="field-label">{t.rotation}</span>
-        <input
-          type="range"
-          min={-MAX_ROTATION}
-          max={MAX_ROTATION}
-          step={0.5}
-          value={frame.crop.rotation}
-          onPointerDown={startGesture}
-          onKeyDown={startGesture}
-          onChange={(e) => setCrop({ ...frame.crop, rotation: Number(e.target.value) }, merge.current)}
-          data-testid="crop-rotation"
-        />
-        <span className="field-value">
-          {frame.crop.rotation}
-          {t.degrees}
-        </span>
-      </label>
-      <p className="hint">
-        {frame.locked ? t.locked : cropping ? t.cropping : spread.mode === 'free' ? t.freeHint : t.cropHint}
-      </p>
-      <div className="frame-actions">
-        <button className="button" onClick={() => setCrop(cropForCell(photo, frame.rect.w / frame.rect.h))}>
-          {t.resetCrop}
-        </button>
-        <button
-          className="button"
-          onClick={() => removeSelectedFrame(canvas)}
-          disabled={frame.locked}
-          data-testid="frame-remove"
-        >
-          {t.remove}
-        </button>
-      </div>
+    <section className="panel-section crop-panel" data-testid="frame-properties">
+      <CropPanel key={frame.id} spreadId={spread.id} frame={frame} photo={photo} />
+      <button
+        className="button"
+        onClick={() => removeSelectedFrame(canvas)}
+        disabled={frame.locked}
+        data-testid="frame-remove"
+      >
+        <Icon name="trash" />
+        {t.remove}
+      </button>
       {spread.mode === 'free' && (
         <div className="frame-actions">
           <button className="button" onClick={() => moveSelectedLayer(1)} data-testid="frame-forward">
@@ -268,8 +213,42 @@ function FrameProperties(props: Props): JSX.Element | null {
   );
 }
 
+/** Size, print resolution and use of the selected photo. */
+function PhotoInformation({ project }: Props): JSX.Element | null {
+  const selection = useSelection(project);
+  const photoId = selection?.photo.id;
+  const uses = useMemo(
+    () => project.spreads.flatMap((s) => s.frames).filter((f) => f.photoId === photoId).length,
+    [project.spreads, photoId],
+  );
+  if (!selection) return null;
+  const { frame, photo } = selection;
+  const ti = strings.inspector;
+  const ppi = frameDpi(frame, photo);
+  return (
+    <PanelSection id="photo-information" title={ti.photoInfo}>
+      <dl className="info-list">
+        <dt>{ti.frame}</dt>
+        <dd>{ti.sizeMm(Math.round(frame.rect.w), Math.round(frame.rect.h))}</dd>
+        <dt>{ti.effectivePpi}</dt>
+        <dd
+          className={ppi < LOW_DPI ? 'dpi-low' : undefined}
+          title={ti.effectivePpiHint}
+          data-testid="effective-ppi"
+        >
+          {ppi}
+        </dd>
+        <dt>{ti.dimensions}</dt>
+        <dd>{strings.library.sizePx(photo.widthPx, photo.heightPx)}</dd>
+        <dt>{ti.used}</dt>
+        <dd>{ti.usedTimes(uses)}</dd>
+      </dl>
+    </PanelSection>
+  );
+}
+
 /** Saved layouts (E10): save the open spread's layout, apply one with the same photo count. */
-function TemplatesSection(props: Props): JSX.Element | null {
+function SavedLayouts(props: Props): JSX.Element | null {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spread = props.project.spreads[spreadIndex];
   if (!spread) return null;
@@ -277,8 +256,7 @@ function TemplatesSection(props: Props): JSX.Element | null {
   const count = photoCount(spread);
   const templates = templatesFor(props.project, spread);
   return (
-    <section className="panel-section" data-testid="templates">
-      <h2 className="section-title">{tt.title}</h2>
+    <div className="saved-layouts" data-testid="templates">
       {count > 0 &&
         (templates.length ? (
           <ul className="template-list">
@@ -302,21 +280,17 @@ function TemplatesSection(props: Props): JSX.Element | null {
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="hint">{tt.none(count)}</p>
-        ))}
-      <div className="frame-actions">
-        <button
-          className="button"
-          onClick={saveCurrentTemplate}
-          disabled={!canSaveTemplate(props.project, spread.id)}
-          title={canSaveTemplate(props.project, spread.id) ? undefined : tt.cannotSave}
-          data-testid="template-save"
-        >
-          {tt.save}
-        </button>
-      </div>
-    </section>
+        ) : null)}
+      <button
+        className="button"
+        onClick={saveCurrentTemplate}
+        disabled={!canSaveTemplate(props.project, spread.id)}
+        title={canSaveTemplate(props.project, spread.id) ? undefined : tt.cannotSave}
+        data-testid="template-save"
+      >
+        {tt.save}
+      </button>
+    </div>
   );
 }
 
@@ -379,8 +353,7 @@ function BackgroundSection(props: Props): JSX.Element | null {
   const album = props.project.settings.background;
   const update = useProjectStore.getState().update;
   return (
-    <section className="panel-section" data-testid="background">
-      <h2 className="section-title">{tb.title}</h2>
+    <PanelSection id="background" title={tb.title}>
       <ColourField
         label={tb.spread}
         value={spread.background ?? album}
@@ -407,7 +380,7 @@ function BackgroundSection(props: Props): JSX.Element | null {
         onChange={(c, merge) => update((p) => setProjectBackground(p, c), { merge })}
       />
       {picking && <p className="hint">{tb.picking}</p>}
-    </section>
+    </PanelSection>
   );
 }
 

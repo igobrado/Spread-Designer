@@ -23,12 +23,12 @@ test('scrolls 2000 photos without long tasks', async () => {
   await createProjectViaUi(app, page, 'Scroll Test');
   await importFolder(page, dir, 2000, 180_000);
 
-  // The strip under the spreads mounts only the photos in view and scrolls sideways.
+  // The browser under the spreads mounts only the rows in view.
   const strip = page.getByTestId('photo-grid');
-  expect(await strip.getByRole('option').count()).toBeLessThan(100);
-  await strip.evaluate((row) => (row.scrollLeft = row.scrollWidth));
+  expect(await strip.getByRole('option').count()).toBeLessThan(150);
+  await strip.evaluate((grid) => (grid.scrollTop = grid.scrollHeight));
   await expect(cell(page, '1999.jpg')).toBeVisible();
-  expect(await strip.getByRole('option').count()).toBeLessThan(100);
+  expect(await strip.getByRole('option').count()).toBeLessThan(150);
 
   // The Library grid mounts only the rows in view.
   await page.getByTestId('module-library').click();

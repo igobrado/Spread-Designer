@@ -1,22 +1,114 @@
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { lowDpiFrames } from '@shared/albumCheck';
-import type { Photo, Project } from '@shared/model';
+import { printedPages } from '@shared/layout';
+import type { Photo, Project, Spread } from '@shared/model';
+import { fileName } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
+import { tokenPx } from '../lib/tokens';
+import { Icon } from '../shell/Icon';
+import { addPhotoToSpread, addSpreadAfterCurrent } from './commands';
 import { useEditorStore } from './editorStore';
-import { printedSide } from '@shared/layout';
-import { SpreadThumbPaper } from './SpreadThumbPaper';
+import { FramePhoto } from './FramePhoto';
+import { PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
 
-/** Every spread as a small picture with its number; click to open it (architecture §8). */
+const td = strings.dock;
+
+/** One spread's photos under its number; drop a photo here to put it on the spread. */
+const PhotoGroup = memo(function PhotoGroup(props: {
+  spread: Spread;
+  index: number;
+  pages: string;
+  current: boolean;
+  lowDpi: boolean;
+  selectedFrameId: string | undefined;
+  photos: ReadonlyMap<string, Photo>;
+  canvas: { w: number; h: number };
+  thumbHeight: number;
+}): JSX.Element {
+  const { spread, index, current, photos, canvas, thumbHeight } = props;
+  const [over, setOver] = useState(false);
+  return (
+    <li
+      className="photo-group"
+      data-testid="photo-group"
+      data-current={current || undefined}
+      data-drop-target={over || undefined}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(SPREAD_DRAG_TYPE) ? 'move' : 'copy';
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        setOver(false);
+        const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
+        if (!photoId) return;
+        e.preventDefault();
+        const fromSpreadId = e.dataTransfer.getData(SPREAD_DRAG_TYPE) || undefined;
+        void addPhotoToSpread(spread.id, photoId, canvas, { fromSpreadId });
+      }}
+    >
+      <button
+        className="photo-group-head"
+        aria-current={current || undefined}
+        aria-label={strings.toolbar.spread(index + 1)}
+        data-testid="spread-thumb"
+        onClick={() => useEditorStore.getState().setSpread(index)}
+      >
+        <strong>{index + 1}</strong>
+        {props.pages}
+        {props.lowDpi && (
+          <span className="spread-warning" title={strings.editor.lowDpi} data-testid="spread-low-dpi" />
+        )}
+      </button>
+      <div className="photo-group-photos">
+        {spread.frames.map((f) => {
+          const photo = f.photoId ? photos.get(f.photoId) : undefined;
+          if (!photo) return null;
+          const k = thumbHeight / f.rect.h;
+          const size = { w: f.rect.w * k, h: thumbHeight };
+          return (
+            <button
+              key={f.id}
+              className="photo-group-photo"
+              aria-label={fileName(photo.path)}
+              title={fileName(photo.path)}
+              aria-pressed={f.id === props.selectedFrameId}
+              data-testid="strip-photo"
+              style={{ width: size.w, height: size.h }}
+              onClick={() => useEditorStore.getState().openFrame(index, f.id)}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(PHOTO_DRAG_TYPE, photo.id);
+                e.dataTransfer.setData(SPREAD_DRAG_TYPE, spread.id);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+            >
+              <FramePhoto photo={photo} size={size} crop={f.crop} source="thumb" />
+            </button>
+          );
+        })}
+      </div>
+    </li>
+  );
+});
+
+/** The album's photos in a row, grouped by spread; click a number or a photo to open its spread. */
 export function SpreadStrip(props: { project: Project; canvas: { w: number; h: number } }): JSX.Element {
   const { project, canvas } = props;
   const current = useEditorStore((s) => s.spreadIndex);
-  const setSpread = useEditorStore((s) => s.setSpread);
+  const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const listRef = useRef<HTMLOListElement>(null);
+  const [thumbHeight] = useState(() => tokenPx('--size-group-photo', 58));
   const photos = useMemo(
     () => new Map<string, Photo>(project.photos.map((p) => [p.id, p])),
     [project.photos],
   );
   const low = useMemo(() => new Set(lowDpiFrames(project).map((f) => f.spreadIndex)), [project]);
+  const count = project.spreads.length;
 
   useEffect(() => {
     listRef.current?.children[current]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -26,40 +118,32 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
     <ol
       ref={listRef}
       className="spread-strip"
-      data-testid="spread-strip"
+      aria-label={strings.panels.spreads}
+      data-testid="panel-spreads"
       onWheel={(e) => {
         if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
       }}
     >
       {project.spreads.map((spread, i) => (
-        <li key={spread.id}>
-          <button
-            className="spread-thumb"
-            aria-current={i === current || undefined}
-            aria-label={`${strings.editor.spread} ${i + 1}`}
-            data-testid="spread-thumb"
-            onClick={() => setSpread(i)}
-          >
-            <span className="spread-thumb-wrap">
-              <SpreadThumbPaper
-                spread={spread}
-                side={printedSide(i, project.spreads.length)}
-                photos={photos}
-                canvas={canvas}
-                background={project.settings.background}
-              />
-              {low.has(i) && (
-                <span
-                  className="spread-thumb-warning"
-                  title={strings.editor.lowDpi}
-                  data-testid="spread-low-dpi"
-                />
-              )}
-            </span>
-            <span className="spread-thumb-number">{i + 1}</span>
-          </button>
-        </li>
+        <PhotoGroup
+          key={spread.id}
+          spread={spread}
+          index={i}
+          pages={td.pages(printedPages(i, count))}
+          current={i === current}
+          lowDpi={low.has(i)}
+          selectedFrameId={i === current ? selectedFrameId : undefined}
+          photos={photos}
+          canvas={canvas}
+          thumbHeight={thumbHeight}
+        />
       ))}
+      <li className="strip-add">
+        <button className="button" onClick={() => addSpreadAfterCurrent(canvas)}>
+          <Icon name="plus" />
+          {td.addSpread}
+        </button>
+      </li>
     </ol>
   );
 }

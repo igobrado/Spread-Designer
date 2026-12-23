@@ -4,7 +4,15 @@
  */
 import { cropForCell, fitTree } from './layout';
 import type { Frame, LayoutNode, LayoutTemplate, Project, Spread } from './model';
-import { photoMap, spreadPhotos, withSpread, type GridContext } from './spreadEdit';
+import {
+  gridContext,
+  photoMap,
+  removeFrame,
+  setFrameCrop,
+  spreadPhotos,
+  withSpread,
+  type GridContext,
+} from './spreadEdit';
 
 /** Moves the spread at `from` so it ends up at index `to`. */
 export function moveSpread(project: Project, from: number, to: number): Project {
@@ -14,6 +22,31 @@ export function moveSpread(project: Project, from: number, to: number): Project 
   const [moved] = spreads.splice(from, 1);
   spreads.splice(to, 0, moved as Spread);
   return { ...project, spreads };
+}
+
+/**
+ * Moves a photo to another spread in one step: `place` puts it on the target, then it leaves its
+ * old spread, which closes the gap. A zoom or rotation the user set goes with it. Nothing changes
+ * when the frame is locked or `place` does not take the photo.
+ */
+export function movePhoto(
+  project: Project,
+  photoId: string,
+  fromId: string,
+  toId: string,
+  canvas: { w: number; h: number },
+  place: (project: Project) => Project,
+): Project {
+  const frameIn = (p: Project, spreadId: string): Frame | undefined =>
+    p.spreads.find((s) => s.id === spreadId)?.frames.find((f) => f.photoId === photoId);
+  const old = frameIn(project, fromId);
+  if (!old || old.locked || fromId === toId || frameIn(project, toId)) return project;
+  const placed = place(project);
+  const added = frameIn(placed, toId);
+  if (!added) return project;
+  const edited = old.crop.zoom !== 1 || old.crop.rotation !== 0;
+  const cropped = edited ? setFrameCrop(placed, toId, added.id, old.crop) : placed;
+  return removeFrame(cropped, fromId, old.id, gridContext(cropped, canvas, fromId));
 }
 
 /** Inserts an empty grid spread at `at` (clamped to the album). */

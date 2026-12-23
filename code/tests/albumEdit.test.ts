@@ -5,12 +5,13 @@ import {
   canSaveTemplate,
   deleteSpread,
   deleteTemplate,
+  movePhoto,
   moveSpread,
   saveTemplate,
   templatesFor,
 } from '@shared/albumEdit';
 import { History } from '@shared/history';
-import { layoutSpread } from '@shared/layout';
+import { layoutSpread, printedPages } from '@shared/layout';
 import type { Photo, Project, RectMm, Spread } from '@shared/model';
 import { createProject } from '@shared/project';
 import { applyCandidate, gridContext, gridPhotos } from '@shared/spreadEdit';
@@ -137,4 +138,48 @@ describe('saved layouts (E10)', () => {
     p = deleteTemplate(p, 't1');
     expect(p.savedLayouts).toEqual([]);
   });
+});
+
+describe('moving a photo to another spread', () => {
+  /** Puts `photoId` on a grid spread the way the editor does. */
+  const placeOn =
+    (spreadId: string, photoId: string) =>
+    (p: Project): Project => {
+      const ctx = gridContext(p, canvas, spreadId);
+      const best = layoutSpread(gridPhotos(p, spreadId, photoId)!, ctx.zone, ctx)[0]!;
+      return applyCandidate(p, spreadId, best, newId);
+    };
+  const ids = (p: Project, i: number): string[] => p.spreads[i]!.frames.map((f) => f.photoId!).sort();
+
+  it('leaves one spread, joins the other and keeps its zoom', () => {
+    const start = setup();
+    const frame = start.spreads[0]!.frames.find((f) => f.photoId === 'p1')!;
+    const zoomed = withCrop(start, frame.id, 2);
+    const moved = movePhoto(zoomed, 'p1', 's1', 's2', canvas, placeOn('s2', 'p1'));
+    expect(ids(moved, 0)).toEqual(['p0', 'p2']);
+    expect(ids(moved, 1)).toEqual(['p1', 'p3', 'p4', 'p5']);
+    expect(moved.spreads[1]!.frames.find((f) => f.photoId === 'p1')!.crop.zoom).toBe(2);
+  });
+
+  it('changes nothing when the frame is locked or the target refuses the photo', () => {
+    const start = setup();
+    expect(movePhoto(start, 'p1', 's1', 's2', canvas, (p) => p)).toBe(start);
+    const locked: Project = {
+      ...start,
+      spreads: start.spreads.map((s) => ({ ...s, frames: s.frames.map((f) => ({ ...f, locked: true })) })),
+    };
+    expect(movePhoto(locked, 'p1', 's1', 's2', canvas, placeOn('s2', 'p1'))).toBe(locked);
+  });
+
+  const withCrop = (p: Project, frameId: string, zoom: number): Project => ({
+    ...p,
+    spreads: p.spreads.map((s) => ({
+      ...s,
+      frames: s.frames.map((f) => (f.id === frameId ? { ...f, crop: { ...f.crop, zoom } } : f)),
+    })),
+  });
+});
+
+it('numbers printed pages from the right page of the first spread', () => {
+  expect([0, 1, 2, 3].map((i) => printedPages(i, 4))).toEqual([[1], [2, 3], [4, 5], [6]]);
 });

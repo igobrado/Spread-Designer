@@ -17,23 +17,26 @@ function warningText(w: AutoDesignWarning): string {
   }
 }
 
-/** Spread count and the last auto-design's warnings, in the header of the spreads dock. */
-export function SpreadsSummary(): JSX.Element {
+/** Spread count, in the top bar. */
+export function SpreadsSummary(): JSX.Element | null {
   const count = useProjectStore((s) => s.project?.spreads.length ?? 0);
-  const warnings = useAlbumStore((s) => s.warnings);
-  if (count === 0) return <span className="dock-meta">{strings.empty.spreads}</span>;
+  if (count === 0) return null;
   return (
-    <div className="spreads-summary">
-      <span data-testid="spreads-summary">
-        {count} {t.summary}
-      </span>
-      {warnings.length > 0 && (
-        <ul className="album-warnings" role="alert" data-testid="album-warnings">
-          {warnings.map((w) => (
-            <li key={w.kind}>{warningText(w)}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <span className="topbar-format" data-testid="spreads-summary">
+      {count} {t.summary}
+    </span>
+  );
+}
+
+/** What the last auto-design could not meet, over the photo strip. */
+export function AlbumWarnings(): JSX.Element | null {
+  const warnings = useAlbumStore((s) => s.warnings);
+  if (warnings.length === 0) return null;
+  return (
+    <ul className="album-warnings" role="alert" data-testid="album-warnings">
+      {warnings.map((w) => (
+        <li key={w.kind}>{warningText(w)}</li>
+      ))}
+    </ul>
   );
 }
