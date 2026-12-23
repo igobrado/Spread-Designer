@@ -96,6 +96,12 @@ function rememberRecent(path: string): void {
   installMenu();
 }
 
+/** The user is quitting, not just closing the window (macOS keeps the app running without one). */
+let quitting = false;
+app.on('before-quit', () => {
+  quitting = true;
+});
+
 /** Lets the renderer write pending changes before the window closes (at most 3 s). */
 function flushBeforeClose(window: BrowserWindow): void {
   let flushed = false;
@@ -105,7 +111,9 @@ function flushBeforeClose(window: BrowserWindow): void {
     const done = (): void => {
       if (flushed) return;
       flushed = true;
-      window.close();
+      // Holding the window open cancelled the quit, so ask for it again.
+      if (quitting) app.quit();
+      else window.close();
     };
     ipcMain.once(IpcChannel.projectFlushed, done);
     setTimeout(done, 3000);

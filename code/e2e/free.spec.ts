@@ -50,20 +50,20 @@ test('a frame snaps to the safe zone within 2 mm, and not beyond', async () => {
   await expect.poll(() => spreadIn(file).frames[0]!.rect.w).toBeLessThan(200);
   const small = spreadIn(file).frames[0]!.rect;
 
-  // Left edge 1.5 mm right of the safe zone (8 mm): snaps onto it.
-  await moveFrameBy(page, id, 8 + 1.5 - small.x, 60 - small.y);
-  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(8, 6);
+  // Left edge 1.5 mm right of the safe zone (297 mm, the first spread's right page): snaps onto it.
+  await moveFrameBy(page, id, 297 + 1.5 - small.x, 60 - small.y);
+  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(297, 6);
   await expect(page.getByTestId('snap-line')).toHaveCount(0); // drawn only while dragging
 
   // Left edge 2.6 mm right of it (coming from further away): stays where it was dropped.
   await moveFrameBy(page, id, 50, 0);
-  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(58, 1);
-  const at58 = spreadIn(file);
+  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(347, 1);
+  const before = spreadIn(file);
   await moveFrameBy(page, id, -47.4, 0);
-  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(10.6, 1);
+  await expect.poll(() => spreadIn(file).frames[0]!.rect.x).toBeCloseTo(299.6, 1);
 
   // One move is one undo step.
-  await expectUndoTo(app, file, at58);
+  await expectUndoTo(app, file, before);
   await app.close();
 });
 

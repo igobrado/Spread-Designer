@@ -51,7 +51,8 @@ test('guides follow the lab format and the project settings', async () => {
   const attrs = (id: string, names: string[]) =>
     page.getByTestId(id).evaluate((el, n) => n.map((a) => Number(el.getAttribute(a))), names);
   expect(await attrs('guide-trim', ['x', 'y', 'width', 'height'])).toEqual([0, 0, 574, 216]);
-  expect(await attrs('guide-safe', ['x', 'y', 'width', 'height'])).toEqual([8, 8, 558, 200]);
+  // The album's first spread prints only its right page: 8 mm from the edges, 10 mm from the fold.
+  expect(await attrs('guide-safe', ['x', 'y', 'width', 'height'])).toEqual([297, 8, 269, 200]);
   expect(await attrs('guide-gutter', ['x', 'width'])).toEqual([277, 20]);
   expect(await attrs('guide-centre', ['x1', 'x2'])).toEqual([287, 287]);
   expect(

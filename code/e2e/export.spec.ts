@@ -104,7 +104,7 @@ test('a missing photo stops only its spread; text lands where the editor shows i
   const out = mkdtempSync(join(tmpdir(), 'sd-export-out-'));
   const text = {
     id: 't1',
-    rect: { x: 237, y: 88, w: 100, h: 40 },
+    rect: { x: 297, y: 88, w: 80, h: 40 },
     text: '████',
     fontFamily: 'DejaVu Sans',
     fontSizePt: 30,
@@ -132,12 +132,13 @@ test('a missing photo stops only its spread; text lands where the editor shows i
     const r = document.querySelector('[data-testid="spread"]')!.getBoundingClientRect();
     const t = document.querySelector('[data-testid="text-box"]')!.getBoundingClientRect();
     const d = devicePixelRatio;
-    // The text box in screenshot pixels; this text's glyphs lie inside it.
+    // The text box in screenshot pixels, and 3 mm around it: a fallback font can draw past its line.
+    const pad = (3 * r.width) / 574;
     const area = {
-      left: Math.floor(t.left * d),
-      top: Math.floor(t.top * d),
-      right: Math.ceil(t.right * d),
-      bottom: Math.ceil(t.bottom * d),
+      left: Math.floor((t.left - pad) * d),
+      top: Math.floor((t.top - pad) * d),
+      right: Math.ceil((t.right + pad) * d),
+      bottom: Math.ceil((t.bottom + pad) * d),
     };
     return { left: r.left, top: r.top, width: r.width, dpr: d, area };
   });
