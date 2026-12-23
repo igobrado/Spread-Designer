@@ -117,6 +117,7 @@ export const strings = {
     unused: 'Unused',
     used: 'Used',
     import: 'Import',
+    resizePhotos: 'Drag to resize the photos; double-click to reset',
   },
   library: {
     catalog: 'Catalog',

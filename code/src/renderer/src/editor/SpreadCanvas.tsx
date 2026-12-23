@@ -128,11 +128,22 @@ export function SpreadCanvas(props: {
     stage.dataset.zoom = v.zoom.toFixed(4);
   }, []);
 
+  /** Size of the view the last time it was laid out, to see how much it grew. */
+  const hostSize = useRef({ w: 0, h: 0 });
+  /** Zoom that shows the whole spread in a view of `w` × `h`. */
+  const fitZoom = useCallback(
+    (w: number, h: number): number => {
+      const pad = tokenPx('--space-6', 32);
+      return Math.max(MIN_ZOOM, Math.min((w - 2 * pad) / canvas.w, (h - 2 * pad) / canvas.h));
+    },
+    [canvas.w, canvas.h],
+  );
+
   const fit = useCallback(() => {
     const host = hostRef.current;
     if (!host) return;
-    const pad = tokenPx('--space-6', 32);
-    const zoom = Math.min((host.clientWidth - 2 * pad) / canvas.w, (host.clientHeight - 2 * pad) / canvas.h);
+    const zoom = fitZoom(host.clientWidth, host.clientHeight);
+    hostSize.current = { w: host.clientWidth, h: host.clientHeight };
     view.current = {
       zoom,
       x: (host.clientWidth - canvas.w * zoom) / 2,
@@ -140,7 +151,7 @@ export function SpreadCanvas(props: {
       fit: true,
     };
     apply();
-  }, [apply, canvas.w, canvas.h]);
+  }, [apply, canvas.w, canvas.h, fitZoom]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
@@ -185,7 +196,30 @@ export function SpreadCanvas(props: {
     'text.add': () => addTextToSpread(canvas),
   });
 
-  // Fit when the spread opens and whenever the window resizes, until the user zooms.
+  /** The view got more or less room: a fitted spread fits again, any other view scales with it. */
+  const onResize = useCallback(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const old = hostSize.current;
+    if (view.current.fit || !old.w || !old.h) return fit();
+    const now = { w: host.clientWidth, h: host.clientHeight };
+    if (!now.w || !now.h) return;
+    hostSize.current = now;
+    const v = view.current;
+    const wanted = (v.zoom * fitZoom(now.w, now.h)) / fitZoom(old.w, old.h);
+    const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, wanted));
+    // What was in the middle stays in the middle.
+    const k = zoom / v.zoom;
+    view.current = {
+      zoom,
+      x: now.w / 2 - (old.w / 2 - v.x) * k,
+      y: now.h / 2 - (old.h / 2 - v.y) * k,
+      fit: false,
+    };
+    apply();
+  }, [apply, fit, fitZoom]);
+
+  // Fit when the spread opens; follow the size of the view after that.
   useLayoutEffect(() => {
     if (keepView.current) apply();
     else fit();
@@ -194,10 +228,10 @@ export function SpreadCanvas(props: {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const observer = new ResizeObserver(() => view.current.fit && fit());
+    const observer = new ResizeObserver(onResize);
     observer.observe(host);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [onResize]);
 
   /** Scrolls along the row of spreads; the one that reaches the middle of the view opens. */
   const scrollBy = useCallback(
@@ -226,25 +260,35 @@ export function SpreadCanvas(props: {
     [apply, canvas.h, canvas.w, count, index],
   );
 
-  // Wheel: scroll the row of spreads; Ctrl/⌘ + wheel or a trackpad pinch: zoom around the pointer.
+  // Wheel: scroll the row of spreads. Ctrl/⌘ + wheel or a trackpad pinch: zoom the selected photo in
+  // its frame, or the spread around the pointer when no photo is selected.
   // Not passive, so the page itself never scrolls or zooms.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    const hasPhoto = (id: string | undefined): boolean =>
+      Boolean(
+        id &&
+        useProjectStore.getState().project?.spreads[index]?.frames.some((f) => f.id === id && f.photoId),
+      );
     let wheelKey = '';
     let wheelAt = 0;
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
       const box = host.getBoundingClientRect();
       // While a photo is being cropped, scrolling over it zooms the photo in its frame (E4).
-      const cropId = useEditorStore.getState().cropFrameId;
-      if (cropId && e.target instanceof Element && e.target.closest(`[data-frame-id="${cropId}"]`)) {
+      const { cropFrameId: cropId, selectedFrameId: selectedId } = useEditorStore.getState();
+      const zooming = e.ctrlKey || e.metaKey;
+      const overCropped =
+        cropId && e.target instanceof Element && e.target.closest(`[data-frame-id="${cropId}"]`);
+      const photoFrame = zooming && hasPhoto(selectedId) ? selectedId : overCropped ? cropId : undefined;
+      if (photoFrame) {
         if (e.timeStamp - wheelAt > WHEEL_BURST_MS) wheelKey = newGestureKey('wheel');
         wheelAt = e.timeStamp;
-        zoomPhoto(cropId, Math.exp(-(e.deltaY || e.deltaX) * 0.002), wheelKey);
+        zoomPhoto(photoFrame, Math.exp(-(e.deltaY || e.deltaX) * 0.002), wheelKey);
         return;
       }
-      if (e.ctrlKey || e.metaKey) {
+      if (zooming) {
         zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX - box.left, e.clientY - box.top);
       } else {
         scrollBy(e.deltaX, e.deltaY);
@@ -252,7 +296,7 @@ export function SpreadCanvas(props: {
     };
     host.addEventListener('wheel', onWheel, { passive: false });
     return () => host.removeEventListener('wheel', onWheel);
-  }, [scrollBy, zoomAt, zoomPhoto]);
+  }, [index, scrollBy, zoomAt, zoomPhoto]);
 
   // Middle button or Space + drag pans. Esc leaves cropping, then the selection; Delete removes.
   const space = useRef(false);

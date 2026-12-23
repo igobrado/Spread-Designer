@@ -56,6 +56,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 22 | [Redizajn sučelja](22-redizajn-sucelja.md) | 18, 19, 20 | G2, E6, E8, P4–P6 | done | Moduli u `editorStore.module`; Design: `CanvasToolbar`, `FrameBar`, inspector (`SpreadProperties`, varijante preko `loadVariants`/`applyVariant`), dock (`SpreadDock` + `PhotoStrip` s `VirtualRow`). Library: `PhotoLibrary`/`LibraryPanel`/`PhotoInfo`; Review: `AlbumOverview` + `ReviewPanel`. Provjere albuma u `shared/albumCheck.ts`. |
 | 23 | [Raspored po uzoru na Smart Albums](23-raspored-smart-albums.md) | 22 | E1, E4, E7, E8, P4 | done | `CropPanel` (fotka u inspectoru), `SpreadPeek` (susjedni spreadovi na istom platnu), `SpreadStrip` (fotke po spreadovima), `PhotoBrowser` + `VirtualFlow`, `PanelSection` (sklapanje). Premještanje: `movePhoto` u `shared/albumEdit.ts`, `addPhotoToSpread(…, { fromSpreadId })`. `FrameBar`, `SpreadDock`, `PhotoStrip` i `VirtualRow` su uklonjeni. |
 | 24 | [Crno-bijelo, obrub, kutovi i gumb za temu](24-izgled-okvira-i-tema.md) | 23 | E12, T5, G2 | done | Izgled okvira u `shared/frameLook.ts` (`drawnLook` koriste i editor i izvoz), promjena preko `setFrameLook`. Okvir s izgledom crta `FramePicture`; nova mjesta crtanja neka koriste njega ili `lookStyles`. Tema u rendereru: `lib/theme.ts`, `api.theme.set`. |
+| 25 | [Zoom odabrane fotke i visina fotki](25-zoom-fotke-i-visina-fotki.md) | 24 | E4, E7, P4 | done | Zoom na platnu bira metu u `onWheel` (`SpreadCanvas`); `onResize` skalira prikaz s prostorom. Visina: `PhotosResizer` + `browserStore.designHeight`. |
 
 ## Odstupanja
 
@@ -146,3 +147,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 24 | Gumb za temu bira samo svijetlu ili tamnu; „System” ostaje u View › Theme | Jedan klik, bez trećeg stanja |
 | 24 | Popravak: Undo nije radio dok je fokus na klizaču, kvačici ili izboru boje (`isEditingText`); okvir odabira na platnu crta se iznad fotke | Nađeno e2e testom i na screenshotovima |
 | 24 | e2e „pan and zoom … stay smooth” na ovom Macu prelazi granicu od 18 ms u 2 od 5 pokretanja, jednako prije i poslije taska (16,8–18,2 prema 17,2–18,3 ms) | Izmjereno naizmjence; granica nije mijenjana |
+| 25 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-23) |
+| 25 | S odabranom fotkom pinch zumira fotku gdje god je pokazivač na platnu; spread se tada zumira gumbima +/− ili nakon klika na prazno | Doslovno kako je korisnik tražio |
+| 25 | Visina mreže fotki se sprema u `localStorage` renderera, ne u projekt | Postavka prikaza na tom računalu |

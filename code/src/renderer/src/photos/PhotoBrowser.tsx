@@ -10,6 +10,7 @@ import { useBrowserStore } from './browserStore';
 import { useImportStore } from './importStore';
 import { PhotoCell } from './PhotoCell';
 import { PhotoFilters, UsageTabs } from './PhotoFilters';
+import { PhotosResizer } from './PhotosResizer';
 import { startImport } from './useImport';
 import { usePhotoBrowser } from './usePhotoBrowser';
 import { VirtualFlow } from './VirtualFlow';
@@ -22,6 +23,7 @@ export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
   const { photos, visible, usage, onCellClick } = usePhotoBrowser();
   const importing = useImportStore((s) => s.active);
   const size = useBrowserStore((s) => s.designThumbSize);
+  const panelHeight = useBrowserStore((s) => s.designHeight);
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const spread = useProjectStore((s) => s.project?.spreads[spreadIndex]);
@@ -54,7 +56,14 @@ export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
   );
 
   return (
-    <section className="photo-browser" aria-label={strings.panels.photos} data-testid="panel-photos">
+    <section
+      className="photo-browser"
+      aria-label={strings.panels.photos}
+      data-testid="panel-photos"
+      data-sized={panelHeight !== undefined || undefined}
+      style={panelHeight === undefined ? undefined : { flexBasis: panelHeight }}
+    >
+      <PhotosResizer />
       <div className="photo-toolbar">
         <button className="button" onClick={() => void startImport()} disabled={importing}>
           <Icon name="plus" />

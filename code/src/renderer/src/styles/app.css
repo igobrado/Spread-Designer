@@ -200,11 +200,12 @@ p {
 .workspace-design .canvas-area {
   position: relative;
   flex: 1.15 1 0;
-  min-height: 0;
+  min-height: var(--size-canvas-min);
 }
 
 /* Photos under the spreads in Design. */
 .photo-browser {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -212,6 +213,53 @@ p {
   min-height: var(--size-photos-min);
   border-top: var(--border-width) solid var(--color-border);
   background: var(--color-surface);
+}
+
+/* Resized by the user: that height, less only when the window is too low for it. */
+.photo-browser[data-sized] {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.photos-resizer {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--size-divider-hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.photos-resizer::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--size-divider-line);
+  background: var(--color-accent);
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+}
+
+/* A short grip in the middle shows that the edge can be dragged. */
+.photos-resizer::before {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  left: 50%;
+  width: var(--size-swatch);
+  height: var(--size-divider-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-text-faint);
+  transform: translateX(-50%);
+}
+
+.photos-resizer:hover::after,
+.photos-resizer:focus-visible::after,
+.photos-resizer[data-dragging]::after {
+  opacity: 1;
 }
 
 .photo-toolbar {
