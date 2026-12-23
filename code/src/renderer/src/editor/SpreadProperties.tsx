@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { frameDpi } from '@shared/albumCheck';
 import { LOW_DPI, type SpreadCandidate } from '@shared/layout';
+import { drawnLook, MAX_BORDER_MM, MAX_RADIUS_MM, type LookChange } from '@shared/frameLook';
 import type { Frame, Photo, Project, Spread } from '@shared/model';
-import { spreadSide } from '@shared/spreadEdit';
+import { setFrameLook, spreadSide } from '@shared/spreadEdit';
 import { canSaveTemplate, photoCount, templatesFor } from '@shared/albumEdit';
 import type { TextBox } from '@shared/model';
 import {
@@ -31,7 +32,7 @@ import {
   toggleSelectedLock,
 } from './commands';
 import { CropPanel } from './CropPanel';
-import { useEditorStore } from './editorStore';
+import { type EyedropperTarget, useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
@@ -48,6 +49,7 @@ export function SpreadProperties(props: Props): JSX.Element | null {
   return (
     <div className="panel-sections">
       <FrameProperties {...props} />
+      <StyleSection {...props} />
       <TextProperties {...props} />
       <SelectHint />
       <LayoutsSection {...props} />
@@ -213,6 +215,92 @@ function FrameProperties({ project, canvas }: Props): JSX.Element | null {
   );
 }
 
+/** Black and white, border and rounded corners of the selected frame (E12, T5). */
+function StyleSection({ project }: Props): JSX.Element | null {
+  const selection = useSelection(project);
+  const picking = useEditorStore((s) => s.eyedropper === 'border');
+  const merge = useRef('');
+  if (!selection) return null;
+  const { spread, frame } = selection;
+  const ts = strings.style;
+  const look = drawnLook(frame);
+  const change = (next: LookChange, key?: string): void =>
+    useProjectStore
+      .getState()
+      .update((p) => setFrameLook(p, spread.id, frame.id, next), key ? { merge: key } : {});
+  const startGesture = (): void => {
+    merge.current = newGestureKey('style');
+  };
+  // Rounder than half the short side changes nothing.
+  const half = Math.ceil(Math.min(frame.rect.w, frame.rect.h) / 2);
+  const slider = (
+    name: 'borderMm' | 'radiusMm',
+    labels: { label: string; reset: string },
+    max: number,
+    step: number,
+  ): JSX.Element => (
+    <>
+      <label className="field-label" htmlFor={`style-${name}`}>
+        {labels.label}
+      </label>
+      <input
+        id={`style-${name}`}
+        type="range"
+        min={0}
+        max={max}
+        step={step}
+        value={look[name]}
+        onPointerDown={startGesture}
+        onKeyDown={startGesture}
+        onChange={(e) => change({ [name]: Number(e.target.value) }, merge.current)}
+        data-testid={`style-${name}`}
+      />
+      <span className="crop-value">{strings.inspector.mm(Math.round(look[name] * 10) / 10)}</span>
+      <button
+        className="icon-button icon-button-sm"
+        aria-label={labels.reset}
+        title={labels.reset}
+        disabled={look[name] === 0}
+        onClick={() => change({ [name]: 0 })}
+      >
+        <Icon name="close" />
+      </button>
+    </>
+  );
+  return (
+    <PanelSection id="style" title={ts.title}>
+      <label className="field-inline">
+        <input
+          type="checkbox"
+          checked={look.bw}
+          onChange={(e) => change({ bw: e.target.checked })}
+          data-testid="style-bw"
+        />
+        {ts.bw}
+      </label>
+      <div className="crop-sliders">
+        {slider('borderMm', { label: ts.border, reset: ts.resetBorder }, MAX_BORDER_MM, 0.5)}
+        {slider(
+          'radiusMm',
+          { label: ts.corners, reset: ts.resetCorners },
+          Math.min(MAX_RADIUS_MM, half),
+          0.5,
+        )}
+      </div>
+      {look.borderMm > 0 && (
+        <ColourField
+          label={ts.borderColour}
+          value={look.borderColor}
+          target="border"
+          testId="style-border-colour"
+          onChange={(c, key) => change({ borderColor: c }, key)}
+        />
+      )}
+      {picking && <p className="hint">{strings.background.picking}</p>}
+    </PanelSection>
+  );
+}
+
 /** Size, print resolution and use of the selected photo. */
 function PhotoInformation({ project }: Props): JSX.Element | null {
   const selection = useSelection(project);
@@ -298,7 +386,7 @@ function SavedLayouts(props: Props): JSX.Element | null {
 function ColourField(props: {
   label: string;
   value: string;
-  target: 'spread' | 'project' | 'text';
+  target: EyedropperTarget;
   testId: string;
   /** `merge` groups the changes of one colour picker session into one undo step. */
   onChange(colour: string, merge: string): void;

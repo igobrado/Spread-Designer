@@ -2,6 +2,7 @@
  * The album as a whole (E8) and saved layouts (E10): reorder, add and delete spreads, save a
  * spread's layout as a template and apply it to another spread. Pure, one undo step each.
  */
+import { withLook } from './frameLook';
 import { cropForCell, fitTree } from './layout';
 import type { Frame, LayoutNode, LayoutTemplate, Project, Spread } from './model';
 import {
@@ -26,7 +27,7 @@ export function moveSpread(project: Project, from: number, to: number): Project 
 
 /**
  * Moves a photo to another spread in one step: `place` puts it on the target, then it leaves its
- * old spread, which closes the gap. A zoom or rotation the user set goes with it. Nothing changes
+ * old spread, which closes the gap. A zoom or rotation the user set and the frame's look go with it. Nothing changes
  * when the frame is locked or `place` does not take the photo.
  */
 export function movePhoto(
@@ -46,7 +47,11 @@ export function movePhoto(
   if (!added) return project;
   const edited = old.crop.zoom !== 1 || old.crop.rotation !== 0;
   const cropped = edited ? setFrameCrop(placed, toId, added.id, old.crop) : placed;
-  return removeFrame(cropped, fromId, old.id, gridContext(cropped, canvas, fromId));
+  const looked = withSpread(cropped, toId, (s) => ({
+    ...s,
+    frames: s.frames.map((f) => (f.id === added.id ? withLook(f, old) : f)),
+  }));
+  return removeFrame(looked, fromId, old.id, gridContext(looked, canvas, fromId));
 }
 
 /** Inserts an empty grid spread at `at` (clamped to the album). */

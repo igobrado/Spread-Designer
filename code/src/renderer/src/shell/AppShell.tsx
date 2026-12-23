@@ -32,7 +32,7 @@ import { PackageStatus } from '../project/PackageStatus';
 import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
-import { isTyping } from '../lib/keys';
+import { isEditingText, isTyping } from '../lib/keys';
 import { Icon } from './Icon';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { TopBar } from './TopBar';
@@ -138,9 +138,13 @@ export function AppShell(): JSX.Element {
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
     'album.autoDesign': () => project && setDesignOpen(true),
     'edit.undo': () =>
-      isTyping(document.activeElement) ? document.execCommand('undo') : useProjectStore.getState().undo(),
+      isEditingText(document.activeElement)
+        ? document.execCommand('undo')
+        : useProjectStore.getState().undo(),
     'edit.redo': () =>
-      isTyping(document.activeElement) ? document.execCommand('redo') : useProjectStore.getState().redo(),
+      isEditingText(document.activeElement)
+        ? document.execCommand('redo')
+        : useProjectStore.getState().redo(),
     'view.prevSpread': () => useEditorStore.getState().step(-1, project?.spreads.length ?? 0),
     'view.nextSpread': () => useEditorStore.getState().step(1, project?.spreads.length ?? 0),
     'view.overview': () => project && setModule(module === 'review' ? 'design' : 'review'),

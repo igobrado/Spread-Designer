@@ -199,6 +199,54 @@ describe('export rendering', () => {
     expect(Math.abs(top.x1 - (turned.rect.x + turned.rect.w) * sx)).toBeLessThanOrEqual(1);
   }, 60_000);
 
+  it('draws black and white, the border and rounded corners, and leaves the original alone', async () => {
+    const dir = tempDir();
+    const path = await makePhoto(join(dir, 'red.jpg'), { width: 600, height: 400, color: '#d02020' });
+    const original = readFileSync(path);
+    const base = softBook([photo('r', path, 600, 400)]);
+    const size = exportSize(profile, base);
+    const px = size.width / size.widthMm;
+    for (const rotation of [0, 10]) {
+      const frame: Frame = {
+        id: 'f',
+        photoId: 'r',
+        rect: { x: 300, y: 40, w: 90, h: 60 },
+        crop: { zoom: 1.5, cx: 0.5, cy: 0.5, rotation },
+        filter: 'bw',
+        border: { widthMm: 3, color: '#2040d0' },
+        radiusMm: 10,
+      };
+      const project: Project = {
+        ...base,
+        settings: { ...base.settings, background: '#ffffff' },
+        spreads: [{ id: 's1', mode: 'free', frames: [frame], texts: [] }],
+      };
+      const plan = planSpread(project, 0, size, { fileType: 'tiff', split: 'spread' }, dir, join);
+      const [file] = await renderSpread(plan);
+      const { data } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+      const at = (xMm: number, yMm: number): number[] => {
+        const i = (Math.round(yMm * px) * size.width + Math.round(xMm * px)) * 3;
+        return [data[i]!, data[i + 1]!, data[i + 2]!];
+      };
+      const blue = [32, 64, 208];
+      // Grey photo in the middle: 0.2126 × 208 + (1 − 0.2126) × 32 ≈ 69 (JPEG source ±3).
+      const [r, g, b] = at(345, 70);
+      expect(Math.abs(r! - 69)).toBeLessThanOrEqual(3);
+      expect([g, b]).toEqual([r, r]);
+      // The border lies inside the edge, 3 mm wide.
+      expect(at(345, 40.3)).toEqual(blue);
+      expect(at(345, 42.7)).toEqual(blue);
+      expect(at(345, 43.3)).toEqual([r, r, r]);
+      expect(at(300.3, 70)).toEqual(blue);
+      expect(at(389.7, 70)).toEqual(blue);
+      // Corner: paper outside the 10 mm arc (it passes 2.93 mm from the corner on the diagonal).
+      expect(at(302.6, 42.6)).toEqual([255, 255, 255]);
+      expect(at(303.4, 43.4)).toEqual(blue);
+      expect(at(387.4, 97.4)).toEqual([255, 255, 255]);
+    }
+    expect(readFileSync(path).equals(original)).toBe(true);
+  }, 60_000);
+
   it('stops the spread with a message when a photo is missing', async () => {
     const dir = tempDir();
     const project: Project = {

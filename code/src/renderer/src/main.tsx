@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { followTheme } from './lib/theme';
 import { AppShell } from './shell/AppShell';
 import './styles/tokens.css';
 import './styles/app.css';
@@ -10,11 +11,7 @@ const describe = (value: unknown): string =>
 window.addEventListener('error', (e) => window.api.app.logError(describe(e.error ?? e.message)));
 window.addEventListener('unhandledrejection', (e) => window.api.app.logError(describe(e.reason)));
 
-const setTheme = (theme: string): void => {
-  document.documentElement.dataset['theme'] = theme;
-};
-window.api.theme.onChange(setTheme);
-void window.api.theme.get().then(setTheme);
+followTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');

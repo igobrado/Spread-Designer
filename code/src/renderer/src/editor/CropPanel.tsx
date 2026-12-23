@@ -9,6 +9,7 @@ import { tokenPx } from '../lib/tokens';
 import { useProjectStore } from '../project/store';
 import { Icon } from '../shell/Icon';
 import { FramePhoto } from './FramePhoto';
+import { FramePicture } from './FramePicture';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
@@ -108,8 +109,6 @@ export function CropPanel(props: { spreadId: string; frame: Frame; photo: Photo 
     return () => el.removeEventListener('wheel', onWheel);
   }, [spreadId, frame.id]);
 
-  const image = <FramePhoto photo={photo} size={size} crop={crop} />;
-
   return (
     <>
       <h2 className="crop-title" title={photo.path}>
@@ -132,10 +131,10 @@ export function CropPanel(props: { spreadId: string; frame: Frame; photo: Photo 
         }}
       >
         <span className="crop-box crop-outside" style={box}>
-          {image}
+          <FramePhoto photo={photo} size={size} crop={crop} bw={frame.filter === 'bw'} />
         </span>
         <span className="crop-box crop-inside" style={box}>
-          {image}
+          <FramePicture frame={frame} photo={photo} size={size} />
         </span>
         <span className="crop-box crop-edge" style={box} />
       </button>

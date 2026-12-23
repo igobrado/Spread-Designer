@@ -6,6 +6,7 @@
  */
 import { getFormat, type LabProfile } from './lab';
 import { coverSize, visibleArea } from './layout';
+import { drawnLook } from './frameLook';
 import { stackOrder } from './freeEdit';
 import type { Mm, Project } from './model';
 import {
@@ -107,6 +108,7 @@ export function planSpread(
     if (width <= 0 || height <= 0) continue;
     const rotation = crop.rotation % 360 === 0 ? 0 : crop.rotation;
     const cover = coverSize(rect, rotation);
+    const look = drawnLook(frame);
     frames.push({
       left,
       top,
@@ -118,6 +120,10 @@ export function planSpread(
       coverWidth: rotation ? Math.max(1, Math.round(cover.w * sx)) : width,
       coverHeight: rotation ? Math.max(1, Math.round(cover.h * sy)) : height,
       rotation,
+      bw: look.bw,
+      border: look.borderMm * sx,
+      borderColor: look.borderColor,
+      radius: look.radiusMm * sx,
     });
   }
 

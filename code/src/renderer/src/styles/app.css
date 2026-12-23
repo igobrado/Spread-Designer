@@ -1218,6 +1218,7 @@ kbd {
 
 .spread-thumb-paper {
   position: relative;
+  container-type: inline-size;
   display: block;
   overflow: hidden;
   box-shadow: 0 0 0 var(--border-width) var(--color-paper-edge);
@@ -1603,25 +1604,45 @@ kbd {
   outline: var(--border-width) dashed var(--color-text-muted);
 }
 
-/* Task 13: selection, cropping and swapping. Outlines are drawn inside the frame. */
-.frame[data-selected],
-.frame[data-drop-target],
-.frame[data-cropping] {
+/* Task 13: selection, cropping and swapping. Outlines are drawn inside the frame, over
+   the photo. */
+.frame[data-selected]::after,
+.frame[data-drop-target]::after,
+.frame[data-cropping]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   outline: calc(var(--size-frame-outline) * var(--inv-zoom)) solid var(--color-accent);
   outline-offset: calc(var(--size-frame-outline) * var(--inv-zoom) * -1);
 }
 
-.frame[data-cropping] {
+.frame[data-cropping]::after {
   outline-style: dashed;
+}
+
+.frame[data-cropping] {
   cursor: move;
 }
 
-.frame[data-drop-target] {
+.frame[data-drop-target]::after {
   outline-color: var(--color-focus);
 }
 
 .frame[data-dragging] {
   opacity: 0.6;
+}
+
+/* The photo with its look (E12, T5): rounded corners cut it, the border lies on top. */
+.frame-picture,
+.frame-border {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.frame-picture {
+  overflow: hidden;
 }
 
 .frame-photo {

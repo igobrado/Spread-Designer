@@ -21,6 +21,8 @@ const PATHS = {
   warning: 'M12 3 2 20h20zM12 10v4M12 17v.5',
   check: 'm5 12 4.5 4.5L19 7',
   info: 'M12 8v.5M12 11v6M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z',
+  sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
+  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

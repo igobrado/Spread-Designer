@@ -14,7 +14,7 @@ import { History } from '@shared/history';
 import { layoutSpread, printedPages } from '@shared/layout';
 import type { Photo, Project, RectMm, Spread } from '@shared/model';
 import { createProject } from '@shared/project';
-import { applyCandidate, gridContext, gridPhotos } from '@shared/spreadEdit';
+import { applyCandidate, gridContext, gridPhotos, setFrameLook } from '@shared/spreadEdit';
 import { fraveroProfile } from './helpers';
 
 const canvas = { w: 574, h: 216 };
@@ -150,6 +150,18 @@ describe('moving a photo to another spread', () => {
       return applyCandidate(p, spreadId, best, newId);
     };
   const ids = (p: Project, i: number): string[] => p.spreads[i]!.frames.map((f) => f.photoId!).sort();
+
+  it('takes the black and white, border and corners of a moved photo along', () => {
+    const start = setup();
+    const from = start.spreads[0]!.frames.find((f) => f.photoId === 'p1')!;
+    const styled = setFrameLook(start, 's1', from.id, { bw: true, borderMm: 2, radiusMm: 5 });
+    const moved = movePhoto(styled, 'p1', 's1', 's2', canvas, placeOn('s2', 'p1'));
+    expect(moved.spreads[1]!.frames.find((f) => f.photoId === 'p1')).toMatchObject({
+      filter: 'bw',
+      border: { widthMm: 2 },
+      radiusMm: 5,
+    });
+  });
 
   it('leaves one spread, joins the other and keeps its zoom', () => {
     const start = setup();

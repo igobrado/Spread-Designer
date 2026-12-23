@@ -55,6 +55,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | --- | --- | --- | --- | --- | --- |
 | 22 | [Redizajn sučelja](22-redizajn-sucelja.md) | 18, 19, 20 | G2, E6, E8, P4–P6 | done | Moduli u `editorStore.module`; Design: `CanvasToolbar`, `FrameBar`, inspector (`SpreadProperties`, varijante preko `loadVariants`/`applyVariant`), dock (`SpreadDock` + `PhotoStrip` s `VirtualRow`). Library: `PhotoLibrary`/`LibraryPanel`/`PhotoInfo`; Review: `AlbumOverview` + `ReviewPanel`. Provjere albuma u `shared/albumCheck.ts`. |
 | 23 | [Raspored po uzoru na Smart Albums](23-raspored-smart-albums.md) | 22 | E1, E4, E7, E8, P4 | done | `CropPanel` (fotka u inspectoru), `SpreadPeek` (susjedni spreadovi na istom platnu), `SpreadStrip` (fotke po spreadovima), `PhotoBrowser` + `VirtualFlow`, `PanelSection` (sklapanje). Premještanje: `movePhoto` u `shared/albumEdit.ts`, `addPhotoToSpread(…, { fromSpreadId })`. `FrameBar`, `SpreadDock`, `PhotoStrip` i `VirtualRow` su uklonjeni. |
+| 24 | [Crno-bijelo, obrub, kutovi i gumb za temu](24-izgled-okvira-i-tema.md) | 23 | E12, T5, G2 | done | Izgled okvira u `shared/frameLook.ts` (`drawnLook` koriste i editor i izvoz), promjena preko `setFrameLook`. Okvir s izgledom crta `FramePicture`; nova mjesta crtanja neka koriste njega ili `lookStyles`. Tema u rendereru: `lib/theme.ts`, `api.theme.set`. |
 
 ## Odstupanja
 
@@ -140,3 +141,8 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 23 | Popravak: na Macu Cmd+Q je zatvarao prozor, ali aplikacija je ostajala pokrenuta (spremanje prije zatvaranja poništilo je gašenje) | Zbog toga je i e2e visio na `app.close()`; vjerojatno i dio ranije zapisanih nestabilnih testova na Macu |
 | 23 | Tri e2e testa (vodilice, snap, tekst u izvozu) prilagođena praznoj polovici prvog spreada | Bili su zastarjeli od commita 833ab87 |
 | 23 | Na hostu s Nodeom 26 `npm test` pada u EXIF testu, a `performance.spec` u pripremi fotki (`exifr` ne zatvara `FileHandle`). S Nodeom 24 iz Electrona (`ELECTRON_RUN_AS_NODE=1`) sve prolazi | Aplikacija koristi Electronov Node 24, pa nije pogođena; za testove koristiti Node 24 |
+| 24 | Novi task izvan prvotnog plana: E12 i T5 su bili „Kasnije”; bez sepije i sjene | Zahtjev korisnika (2026-12-23) |
+| 24 | Obrub se crta unutar ruba okvira (0–10 mm), pa prekriva rub fotke; zadana boja je crna | Okvir i razmaci ostaju isti; bijeli obrub se na bijeloj pozadini ne bi vidio |
+| 24 | Gumb za temu bira samo svijetlu ili tamnu; „System” ostaje u View › Theme | Jedan klik, bez trećeg stanja |
+| 24 | Popravak: Undo nije radio dok je fokus na klizaču, kvačici ili izboru boje (`isEditingText`); okvir odabira na platnu crta se iznad fotke | Nađeno e2e testom i na screenshotovima |
+| 24 | e2e „pan and zoom … stay smooth” na ovom Macu prelazi granicu od 18 ms u 2 od 5 pokretanja, jednako prije i poslije taska (16,8–18,2 prema 17,2–18,3 ms) | Izmjereno naizmjence; granica nije mijenjana |

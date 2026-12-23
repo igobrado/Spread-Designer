@@ -85,6 +85,7 @@ const api: RendererApi = {
   },
   theme: {
     get: () => ipcRenderer.invoke(IpcChannel.themeGet) as Promise<ResolvedTheme>,
+    set: (theme) => ipcRenderer.invoke(IpcChannel.themeSet, theme) as Promise<void>,
     onChange: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, theme: ResolvedTheme): void => listener(theme);
       ipcRenderer.on(IpcChannel.themeChanged, handler);

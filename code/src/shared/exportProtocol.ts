@@ -48,6 +48,12 @@ export interface FramePlan {
   coverHeight: number;
   /** Degrees, clockwise, as in the editor. */
   rotation: number;
+  /** Black and white (E12). */
+  bw: boolean;
+  /** Border inside the frame's edge and outer corner radius (T5), output px; 0 for none. */
+  border: number;
+  borderColor: string;
+  radius: number;
 }
 
 /** An output file: which columns of the spread it holds. */

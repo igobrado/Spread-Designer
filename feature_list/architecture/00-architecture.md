@@ -106,7 +106,8 @@ interface Frame {
   id: string; photoId?: string;
   rect: { x: Mm; y: Mm; w: Mm; h: Mm };                          // izračunato iz stabla ili slobodno
   crop: { zoom: number; cx: number; cy: number; rotation: number }; // E4, centar u 0–1
-  filter?: 'bw' | 'sepia';                                       // E12, kasnije
+  filter?: 'bw' | 'sepia';                                       // E12 (sepija kasnije)
+  border?: { widthMm: Mm; color: string }; radiusMm?: Mm;        // T5, obrub unutar ruba okvira
   z?: number; locked?: boolean;                                  // E5
 }
 ```

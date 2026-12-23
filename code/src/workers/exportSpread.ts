@@ -8,6 +8,7 @@ import { dirname } from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import sharp, { type OverlayOptions, type Sharp } from 'sharp';
 import type { FramePlan, PdfPlan, SpreadPlan } from '@shared/exportProtocol';
+import { greyOf } from '@shared/frameLook';
 import { strings } from '@shared/strings';
 
 // Several workers run side by side; each one keeps to one thread so they do not compete.
@@ -71,6 +72,42 @@ async function frameLayer(frame: FramePlan): Promise<Layer> {
     .raw()
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height };
+}
+
+/** Black and white, border and rounded corners (E12, T5), drawn as the editor draws them. */
+async function withLook(layer: Layer, frame: FramePlan): Promise<Layer> {
+  const { data, width, height } = layer;
+  if (frame.bw) {
+    for (let i = 0; i < data.length; i += 4) {
+      const grey = greyOf(data.readUInt8(i), data.readUInt8(i + 1), data.readUInt8(i + 2));
+      data.fill(grey, i, i + 3);
+    }
+  }
+  const { border, radius } = frame;
+  if (border <= 0 && radius <= 0) return layer;
+  const svg = (rect: string): Buffer =>
+    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${rect}</svg>`);
+  const overlays: OverlayOptions[] = [];
+  if (border > 0) {
+    // A stroke is centred on its path, so the path runs half a border inside the edge.
+    overlays.push({
+      input: svg(
+        `<rect x="${border / 2}" y="${border / 2}" width="${width - border}" height="${height - border}" ` +
+          `rx="${Math.max(0, radius - border / 2)}" fill="none" stroke="${frame.borderColor}" stroke-width="${border}"/>`,
+      ),
+    });
+  }
+  if (radius > 0) {
+    overlays.push({
+      input: svg(`<rect width="${width}" height="${height}" rx="${radius}" fill="#fff"/>`),
+      blend: 'dest-in',
+    });
+  }
+  const out = await sharp(data, { raw: { width, height, channels: 4 }, limitInputPixels: false })
+    .composite(overlays)
+    .raw()
+    .toBuffer();
+  return { data: out, width, height };
 }
 
 /** The part of a layer at (left, top) that lies on the canvas, or undefined if none does. */
@@ -139,7 +176,12 @@ export async function renderSpread(plan: SpreadPlan): Promise<string[]> {
   const canvas = { width: plan.width, height: plan.height };
   const overlays: OverlayOptions[] = [];
   for (const frame of plan.frames) {
-    const part = await onCanvas(await frameLayer(frame), frame.left, frame.top, canvas);
+    const part = await onCanvas(
+      await withLook(await frameLayer(frame), frame),
+      frame.left,
+      frame.top,
+      canvas,
+    );
     if (part) overlays.push(part);
   }
   if (plan.text) overlays.push({ input: Buffer.from(plan.text), left: 0, top: 0 });

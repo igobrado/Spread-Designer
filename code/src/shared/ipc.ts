@@ -97,6 +97,8 @@ export interface RendererApi {
   theme: {
     /** Resolved theme: the user's choice, or the OS setting when the choice is "system". */
     get(): Promise<ResolvedTheme>;
+    /** Sets and remembers the user's choice, as View › Theme does. */
+    set(theme: ResolvedTheme): Promise<void>;
     onChange(listener: (theme: ResolvedTheme) => void): () => void;
   };
   actions: {
@@ -114,6 +116,7 @@ export const IpcChannel = {
   labSaveProfile: 'lab:save-profile',
   actionRun: 'action:run',
   themeGet: 'theme:get',
+  themeSet: 'theme:set',
   themeChanged: 'theme:changed',
   projectSaveAs: 'project:save-as',
   projectSave: 'project:save',

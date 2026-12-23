@@ -72,16 +72,19 @@ function applyTheme(theme: ThemeSource): void {
   mainWindow?.webContents.send(IpcChannel.themeChanged, resolvedTheme());
 }
 
+/** The user's choice, from the menu or the top bar. */
+function setTheme(theme: ThemeSource): void {
+  settings = { ...settings, theme };
+  applyTheme(theme);
+  void writeSettings(settingsFile(), settings);
+}
+
 function installMenu(): void {
   Menu.setApplicationMenu(
     buildMenu({
       getWindow: () => mainWindow,
       getTheme: () => settings.theme,
-      setTheme: (theme) => {
-        settings = { ...settings, theme };
-        applyTheme(theme);
-        void writeSettings(settingsFile(), settings);
-      },
+      setTheme,
       getRecent: () => settings.recent,
       openRecent: (path) => mainWindow?.webContents.send(IpcChannel.projectOpenRequest, path),
       inMain: { 'help.showLogs': showLogs },
@@ -348,6 +351,11 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.on(IpcChannel.appLogError, (_e, message: unknown) => logRendererError(message));
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
+  ipcMain.handle(IpcChannel.themeSet, (_e, theme: unknown) => {
+    if (theme !== 'light' && theme !== 'dark') return;
+    setTheme(theme);
+    installMenu(); // moves the mark in View › Theme
+  });
   ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
     let chosen = paths;
     if (!chosen) {

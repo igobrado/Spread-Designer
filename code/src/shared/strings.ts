@@ -73,6 +73,8 @@ export const strings = {
   },
   shell: {
     modules: 'Modules',
+    toLight: 'Switch to Light Theme',
+    toDark: 'Switch to Dark Theme',
     autoDesign: 'Auto Design',
     export: 'Export…',
     welcomeTitle: 'Design a wedding album',
@@ -270,6 +272,15 @@ export const strings = {
     deleteSpread: 'Delete Spread',
     empty: 'The album has no spreads. Add one, or auto design the album.',
     photos: (n: number) => (n === 1 ? '1 photo' : `${n} photos`),
+  },
+  style: {
+    title: 'Style',
+    bw: 'Black and white',
+    border: 'Border',
+    resetBorder: 'Remove Border',
+    borderColour: 'Border colour',
+    corners: 'Corners',
+    resetCorners: 'Square Corners',
   },
   background: {
     title: 'Background',

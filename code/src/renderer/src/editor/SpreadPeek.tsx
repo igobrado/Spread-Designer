@@ -4,7 +4,7 @@ import type { Side } from '@shared/layout';
 import type { Photo, Spread } from '@shared/model';
 import { strings } from '@shared/strings';
 import { textBoxStyle } from '@shared/text';
-import { FramePhoto } from './FramePhoto';
+import { FramePicture } from './FramePicture';
 
 /** A spread beside the open one, in the stage's mm: a click opens it, a photo can be dropped on it. */
 export const SpreadPeek = memo(function SpreadPeek(props: {
@@ -42,7 +42,7 @@ export const SpreadPeek = memo(function SpreadPeek(props: {
             className="frame"
             style={{ left: f.rect.x, top: f.rect.y, width: f.rect.w, height: f.rect.h }}
           >
-            {photo && <FramePhoto photo={photo} size={f.rect} crop={f.crop} />}
+            {photo && <FramePicture frame={f} photo={photo} size={f.rect} />}
           </span>
         );
       })}

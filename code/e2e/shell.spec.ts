@@ -28,6 +28,19 @@ test('switching theme changes colours without a restart', async () => {
   await expect.poll(bodyBackground).toBe('rgb(244, 244, 242)');
 });
 
+test('the top bar button switches the theme, and the menu and settings follow', async () => {
+  const marked = (id: string): Promise<boolean | undefined> =>
+    app.evaluate(({ Menu }, item) => Menu.getApplicationMenu()?.getMenuItemById(item)?.checked, id);
+  await clickMenu('view.theme.dark');
+  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
+  await page.getByRole('button', { name: 'Switch to Light Theme' }).click();
+  await expect.poll(bodyBackground).toBe('rgb(244, 244, 242)');
+  await expect.poll(() => marked('view.theme.light')).toBe(true);
+  await page.getByRole('button', { name: 'Switch to Dark Theme' }).click();
+  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
+  await expect.poll(() => marked('view.theme.dark')).toBe(true);
+});
+
 test('menu actions hide and show panels and switch modules', async () => {
   await createProjectViaUi(app, page, 'Panels');
   await expect(page.getByTestId('panel-photos')).toBeVisible();

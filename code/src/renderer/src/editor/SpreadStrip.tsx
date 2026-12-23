@@ -8,7 +8,7 @@ import { tokenPx } from '../lib/tokens';
 import { Icon } from '../shell/Icon';
 import { addPhotoToSpread, addSpreadAfterCurrent } from './commands';
 import { useEditorStore } from './editorStore';
-import { FramePhoto } from './FramePhoto';
+import { FramePicture } from './FramePicture';
 import { PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
 
 const td = strings.dock;
@@ -87,7 +87,7 @@ const PhotoGroup = memo(function PhotoGroup(props: {
                 e.dataTransfer.effectAllowed = 'move';
               }}
             >
-              <FramePhoto photo={photo} size={size} crop={f.crop} source="thumb" />
+              <FramePicture frame={f} photo={photo} size={size} source="thumb" />
             </button>
           );
         })}

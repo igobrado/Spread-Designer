@@ -5,6 +5,7 @@ import { strings } from '@shared/strings';
 import { useEditorStore, type AppModule } from '../editor/editorStore';
 import { useProjectStore, type SaveState } from '../project/store';
 import { SpreadsSummary } from '../album/SpreadsSummary';
+import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
 
 const MODULES: AppModule[] = ['library', 'design', 'review'];
@@ -40,6 +41,23 @@ function PanelToggle(props: {
       data-testid={props.testId}
     >
       <Icon name={props.icon} />
+    </button>
+  );
+}
+
+/** Switches between light and dark; View › Theme also offers the system's choice. */
+function ThemeButton(): JSX.Element {
+  const dark = useTheme((s) => s.theme === 'dark');
+  const label = dark ? strings.shell.toLight : strings.shell.toDark;
+  return (
+    <button
+      className="icon-button"
+      aria-label={label}
+      title={label}
+      onClick={() => void window.api.theme.set(dark ? 'light' : 'dark')}
+      data-testid="theme-toggle"
+    >
+      <Icon name={dark ? 'sun' : 'moon'} />
     </button>
   );
 }
@@ -153,10 +171,13 @@ export function TopBar(props: {
               testId="toggle-inspector"
               onClick={props.onToggleInspector}
             />
-            <button className="button button-primary" onClick={props.onExport} data-testid="topbar-export">
-              {strings.shell.export}
-            </button>
           </>
+        )}
+        <ThemeButton />
+        {project && (
+          <button className="button button-primary" onClick={props.onExport} data-testid="topbar-export">
+            {strings.shell.export}
+          </button>
         )}
       </div>
     </header>

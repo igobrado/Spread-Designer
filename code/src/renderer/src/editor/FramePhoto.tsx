@@ -7,9 +7,10 @@ export function FramePhoto(props: {
   photo: Photo;
   size: { w: number; h: number };
   crop: FrameCrop;
+  bw?: boolean;
   source?: 'preview' | 'thumb';
 }): JSX.Element {
-  const { photo, size, crop, source = 'preview' } = props;
+  const { photo, size, crop, bw, source = 'preview' } = props;
   const place = photoPlacement(photo, size, crop);
   return (
     <img
@@ -20,6 +21,7 @@ export function FramePhoto(props: {
       decoding="async"
       loading={source === 'thumb' ? 'lazy' : undefined}
       style={{
+        filter: bw ? 'grayscale(1)' : undefined,
         left: place.left,
         top: place.top,
         width: place.width,

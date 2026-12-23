@@ -3,7 +3,7 @@ import { frameDpi } from '@shared/albumCheck';
 import { LOW_DPI } from '@shared/layout';
 import type { Frame, Photo } from '@shared/model';
 import { strings } from '@shared/strings';
-import { FramePhoto } from './FramePhoto';
+import { FramePicture } from './FramePicture';
 
 const t = strings.editor;
 
@@ -27,7 +27,7 @@ export function FrameView(props: {
   onDoubleClick?(frame: Frame): void;
 }): JSX.Element {
   const { frame, photo, state = {} } = props;
-  const { rect, crop } = frame;
+  const { rect } = frame;
   const style = { left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex: frame.z };
   const common = {
     'data-testid': 'frame',
@@ -47,7 +47,7 @@ export function FrameView(props: {
   const low = dpi < LOW_DPI;
   return (
     <div className="frame" style={style} data-photo-id={photo.id} data-low-dpi={low || undefined} {...common}>
-      <FramePhoto photo={photo} size={rect} crop={crop} />
+      <FramePicture frame={frame} photo={photo} size={rect} />
       {state.locked && (
         <span className="frame-lock" title={strings.frame.locked} data-testid="frame-locked">
           <LockIcon />

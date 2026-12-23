@@ -99,6 +99,10 @@ export interface Frame {
   rect: RectMm;
   crop: FrameCrop;
   filter?: 'bw' | 'sepia';
+  /** Drawn inside the frame's edge. */
+  border?: { widthMm: Mm; color: string };
+  /** Rounded corners. */
+  radiusMm?: Mm;
   z?: number;
   locked?: boolean;
 }

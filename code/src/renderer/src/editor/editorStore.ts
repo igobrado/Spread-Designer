@@ -2,6 +2,9 @@ import { create } from 'zustand';
 
 export type AppModule = 'library' | 'design' | 'review';
 
+/** What a colour picked from a photo is for (T2, T5). */
+export type EyedropperTarget = 'spread' | 'project' | 'text' | 'border';
+
 /** Editor view state (not saved): which spread is open, which frame is selected or being cropped. */
 interface EditorState {
   spreadIndex: number;
@@ -12,7 +15,7 @@ interface EditorState {
   /** Text box whose text is being typed. */
   editingTextId: string | undefined;
   /** Eyedropper waiting for a click on a photo: where the picked colour goes (T2). */
-  eyedropper: 'spread' | 'project' | 'text' | undefined;
+  eyedropper: EyedropperTarget | undefined;
   /** Frame whose photo is being panned and zoomed (double-click). */
   cropFrameId: string | undefined;
   /** Short message shown over the spread, e.g. why a drop did nothing. */

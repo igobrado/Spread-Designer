@@ -61,7 +61,7 @@ Dva načina rada u istom alatu: pametna rešetka za brzinu (kao SmartAlbums) i s
 | E9 | Undo i redo | Neograničeno, tijekom cijele sesije | Oba | MVP | |
 | E10 | Vlastiti rasporedi | Spremanje rasporeda i primjena na drugi spread | Oba | MVP | |
 | E11 | Prečaci tipkovnice | Prečac za svaku čestu radnju, s popisom u aplikaciji | Oba | MVP | |
-| E12 | Crno-bijelo i sepija | Brzi filter na pojedinoj fotki u albumu | Oba | Kasnije | |
+| E12 | Crno-bijelo i sepija | Brzi filter na pojedinoj fotki u albumu | Oba | Kasnije | Crno-bijelo napravljeno (task 24); sepija nije |
 | E13 | Vanjski editor | Otvaranje fotke u Photoshopu; album se osvježi nakon spremanja | Oba | Kasnije | |
 
 ## Tekst, pozadine i korice
@@ -74,7 +74,7 @@ Albumi vjenčanja su uglavnom čiste fotke na bijelom, pa prvo izdanje nosi samo
 | T2 | Boja pozadine | Boja spreada ili stranice, pipeta koja uzima boju iz fotke | Oba | MVP | |
 | T3 | Korice s hrptom | Dizajn prednje i stražnje korice; širina hrpta ovisi o broju stranica | Oba | Izbaci | Korice se biraju u programu laba |
 | T4 | Pozadinske slike | Tekstura ili zamućena fotka kao pozadina spreada | Fundy | Kasnije | |
-| T5 | Obrub i sjena | Obrub, sjena i zaobljeni kutovi okvira | Oba | Kasnije | |
+| T5 | Obrub i sjena | Obrub, sjena i zaobljeni kutovi okvira | Oba | Kasnije | Obrub i zaobljeni kutovi napravljeni (task 24); sjena nije |
 | T6 | Oblici okvira | Krug, oval i maske za fotke | Fundy | Kasnije | |
 
 ## Veličine albuma i laboratoriji

@@ -18,6 +18,7 @@ import {
   type Side,
   type SpreadCandidate,
 } from './layout';
+import { DEFAULT_BORDER_COLOR, MAX_BORDER_MM, MAX_RADIUS_MM, withLook, type LookChange } from './frameLook';
 import type { Frame, FrameCrop, LayoutNode, Photo, Project, RectMm, Spread } from './model';
 import { sortPhotos } from './photoBrowser';
 
@@ -200,9 +201,11 @@ export function swapFrames(
     const fa = spread.frames.find((f) => f.id === a);
     const fb = spread.frames.find((f) => f.id === b);
     if (!fa || !fb || fa.locked || fb.locked) return spread;
-    const recrop = (frame: Frame, photoId: string | undefined, rect: RectMm): Frame => {
+    // `from` holds the photo now; its look goes with it.
+    const recrop = (frame: Frame, from: Frame, rect: RectMm): Frame => {
+      const { photoId } = from;
       const p = photoId ? photos.get(photoId) : undefined;
-      const { photoId: _, ...rest } = frame;
+      const { photoId: _, ...rest } = withLook(frame, from);
       return {
         ...rest,
         ...(photoId ? { photoId } : {}),
@@ -215,13 +218,13 @@ export function swapFrames(
       const swapped = refit(spread, swapCells(spread.tree, a, b), spread.frames, photos, ctx);
       return {
         ...swapped,
-        frames: swapped.frames.map((f) => (f.id === a || f.id === b ? recrop(f, f.photoId, f.rect) : f)),
+        frames: swapped.frames.map((f) => (f.id === a || f.id === b ? recrop(f, f, f.rect) : f)),
       };
     }
     return {
       ...spread,
       frames: spread.frames.map((f) =>
-        f.id === a ? recrop(fa, fb.photoId, fa.rect) : f.id === b ? recrop(fb, fa.photoId, fb.rect) : f,
+        f.id === a ? recrop(fa, fb, fa.rect) : f.id === b ? recrop(fb, fa, fb.rect) : f,
       ),
     };
   });
@@ -273,5 +276,34 @@ export function setFrameCrop(project: Project, spreadId: string, frameId: string
     if (next.zoom === c.zoom && next.cx === c.cx && next.cy === c.cy && next.rotation === c.rotation)
       return spread;
     return { ...spread, frames: spread.frames.map((f) => (f.id === frameId ? { ...f, crop: next } : f)) };
+  });
+}
+
+/** Changes a frame's look; what is not named stays. Works on locked frames: nothing moves. */
+export function setFrameLook(
+  project: Project,
+  spreadId: string,
+  frameId: string,
+  change: LookChange,
+): Project {
+  const clamp = (v: number, max: number): number => Math.max(0, Math.min(max, v));
+  return withSpread(project, spreadId, (spread) => {
+    const frame = spread.frames.find((f) => f.id === frameId);
+    if (!frame) return spread;
+    const widthMm = clamp(change.borderMm ?? frame.border?.widthMm ?? 0, MAX_BORDER_MM);
+    const color = change.borderColor ?? frame.border?.color ?? DEFAULT_BORDER_COLOR;
+    const filter = change.bw === undefined ? frame.filter : change.bw ? 'bw' : undefined;
+    const next = withLook(frame, {
+      ...(filter ? { filter } : {}),
+      // A chosen colour is remembered while the width is 0.
+      ...(widthMm > 0 || color !== DEFAULT_BORDER_COLOR ? { border: { widthMm, color } } : {}),
+      radiusMm: clamp(change.radiusMm ?? frame.radiusMm ?? 0, MAX_RADIUS_MM),
+    });
+    const same =
+      next.filter === frame.filter &&
+      next.radiusMm === frame.radiusMm &&
+      next.border?.widthMm === frame.border?.widthMm &&
+      next.border?.color === frame.border?.color;
+    return same ? spread : { ...spread, frames: spread.frames.map((f) => (f.id === frameId ? next : f)) };
   });
 }
