@@ -19,12 +19,13 @@ export default tseslint.config(
       '*.config.ts',
       'tests/**/*.ts',
       'e2e/**/*.ts',
+      'demo/**/*.ts',
     ],
     languageOptions: { globals: globals.node },
   },
   {
     // Tests may assert on known fixture shapes.
-    files: ['tests/**/*.ts', 'e2e/**/*.ts'],
+    files: ['tests/**/*.ts', 'e2e/**/*.ts', 'demo/**/*.ts'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   {

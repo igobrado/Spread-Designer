@@ -6,6 +6,7 @@
   },
   "include": [
     "e2e/**/*",
+    "demo/**/*",
     "src/shared/**/*",
     "src/workers/imageProcessing.ts",
     "src/workers/cachePaths.ts",

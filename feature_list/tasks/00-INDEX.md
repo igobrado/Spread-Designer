@@ -58,6 +58,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 24 | [Crno-bijelo, obrub, kutovi i gumb za temu](24-izgled-okvira-i-tema.md) | 23 | E12, T5, G2 | done | Izgled okvira u `shared/frameLook.ts` (`drawnLook` koriste i editor i izvoz), promjena preko `setFrameLook`. Okvir s izgledom crta `FramePicture`; nova mjesta crtanja neka koriste njega ili `lookStyles`. Tema u rendereru: `lib/theme.ts`, `api.theme.set`. |
 | 25 | [Zoom odabrane fotke i visina fotki](25-zoom-fotke-i-visina-fotki.md) | 24 | E4, E7, P4 | done | Zoom na platnu bira metu u `onWheel` (`SpreadCanvas`); `onResize` skalira prikaz s prostorom. Visina: `PhotosResizer` + `browserStore.designHeight`. |
 | 26 | [Vlastita veličina, layout do ruba, pune krajnje stranice](26-vlastita-velicina-i-puna-stranica.md) | 25 | L1, L4, E1, E6, A1 | done | Format projekta uvijek preko `chosenFormat`/`chosenSizeMm` (ne `getFormat`). `printedSide`/`printedPages` traže `project.settings`. Do ruba: `spread.toEdge` → `gridContext().fill` → `fitGrid`/`layoutSpread({ fill })`; novi kod koji slaže grid mora proslijediti `fill`. |
+| 27 | [Izdanje na GitHubu i README](27-github-izdanje-i-readme.md) | 26 | G1 | in-progress | `.github/workflows/release.yml` (tag mora odgovarati verziji u `package.json`; izdanje ostaje skica dok ga korisnik ne objavi). `SD_APP_PATH` pokreće e2e na zapakiranoj aplikaciji. GIF-ovi: `code/demo/`; ponovno snimiti kad se sučelje promijeni. Čeka prvo pokretanje na GitHubu. |
 
 ## Odstupanja
 
@@ -156,3 +157,7 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 26 | Upisuje se veličina cijelog spreada s bleedom, ne stranice | Tako je navode lab i postojeći popis formata |
 | 26 | „Fotke se nikad ne režu automatski” ostaje zadano; do ruba se režu samo na spreadu gdje je korisnik to uključio | Bez rezanja fotke ne mogu ispuniti stranicu drugog omjera |
 | 26 | Pune krajnje stranice su isključene u novim albumima | Dosadašnje ponašanje; treba potvrditi s labom za svaki proizvod |
+| 27 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-23) |
+| 27 | Tri zasebna GitHub računala umjesto `build:mac` za obje arhitekture | `sharp` instalira biblioteke samo za računalo na kojem se instalira |
+| 27 | Na GitHubu (`CI`) test brzine rasporeda ima 5× veću granicu, a unit testovi timeout od 60 s | Dijeljena računala su sporija; lokalne granice su iste |
+| 27 | Intel Mac verzija nema prepoznavanje lica | `onnxruntime-node` 1.31 nema binarnu datoteku za `darwin/x64`; aplikacija radi bez lica |

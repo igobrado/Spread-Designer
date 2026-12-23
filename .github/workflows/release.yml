@@ -1,0 +1,105 @@
+# Builds the installers and puts them on a DRAFT GitHub release; publishing it stays a manual click.
+#   git tag v1.0.0 && git push origin v1.0.0   → builds + draft release
+#   Actions → Release → Run workflow           → builds only, installers under the run's Artifacts
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: code
+
+env:
+  # Electron's own Node version; the tests need it (see feature_list/tasks/00-INDEX.md, task 23).
+  NODE_VERSION: 24
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: code/package-lock.json
+      - name: Tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME, but code/package.json says $version"
+            exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --testTimeout=60000
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        # One machine per target: sharp and onnxruntime-node install binaries for the machine they
+        # are installed on, so each installer gets the right ones and is started where it will run.
+        include:
+          - name: windows-x64
+            os: windows-latest
+            args: --win --x64
+            app: dist/win-unpacked/Spread Designer.exe
+          - name: mac-arm64
+            os: macos-15
+            args: --mac --arm64
+            app: dist/mac-arm64/Spread Designer.app/Contents/MacOS/Spread Designer
+          - name: mac-x64
+            os: macos-15-intel
+            args: --mac --x64
+            app: dist/mac/Spread Designer.app/Contents/MacOS/Spread Designer
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: code/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx electron-vite build
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - name: The packaged app creates, imports and designs an album
+        run: npx playwright test autoDesign.spec
+        env:
+          SD_APP_PATH: ${{ matrix.app }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            code/dist/*.exe
+            code/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: code/installers
+          merge-multiple: true
+      - name: Draft release
+        run: |
+          gh release create "$GITHUB_REF_NAME" installers/* \
+            --draft --verify-tag --generate-notes --title "Spread Designer $GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
