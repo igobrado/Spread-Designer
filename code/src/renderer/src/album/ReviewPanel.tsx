@@ -1,6 +1,6 @@
 import { useMemo, type JSX } from 'react';
 import { lowDpiFrames } from '@shared/albumCheck';
-import { getFormat, getProduct, type LabProfile } from '@shared/lab';
+import { chosenFormat, getProduct, type LabProfile } from '@shared/lab';
 import { LOW_DPI } from '@shared/layout';
 import type { Project } from '@shared/model';
 import { photoUsage } from '@shared/photoBrowser';
@@ -35,7 +35,7 @@ export function ReviewPanel(props: {
   const { project, profile } = props;
   const missing = useFileStore((s) => s.missing.size);
   const product = profile ? getProduct(profile, project.lab.productId) : undefined;
-  const format = profile ? getFormat(profile, project.lab.productId, project.lab.formatId) : undefined;
+  const format = profile ? chosenFormat(profile, project.lab) : undefined;
   const count = project.spreads.length;
   const low = useMemo(() => lowDpiFrames(project), [project]);
   const used = useMemo(() => {

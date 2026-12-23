@@ -29,14 +29,17 @@ function fitFrames(spread: Spread, project: Project, zone: RectMm): Spread {
 }
 
 /**
- * `after` with every spread that became or stopped being the first or last one laid out for the
+ * `after` with every spread that got or lost a printed page (it became or stopped being the first or
+ * last one, or the album's setting for those changed) laid out for the
  * pages it has now, and any left on a blank page moved off it. The other spreads stay exactly as they are.
  */
 export function settleEnds(before: Project, after: Project, canvas: { w: number; h: number }): Project {
   if (after === before) return after;
-  const sideBefore = new Map(before.spreads.map((s, i) => [s.id, printedSide(i, before.spreads.length)]));
+  const sideBefore = new Map(
+    before.spreads.map((s, i) => [s.id, printedSide(i, before.spreads.length, before.settings)]),
+  );
   return after.spreads.reduce((project, spread, i): Project => {
-    const side = printedSide(i, after.spreads.length);
+    const side = printedSide(i, after.spreads.length, after.settings);
     const blank = blankPage(canvas, side);
     const onBlank =
       blank !== undefined && [...spread.frames, ...spread.texts].some((b) => overlapsX(b.rect, blank));
@@ -64,4 +67,21 @@ export function settleEnds(before: Project, after: Project, canvas: { w: number;
     }
     return next;
   }, after);
+}
+
+/** Prints both pages of the first or last spread, or one again, and lays that spread out for it. */
+export function setSpreadFull(
+  project: Project,
+  end: 'first' | 'last',
+  full: boolean,
+  canvas: { w: number; h: number },
+): Project {
+  const key = end === 'first' ? 'firstSpreadFull' : 'lastSpreadFull';
+  if (Boolean(project.settings[key]) === full) return project;
+  const { [key]: _, ...rest } = project.settings;
+  return settleEnds(
+    project,
+    { ...project, settings: full ? { ...rest, [key]: true } : (rest as Project['settings']) },
+    canvas,
+  );
 }

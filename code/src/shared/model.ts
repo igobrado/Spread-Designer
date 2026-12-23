@@ -16,7 +16,15 @@ export interface Project {
   name: string;
   client?: string;
   weddingDate?: string;
-  lab: { profileId: string; productId: string; formatId: string; paper?: string };
+  lab: {
+    profileId: string;
+    productId: string;
+    /** A format of the product, or CUSTOM_FORMAT_ID with the size in `customMm`. */
+    formatId: string;
+    paper?: string;
+    /** Own size of the whole spread with bleed: width and height. */
+    customMm?: [Mm, Mm];
+  };
   settings: ProjectSettings;
   photos: Photo[];
   /** Order in the array is the order in the album. */
@@ -34,6 +42,9 @@ export interface ProjectSettings {
   photosPerSpread: { min: number; max: number };
   /** Clock correction per camera in seconds, keyed by `Photo.camera` ('' for photos without one) (P5). */
   cameraOffsetsSec?: Record<string, number>;
+  /** The first or last spread prints both pages instead of one. */
+  firstSpreadFull?: boolean;
+  lastSpreadFull?: boolean;
 }
 
 export interface FaceBox {
@@ -76,6 +87,8 @@ export interface Spread {
   mode: SpreadMode;
   /** Source of truth for frame rectangles in 'grid' mode; absent in 'free' mode. */
   tree?: LayoutNode;
+  /** A grid that fills the whole printed area, without a margin; its photos are cropped to fit. */
+  toEdge?: boolean;
   frames: Frame[];
   texts: TextBox[];
 }

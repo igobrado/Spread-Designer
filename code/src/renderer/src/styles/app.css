@@ -667,6 +667,12 @@ input[type='color'] {
   width: 6em;
 }
 
+.form-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
 .frame-actions {
   display: flex;
   flex-wrap: wrap;

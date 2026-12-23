@@ -143,13 +143,27 @@ export interface SnapLines {
   y: number[];
 }
 
-/** Lines a frame snaps to: the other frames' edges, the middle of the spread and the safe zone. */
+/** Lines a frame snaps to: the other frames' edges, the middle and the edges of the spread, and the safe zone. */
 export function snapLines(spread: Spread, frameId: string, guides: Guides): SnapLines {
   const others = spread.frames.filter((f) => f.id !== frameId).map((f) => f.rect);
   const { safe, trim } = guides;
   return {
-    x: [...others.flatMap((r) => [r.x, r.x + r.w]), guides.centreX, safe.x, safe.x + safe.w],
-    y: [...others.flatMap((r) => [r.y, r.y + r.h]), trim.y + trim.h / 2, safe.y, safe.y + safe.h],
+    x: [
+      ...others.flatMap((r) => [r.x, r.x + r.w]),
+      guides.centreX,
+      safe.x,
+      safe.x + safe.w,
+      trim.x,
+      trim.x + trim.w,
+    ],
+    y: [
+      ...others.flatMap((r) => [r.y, r.y + r.h]),
+      trim.y + trim.h / 2,
+      safe.y,
+      safe.y + safe.h,
+      trim.y,
+      trim.y + trim.h,
+    ],
   };
 }
 

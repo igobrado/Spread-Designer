@@ -55,7 +55,7 @@ Dva načina rada u istom alatu: pametna rešetka za brzinu (kao SmartAlbums) i s
 | E3 | Pomicanje razdjelnika | Povlačenje granice između dvije fotke, susjedne se prilagode | SA | MVP | |
 | E4 | Pan, zoom i rotacija | Pomicanje i uvećanje fotke unutar okvira, rotacija | Oba | MVP | |
 | E5 | Slobodni način | Okviri bilo gdje, slojevi, preklapanje, zaključavanje | Fundy | MVP | |
-| E6 | Vodilice | Sigurna zona, pregib (gutter) i poravnanje s drugim okvirima | Oba | MVP | Sigurna zona 8 mm od ruba platna; upozorenje kad lice ili važan dio fotke uđe u nju. Fotka do ruba se ručno produži do ruba platna |
+| E6 | Vodilice | Sigurna zona, pregib (gutter) i poravnanje s drugim okvirima | Oba | MVP | Sigurna zona 8 mm od ruba platna; upozorenje kad lice ili važan dio fotke uđe u nju. Fotka do ruba se ručno produži do ruba platna, ili se cijeli grid spread rastegne do ruba (task 26) |
 | E7 | Upozorenje rezolucije | Oznaka na fotki kad DPI padne ispod praga laba | Oba | MVP | |
 | E8 | Pregled albuma | Svi spreadovi u mreži; redoslijed se mijenja povlačenjem | Oba | MVP | |
 | E9 | Undo i redo | Neograničeno, tijekom cijele sesije | Oba | MVP | |
@@ -83,7 +83,7 @@ Lab profil određuje dimenzije, bleed, pregib i format izvoza, pa je ispravan iz
 
 | ID | Funkcionalnost | Opis | Izvor | Faza | Napomena |
 | --- | --- | --- | --- | --- | --- |
-| L1 | Katalog veličina | Uobičajene veličine (npr. 30×30, 30×20, 25×25 cm) u mm ili inčima | Oba | MVP | |
+| L1 | Katalog veličina | Uobičajene veličine (npr. 30×30, 30×20, 25×25 cm) u mm ili inčima | Oba | MVP | Uz formate laba i vlastita veličina spreada po albumu (task 26) |
 | L2 | Lab profili | Dimenzije, bleed, pregib, DPI, prostor boja i imenovanje datoteka po labu | Oba | MVP | |
 | L3 | Vlastiti profil | Fotograf sam unese veličinu i pravila svog laba | Oba | MVP | |
 | L4 | Promjena veličine | Postojeći album prebaci se na drugu veličinu uz automatsku prilagodbu | Oba | MVP | |

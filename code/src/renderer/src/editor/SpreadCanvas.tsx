@@ -101,7 +101,7 @@ export function SpreadCanvas(props: {
   const keepView = useRef(false);
   const photos = useMemo(() => new Map(project.photos.map((p) => [p.id, p])), [project.photos]);
 
-  const guides = guidesFor(canvas, project.settings, printedSide(index, count));
+  const guides = guidesFor(canvas, project.settings, printedSide(index, count, project.settings));
 
   /** Screen pixels to mm at the current zoom. */
   const toMm = (px: number): number => px / view.current.zoom;
@@ -610,7 +610,7 @@ export function SpreadCanvas(props: {
               photos={photos}
               canvas={canvas}
               background={project.settings.background}
-              side={printedSide(i, count)}
+              side={printedSide(i, count, project.settings)}
               dropTarget={drag?.spread === s.id}
             />
           );

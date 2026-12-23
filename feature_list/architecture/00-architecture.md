@@ -94,6 +94,7 @@ interface Spread {
   background?: string;                                           // T2, nadjačava projekt
   mode: 'grid' | 'free';                                         // E1 / E5
   tree?: LayoutNode;                                             // samo u 'grid'
+  toEdge?: boolean;                                              // grid ispunjava stranicu do ruba, fotke se režu
   frames: Frame[];
   texts: TextBox[];                                              // T1
 }
@@ -122,6 +123,8 @@ Pravila:
 - Profili su JSON datoteke u `resources/presets/` (prvi: `fravero-prophoto.json`, prema [lab-fravero-prophoto.md](lab-fravero-prophoto.md)) i, za vlastite profile (L3), u mapi korisničkih podataka.
 - Profil daje: proizvode, uvez (`magazine` ili `layflat`), formate s točnom veličinom spreada u px i mm, raspon spreadova, papire i zadane vrijednosti margine, sigurne zone i pregiba.
 - Promjena formata (L4): stara i nova veličina spreada daju faktor skaliranja; stablo ostaje, a `rect` se računa iznova. U načinu `free` okviri se skaliraju proporcionalno i ograniče na sigurnu zonu.
+- Album može imati vlastitu veličinu spreada (`lab.formatId = '$custom'`, `lab.customMm`); px se računa iz DPI-ja profila, a uvez, papiri i raspon spreadova ostaju od odabranog proizvoda. Format se uvijek čita preko `chosenFormat`.
+- Prvi spread ima samo desnu, a zadnji samo lijevu stranicu, osim uz `settings.firstSpreadFull` / `lastSpreadFull`.
 - Broj spreadova izvan raspona proizvoda daje upozorenje, ne blokadu.
 
 ## 6. Layout engine

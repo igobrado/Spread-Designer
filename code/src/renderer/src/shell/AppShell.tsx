@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
 import { exportSize } from '@shared/exportPlan';
-import { spreadSizeMm, type LabProfile } from '@shared/lab';
+import { chosenSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
@@ -100,7 +100,7 @@ export function AppShell(): JSX.Element {
   const canvas = (() => {
     if (!project || !projectProfile) return undefined;
     try {
-      const size = spreadSizeMm(projectProfile, project.lab.productId, project.lab.formatId);
+      const size = chosenSizeMm(projectProfile, project.lab);
       return { w: size.width, h: size.height };
     } catch {
       return undefined;

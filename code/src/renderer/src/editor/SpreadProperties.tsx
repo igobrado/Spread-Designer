@@ -27,6 +27,8 @@ import {
   loadVariants,
   removeTemplate,
   saveCurrentTemplate,
+  setEndFull,
+  setOpenToEdge,
   moveSelectedLayer,
   removeSelectedFrame,
   toggleSelectedLock,
@@ -52,6 +54,7 @@ export function SpreadProperties(props: Props): JSX.Element | null {
       <StyleSection {...props} />
       <TextProperties {...props} />
       <SelectHint />
+      <PageSection {...props} />
       <LayoutsSection {...props} />
       <BackgroundSection {...props} />
       <PhotoInformation {...props} />
@@ -71,6 +74,45 @@ function SelectHint(): JSX.Element | null {
   );
 }
 
+/** How much of the paper the open spread uses: to the edge, and both pages at the album's ends. */
+function PageSection({ project, canvas }: Props): JSX.Element | null {
+  const index = useEditorStore((s) => s.spreadIndex);
+  const spread = project.spreads[index];
+  if (!spread) return null;
+  const tp = strings.page;
+  const end = index === 0 ? 'first' : index === project.spreads.length - 1 ? 'last' : undefined;
+  const full = end === 'first' ? project.settings.firstSpreadFull : project.settings.lastSpreadFull;
+  return (
+    <PanelSection id="page" title={tp.title}>
+      {spread.mode === 'grid' ? (
+        <label className="field-inline">
+          <input
+            type="checkbox"
+            checked={Boolean(spread.toEdge)}
+            onChange={(e) => setOpenToEdge(e.target.checked, canvas)}
+            data-testid="page-to-edge"
+          />
+          {tp.toEdge}
+        </label>
+      ) : (
+        <p className="hint">{tp.freeHint}</p>
+      )}
+      {spread.mode === 'grid' && spread.toEdge && <p className="hint">{tp.toEdgeHint}</p>}
+      {end && (
+        <label className="field-inline">
+          <input
+            type="checkbox"
+            checked={Boolean(full)}
+            onChange={(e) => setEndFull(end, e.target.checked, canvas)}
+            data-testid="page-both"
+          />
+          {end === 'first' ? tp.firstBoth : tp.lastBoth}
+        </label>
+      )}
+    </PanelSection>
+  );
+}
+
 /** Other layouts for the open grid spread's photos, drawn small; a click applies one (A4). */
 function LayoutsSection(props: Props): JSX.Element | null {
   const { project, canvas } = props;
@@ -80,7 +122,7 @@ function LayoutsSection(props: Props): JSX.Element | null {
   const ti = strings.inspector;
   const photoIds = spread?.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort() ?? [];
   const key = spread
-    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}`
+    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}@${Boolean(spread.toEdge)}`
     : '';
 
   useEffect(() => {
@@ -143,6 +185,7 @@ function LayoutsSection(props: Props): JSX.Element | null {
 
 /** Size and margin of the open spread; add or delete spreads (E8). */
 function SpreadSection(props: Props): JSX.Element {
+  const toEdge = useEditorStore((s) => props.project.spreads[s.spreadIndex]?.toEdge);
   const ti = strings.inspector;
   const round = (v: number): number => Math.round(v * 10) / 10;
   return (
@@ -151,7 +194,7 @@ function SpreadSection(props: Props): JSX.Element {
         <dt>{ti.size}</dt>
         <dd>{ti.sizeMm(round(props.canvas.w), round(props.canvas.h))}</dd>
         <dt>{ti.margin}</dt>
-        <dd>{ti.mm(round(props.project.settings.marginMm))}</dd>
+        <dd>{ti.mm(toEdge ? 0 : round(props.project.settings.marginMm))}</dd>
       </dl>
       <div className="frame-actions">
         <button className="button" onClick={() => addSpreadAfterCurrent(props.canvas)}>

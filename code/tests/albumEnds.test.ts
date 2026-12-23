@@ -42,7 +42,7 @@ function album(): Project {
 
 function expectBlankPages(p: Project): void {
   p.spreads.forEach((s, i) => {
-    const blank = blankPage(canvas, printedSide(i, p.spreads.length));
+    const blank = blankPage(canvas, printedSide(i, p.spreads.length, p.settings));
     if (!blank) return;
     for (const { rect: r } of [...s.frames, ...s.texts])
       expect(r.x + r.w <= blank.x + 1e-6 || r.x >= blank.x + blank.w - 1e-6, `spread ${i + 1}`).toBe(true);
@@ -56,8 +56,8 @@ const width = (p: Project, id: string): number => {
 
 describe('first and last spread have one page', () => {
   it('the first is a right page, the last a left page, the others have both', () => {
-    expect([0, 1, 2].map((i) => printedSide(i, 3))).toEqual(['right', undefined, 'left']);
-    expect(printedSide(0, 1)).toBe('right');
+    expect([0, 1, 2].map((i) => printedSide(i, 3, {}))).toEqual(['right', undefined, 'left']);
+    expect(printedSide(0, 1, {})).toBe('right');
   });
 
   it('spreads that become or stop being first or last are laid out again, others stay', () => {

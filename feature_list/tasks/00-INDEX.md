@@ -57,6 +57,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 23 | [Raspored po uzoru na Smart Albums](23-raspored-smart-albums.md) | 22 | E1, E4, E7, E8, P4 | done | `CropPanel` (fotka u inspectoru), `SpreadPeek` (susjedni spreadovi na istom platnu), `SpreadStrip` (fotke po spreadovima), `PhotoBrowser` + `VirtualFlow`, `PanelSection` (sklapanje). Premještanje: `movePhoto` u `shared/albumEdit.ts`, `addPhotoToSpread(…, { fromSpreadId })`. `FrameBar`, `SpreadDock`, `PhotoStrip` i `VirtualRow` su uklonjeni. |
 | 24 | [Crno-bijelo, obrub, kutovi i gumb za temu](24-izgled-okvira-i-tema.md) | 23 | E12, T5, G2 | done | Izgled okvira u `shared/frameLook.ts` (`drawnLook` koriste i editor i izvoz), promjena preko `setFrameLook`. Okvir s izgledom crta `FramePicture`; nova mjesta crtanja neka koriste njega ili `lookStyles`. Tema u rendereru: `lib/theme.ts`, `api.theme.set`. |
 | 25 | [Zoom odabrane fotke i visina fotki](25-zoom-fotke-i-visina-fotki.md) | 24 | E4, E7, P4 | done | Zoom na platnu bira metu u `onWheel` (`SpreadCanvas`); `onResize` skalira prikaz s prostorom. Visina: `PhotosResizer` + `browserStore.designHeight`. |
+| 26 | [Vlastita veličina, layout do ruba, pune krajnje stranice](26-vlastita-velicina-i-puna-stranica.md) | 25 | L1, L4, E1, E6, A1 | done | Format projekta uvijek preko `chosenFormat`/`chosenSizeMm` (ne `getFormat`). `printedSide`/`printedPages` traže `project.settings`. Do ruba: `spread.toEdge` → `gridContext().fill` → `fitGrid`/`layoutSpread({ fill })`; novi kod koji slaže grid mora proslijediti `fill`. |
 
 ## Odstupanja
 
@@ -150,3 +151,8 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 25 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-23) |
 | 25 | S odabranom fotkom pinch zumira fotku gdje god je pokazivač na platnu; spread se tada zumira gumbima +/− ili nakon klika na prazno | Doslovno kako je korisnik tražio |
 | 25 | Visina mreže fotki se sprema u `localStorage` renderera, ne u projekt | Postavka prikaza na tom računalu |
+| 26 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-23) |
+| 26 | Vlastita veličina odstupa od pravila „dimenzije samo iz lab profila”: sprema se u projekt, a DPI, uvez i raspon spreadova i dalje su iz profila | Korisnik želi slobodne dimenzije bez izrade lab profila |
+| 26 | Upisuje se veličina cijelog spreada s bleedom, ne stranice | Tako je navode lab i postojeći popis formata |
+| 26 | „Fotke se nikad ne režu automatski” ostaje zadano; do ruba se režu samo na spreadu gdje je korisnik to uključio | Bez rezanja fotke ne mogu ispuniti stranicu drugog omjera |
+| 26 | Pune krajnje stranice su isključene u novim albumima | Dosadašnje ponašanje; treba potvrditi s labom za svaki proizvod |

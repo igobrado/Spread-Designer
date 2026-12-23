@@ -4,7 +4,7 @@
  * what the lab expects to the pixel. Frames use the same placement as the editor
  * (`coverSize` + `visibleArea`), so the exported spread looks like the one on screen.
  */
-import { getFormat, type LabProfile } from './lab';
+import { chosenFormat, type LabProfile } from './lab';
 import { coverSize, visibleArea } from './layout';
 import { drawnLook } from './frameLook';
 import { stackOrder } from './freeEdit';
@@ -36,7 +36,7 @@ export interface ExportSize {
 /** Pixel size of every spread of the project, from its lab profile. */
 export function exportSize(profile: LabProfile, project: Project): ExportSize {
   const { productId, formatId } = project.lab;
-  const format = getFormat(profile, productId, formatId);
+  const format = chosenFormat(profile, project.lab);
   if (!format)
     throw new Error(`Format "${formatId}" of product "${productId}" not in profile "${profile.id}"`);
   const [width, height] = format.spreadPx;

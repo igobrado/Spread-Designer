@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
-import { getProduct, type LabProfile } from '@shared/lab';
+import { CUSTOM_FORMAT_ID, getProduct, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { createProject } from '@shared/project';
 import { strings } from '@shared/strings';
+import { CustomSizeFields, parseSize, type SizeText } from './CustomSizeFields';
 
 interface Props {
   profiles: LabProfile[];
@@ -22,6 +23,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
   const [profileId, setProfileId] = useState(profiles[0]?.id ?? '');
   const [productId, setProductId] = useState(profiles[0]?.products[0]?.id ?? '');
   const [formatId, setFormatId] = useState(profiles[0]?.products[0]?.formats[0]?.id ?? '');
+  const [size, setSize] = useState<SizeText>(['', '']);
   const [paper, setPaper] = useState('');
   const [error, setError] = useState<string>();
 
@@ -34,7 +36,8 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
   const chooseProduct = (next: LabProfile | undefined, id: string): void => {
     const p = next ? getProduct(next, id) : undefined;
     setProductId(id);
-    setFormatId(p?.formats[0]?.id ?? '');
+    // An own size does not depend on the product.
+    if (formatId !== CUSTOM_FORMAT_ID) setFormatId(p?.formats[0]?.id ?? '');
     setPaper('');
   };
   const chooseProfile = (id: string): void => {
@@ -42,6 +45,15 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
     setProfileId(id);
     chooseProduct(next, next?.products[0]?.id ?? '');
   };
+
+  // An own size starts from the format chosen before it.
+  const chooseFormat = (id: string): void => {
+    const from = product?.formats.find((f) => f.id === formatId);
+    if (id === CUSTOM_FORMAT_ID && from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
+    setFormatId(id);
+  };
+  const customMm = formatId === CUSTOM_FORMAT_ID ? parseSize(size) : undefined;
+  const sizeMissing = formatId === CUSTOM_FORMAT_ID && !customMm;
 
   const spreads = product ? `${product.spreads.min}–${product.spreads.max}` : '';
 
@@ -52,7 +64,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
       nameRef.current?.focus();
       return;
     }
-    if (!profile) return;
+    if (!profile || sizeMissing) return;
     onCreate(
       createProject({
         name,
@@ -62,6 +74,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
         productId,
         formatId,
         ...(paper ? { paper } : {}),
+        ...(customMm ? { customMm } : {}),
       }),
     );
   };
@@ -154,14 +167,18 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
               className="input"
               spellCheck={false}
               value={formatId}
-              onChange={(e) => setFormatId(e.target.value)}
+              onChange={(e) => chooseFormat(e.target.value)}
             >
               {product?.formats.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
                 </option>
               ))}
+              <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
             </select>
+            {formatId === CUSTOM_FORMAT_ID && profile && (
+              <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+            )}
 
             <label htmlFor={field('paper')}>{t.paper}</label>
             <select
@@ -194,7 +211,11 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
           <button type="button" className="button" onClick={onCancel}>
             {t.cancel}
           </button>
-          <button type="submit" className="button button-primary" disabled={profiles.length === 0}>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={profiles.length === 0 || sizeMissing}
+          >
             {t.create}
           </button>
         </div>

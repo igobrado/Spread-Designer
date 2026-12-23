@@ -1,4 +1,4 @@
-import { getProduct, type LabProfile } from './lab';
+import { chosenFormat, CUSTOM_FORMAT_ID, getProduct, type LabProfile } from './lab';
 import { CURRENT_SCHEMA_VERSION, type Project } from './model';
 
 export const PROJECT_EXTENSION = 'sdalbum';
@@ -11,6 +11,8 @@ export interface NewProjectInput {
   productId: string;
   formatId: string;
   paper?: string;
+  /** Spread size when `formatId` is CUSTOM_FORMAT_ID. */
+  customMm?: [number, number];
 }
 
 /** Spacing between photos: SmartAlbums' "thin" gap is 8 pt ≈ 2.8 mm. */
@@ -21,7 +23,7 @@ export const DEFAULT_PHOTOS_PER_SPREAD = { min: 1, max: 6 } as const;
 export function createProject(input: NewProjectInput, id: string = crypto.randomUUID()): Project {
   const product = getProduct(input.profile, input.productId);
   if (!product) throw new Error(`Product "${input.productId}" not in profile "${input.profile.id}"`);
-  if (!product.formats.some((f) => f.id === input.formatId)) {
+  if (!chosenFormat(input.profile, input)) {
     throw new Error(`Format "${input.formatId}" not in product "${input.productId}"`);
   }
   const { defaults } = input.profile;
@@ -39,6 +41,7 @@ export function createProject(input: NewProjectInput, id: string = crypto.random
       productId: input.productId,
       formatId: input.formatId,
       ...(input.paper ? { paper: input.paper } : {}),
+      ...(input.formatId === CUSTOM_FORMAT_ID && input.customMm ? { customMm: input.customMm } : {}),
     },
     settings: {
       marginMm: defaults.marginMm,

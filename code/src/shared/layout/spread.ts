@@ -6,6 +6,7 @@ import type { FaceBox, FrameCrop, LayoutNode, RectMm } from '../model';
 import { affineOf, widthAt } from './affine';
 import { cropForCell, visibleArea } from './crop';
 import { fitTree } from './fit';
+import { layoutByRatios } from './grid';
 import { topologies } from './topologies';
 
 export interface LayoutPhoto {
@@ -20,6 +21,8 @@ export interface SpreadOptions {
   gapMm: number;
   /** Half-width of the fold zone around the zone's centre; 0 for layflat (no fold penalty). */
   gutterZoneMm: number;
+  /** Stretch the layout over the whole zone; photos are cropped to their cells. */
+  fill?: boolean;
   /** How many candidates to return (layout plus variants). Default 12. */
   maxCandidates?: number;
 }
@@ -109,6 +112,14 @@ function renumber(node: LayoutNode, photos: readonly LayoutPhoto[]): LayoutNode 
   return { ...node, children: node.children.map((c) => renumber(c, photos)) };
 }
 
+/** Gaps count as used space: only the area outside the fitted layout is empty. */
+function emptyShare(rects: Record<string, RectMm>, zone: RectMm): number {
+  const all = Object.values(rects);
+  const w = Math.max(...all.map((r) => r.x + r.w)) - Math.min(...all.map((r) => r.x));
+  const h = Math.max(...all.map((r) => r.y + r.h)) - Math.min(...all.map((r) => r.y));
+  return Math.max(0, 1 - (w * h) / (zone.w * zone.h));
+}
+
 function scoreFit(
   rects: Record<string, RectMm>,
   photos: readonly LayoutPhoto[],
@@ -166,11 +177,7 @@ function scoreFit(
     maxArea = Math.max(maxArea, a);
   });
 
-  // Gaps count as used space: only the area outside the fitted layout is empty.
-  const xs = Object.values(rects);
-  const boxW = Math.max(...xs.map((r) => r.x + r.w)) - Math.min(...xs.map((r) => r.x));
-  const boxH = Math.max(...xs.map((r) => r.y + r.h)) - Math.min(...xs.map((r) => r.y));
-  parts.empty = Math.max(0, 1 - (boxW * boxH) / (zone.w * zone.h));
+  parts.empty = emptyShare(rects, zone);
   parts.balance = Math.abs(2 * left - area) / area;
   const mean = area / photos.length;
   for (const a of areas) if (a < SMALL_CELL * mean) parts.smallCells += SMALL_CELL - a / mean;
@@ -203,15 +210,18 @@ export function layoutSpread(
 
   const scored = shortlist.map(({ tree, index }) => {
     const fit = fitTree(tree, aspect, zone, gap);
-    const { parts, crops } = scoreFit(fit.rects, photos, zone, options);
+    const rects = options.fill ? layoutByRatios(fit.tree, zone, gap).rects : fit.rects;
+    const { parts, crops } = scoreFit(rects, photos, zone, options);
+    // What whole photos would leave empty is what filling the zone has to crop: less is better.
+    if (options.fill) parts.empty = emptyShare(fit.rects, zone);
     const score = (Object.keys(WEIGHT) as (keyof ScoreParts)[]).reduce((s, k) => s + WEIGHT[k] * parts[k], 0);
-    return { fit, parts, crops, score, index };
+    return { fit, rects, parts, crops, score, index };
   });
   scored.sort((a, b) => a.score - b.score || a.index - b.index);
 
-  return scored.slice(0, options.maxCandidates ?? 12).map(({ fit, parts, crops, score }) => ({
+  return scored.slice(0, options.maxCandidates ?? 12).map(({ fit, rects, parts, crops, score }) => ({
     tree: renumber(fit.tree, photos),
-    rects: Object.fromEntries(photos.map((p, i) => [p.id, fit.rects[String(i)] as RectMm])),
+    rects: Object.fromEntries(photos.map((p, i) => [p.id, rects[String(i)] as RectMm])),
     crops,
     score,
     parts,

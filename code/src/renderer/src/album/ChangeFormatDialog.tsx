@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent, type JSX } from 'react';
 import { changeFormat } from '@shared/formatChange';
-import { getProduct, type LabProfile } from '@shared/lab';
+import { CUSTOM_FORMAT_ID, getProduct, type LabProfile } from '@shared/lab';
 import { strings } from '@shared/strings';
+import { CustomSizeFields, parseSize, type SizeText } from '../project/CustomSizeFields';
 import { useProjectStore } from '../project/store';
 
 const t = strings.changeFormat;
@@ -13,27 +14,45 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
   const [profileId, setProfileId] = useState(project?.lab.profileId ?? '');
   const [productId, setProductId] = useState(project?.lab.productId ?? '');
   const [formatId, setFormatId] = useState(project?.lab.formatId ?? '');
+  const [size, setSize] = useState<SizeText>(() => {
+    const [w, h] = project?.lab.customMm ?? [];
+    return [String(w ?? ''), String(h ?? '')];
+  });
   const [error, setError] = useState<string>();
   if (!project) return null;
 
   const current = props.profiles.find((p) => p.id === project.lab.profileId);
   const profile = props.profiles.find((p) => p.id === profileId);
   const product = profile ? getProduct(profile, productId) : undefined;
+  const customMm = formatId === CUSTOM_FORMAT_ID ? parseSize(size) : undefined;
+  const sizeMissing = formatId === CUSTOM_FORMAT_ID && !customMm;
   const unchanged =
     profileId === project.lab.profileId &&
     productId === project.lab.productId &&
-    formatId === project.lab.formatId;
+    formatId === project.lab.formatId &&
+    customMm?.join() === project.lab.customMm?.join();
 
   const chooseProduct = (p: LabProfile | undefined, next: string): void => {
     setProductId(next);
-    setFormatId(p ? (getProduct(p, next)?.formats[0]?.id ?? '') : '');
+    // An own size does not depend on the product.
+    if (formatId !== CUSTOM_FORMAT_ID) setFormatId(p ? (getProduct(p, next)?.formats[0]?.id ?? '') : '');
+  };
+  // An own size starts from the format chosen before it.
+  const chooseFormat = (next: string): void => {
+    const from = product?.formats.find((f) => f.id === formatId);
+    if (next === CUSTOM_FORMAT_ID && from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
+    setFormatId(next);
   };
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    if (!current || !profile || !product || unchanged) return;
+    if (!current || !profile || !product || unchanged || sizeMissing) return;
     try {
-      useProjectStore.getState().update((p) => changeFormat(p, current, { profile, productId, formatId }));
+      useProjectStore
+        .getState()
+        .update((p) =>
+          changeFormat(p, current, { profile, productId, formatId, ...(customMm ? { customMm } : {}) }),
+        );
       props.onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -90,14 +109,18 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
             id={`${id}-format`}
             className="input"
             value={formatId}
-            onChange={(e) => setFormatId(e.target.value)}
+            onChange={(e) => chooseFormat(e.target.value)}
           >
             {product?.formats.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
               </option>
             ))}
+            <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
           </select>
+          {formatId === CUSTOM_FORMAT_ID && profile && (
+            <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+          )}
         </div>
         <p className="form-hint">{t.note}</p>
         {error && (
@@ -109,7 +132,11 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
           <button type="button" className="button" onClick={props.onClose}>
             {t.cancel}
           </button>
-          <button type="submit" className="button button-primary" disabled={unchanged || !product}>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={unchanged || !product || sizeMissing}
+          >
             {t.apply}
           </button>
         </div>

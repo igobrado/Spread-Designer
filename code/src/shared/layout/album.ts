@@ -5,7 +5,7 @@
  */
 import type { Frame, LayoutNode, Photo, Spread } from '../model';
 import { sortPhotos } from '../photoBrowser';
-import { photoZone, printedSide } from './pages';
+import { photoZone, printedSide, type AlbumEnds } from './pages';
 import { layoutSpread, type LayoutPhoto, type SpreadCandidate } from './spread';
 import { MAX_PHOTOS_PER_SPREAD } from './topologies';
 
@@ -21,6 +21,8 @@ export interface AutoDesignOptions {
   /** Spread range of the product, for the warning. */
   productSpreads: { min: number; max: number };
   cameraOffsetsSec?: Record<string, number> | undefined;
+  /** Whether the first and last spread use both pages. */
+  ends?: AlbumEnds;
 }
 
 export type AutoDesignWarning =
@@ -41,6 +43,10 @@ export interface SpreadPlan {
   hero?: { index: number; side: 'left' | 'right' } | undefined;
 }
 
+/** How many of the first and last spread have one page. */
+const onePageSpreads = (ends: AlbumEnds): number =>
+  (ends.firstSpreadFull ? 0 : 1) + (ends.lastSpreadFull ? 0 : 1);
+
 /** Photos on one page: next to a hero, or on the first and last spread. */
 export function companionMax(max: number): number {
   return Math.max(1, Math.ceil(max / 2));
@@ -49,22 +55,23 @@ export function companionMax(max: number): number {
 /**
  * Splits `heroes` (one flag per photo, in capture order) into `spreads` runs. A run without a
  * hero holds min…max photos; a hero starts or ends its run, alone on its page, with up to
- * companionMax photos on the other page; two heroes may share a spread, one per page. The first
- * and last run have one page: up to companionMax photos, or one hero. Runs are kept as even as
+ * companionMax photos on the other page; two heroes may share a spread, one per page. Unless
+ * `ends` says otherwise, the first and last run have one page: up to companionMax photos, or one hero. Runs are kept as even as
  * possible per page. Undefined when the photos cannot fill exactly that many spreads.
  */
 export function planSpreads(
   heroes: readonly boolean[],
   spreads: number,
   perSpread: { min: number; max: number },
+  ends: AlbumEnds = {},
 ): SpreadPlan[] | undefined {
   const n = heroes.length;
   if (spreads < 1 || n < spreads) return undefined;
   const max = Math.min(perSpread.max, MAX_PHOTOS_PER_SPREAD);
   const min = Math.min(Math.max(1, perSpread.min), max);
   const companions = companionMax(max);
-  // The first and last spread have one page each, so together they count as one spread.
-  const ideal = n / Math.max(1, spreads - 1);
+  // A spread with one page counts as half a spread.
+  const ideal = n / Math.max(1, spreads - onePageSpreads(ends) / 2);
   const longest = Math.max(max, companions + 1);
 
   const heroPrefix = [0];
@@ -91,7 +98,7 @@ export function planSpreads(
     return undefined;
   };
 
-  const onePage = (k: number): boolean => printedSide(k - 1, spreads) !== undefined;
+  const onePage = (k: number): boolean => printedSide(k - 1, spreads, ends) !== undefined;
 
   // best[k][i]: cheapest way to put the first i photos into k spreads.
   const best: number[][] = Array.from({ length: spreads + 1 }, () => new Array<number>(n + 1).fill(Infinity));
@@ -128,12 +135,17 @@ export function planSpreads(
 }
 
 /** The feasible spread count closest to the target (ties go to the larger album). */
-function chooseCount(heroes: readonly boolean[], target: number, perSpread: { min: number; max: number }) {
+function chooseCount(
+  heroes: readonly boolean[],
+  target: number,
+  perSpread: { min: number; max: number },
+  ends: AlbumEnds,
+) {
   const n = heroes.length;
   for (let d = 0; d <= n; d++) {
     for (const count of [target + d, target - d]) {
       if (count < 1 || count > n) continue;
-      const plans = planSpreads(heroes, count, perSpread);
+      const plans = planSpreads(heroes, count, perSpread, ends);
       if (plans) return { count, plans };
     }
   }
@@ -178,11 +190,12 @@ export function autoDesign(
 
   const ordered = sortPhotos(photos, 'time', options.cameraOffsetsSec);
   const heroes = ordered.map((p) => Boolean(p.hero));
+  const ends = options.ends ?? {};
   const target = Math.max(1, Math.round(options.targetSpreads));
   // If min…max cannot be met exactly (e.g. 30 photos, exactly 4 per spread), allow smaller spreads.
   const chosen =
-    chooseCount(heroes, target, options.photosPerSpread) ??
-    chooseCount(heroes, target, { min: 1, max: options.photosPerSpread.max });
+    chooseCount(heroes, target, options.photosPerSpread, ends) ??
+    chooseCount(heroes, target, { min: 1, max: options.photosPerSpread.max }, ends);
   if (!chosen) return { spreads: [], warnings };
   const { count, plans } = chosen;
   if (count !== options.targetSpreads)
@@ -196,7 +209,7 @@ export function autoDesign(
     photoZone(options.canvas, side, options.marginMm, options.gutterZoneMm);
 
   const spreads = plans.map((plan, index): Spread => {
-    const onlySide = printedSide(index, plans.length);
+    const onlySide = printedSide(index, plans.length, ends);
     const group = ordered.slice(plan.start, plan.end).map(toLayoutPhoto);
     const heroCount = group.filter((p) => p.hero).length;
 
@@ -246,14 +259,15 @@ export function autoDesign(
 
 /**
  * Suggested spread count for a number of photos: the middle of min…max per spread, within the
- * product. One more than that needs, since the first and last spread have one page each.
+ * product. One more than that needs when the first or last spread has only one page.
  */
 export function suggestedSpreads(
   photoCount: number,
   perSpread: { min: number; max: number },
   productSpreads: { min: number; max: number },
+  ends: AlbumEnds = {},
 ): number {
   const perSpreadAvg = (perSpread.min + perSpread.max) / 2;
-  const wanted = Math.ceil(photoCount / Math.max(1, perSpreadAvg)) + 1;
+  const wanted = Math.ceil(photoCount / Math.max(1, perSpreadAvg)) + Math.ceil(onePageSpreads(ends) / 2);
   return Math.min(productSpreads.max, Math.max(productSpreads.min, wanted));
 }

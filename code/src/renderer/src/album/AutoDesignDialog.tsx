@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
-import { getProduct, spreadSizeMm, type LabProfile } from '@shared/lab';
+import { chosenSizeMm, getProduct, type LabProfile } from '@shared/lab';
 import { MAX_PHOTOS_PER_SPREAD, suggestedSpreads } from '@shared/layout';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
@@ -31,11 +31,14 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
         photoCount,
         { min: settings?.photosPerSpread.min ?? 1, max: settings?.photosPerSpread.max ?? 6 },
         range,
+        settings,
       ),
     ),
   );
   const [margin, setMargin] = useState(String(settings?.marginMm ?? 10));
   const [gap, setGap] = useState(String(settings?.gapMm ?? 3));
+  const [firstFull, setFirstFull] = useState(Boolean(settings?.firstSpreadFull));
+  const [lastFull, setLastFull] = useState(Boolean(settings?.lastSpreadFull));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string>();
   const firstRef = useRef<HTMLInputElement>(null);
@@ -62,7 +65,8 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
     setRunning(true);
     setError(undefined);
     try {
-      const size = spreadSizeMm(profile, project.lab.productId, project.lab.formatId);
+      const size = chosenSizeMm(profile, project.lab);
+      const ends = { firstSpreadFull: firstFull, lastSpreadFull: lastFull };
       const photosPerSpread = { min: values.min, max: values.max };
       const result = await runAutoDesign(project.photos, {
         canvas: { w: size.width, h: size.height },
@@ -73,11 +77,12 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
         targetSpreads: values.spreads,
         productSpreads: range,
         cameraOffsetsSec: project.settings.cameraOffsetsSec,
+        ends,
       });
       // One update: settings and spreads change together (one undo step once undo exists).
       useProjectStore.getState().update((p) => ({
         ...p,
-        settings: { ...p.settings, marginMm: values.margin, gapMm: values.gap, photosPerSpread },
+        settings: { ...p.settings, marginMm: values.margin, gapMm: values.gap, photosPerSpread, ...ends },
         spreads: result.spreads,
       }));
       useAlbumStore.setState({ warnings: result.warnings });
@@ -132,6 +137,17 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
             {numberInput('max', t.maxPhotos, max, setMax)}
             {numberInput('margin', t.margin, margin, setMargin, 0.5)}
             {numberInput('gap', t.gap, gap, setGap, 0.5)}
+            <span>{t.bothPages}</span>
+            <span className="form-checks">
+              <label className="field-inline">
+                <input type="checkbox" checked={firstFull} onChange={(e) => setFirstFull(e.target.checked)} />
+                {t.firstSpread}
+              </label>
+              <label className="field-inline">
+                <input type="checkbox" checked={lastFull} onChange={(e) => setLastFull(e.target.checked)} />
+                {t.lastSpread}
+              </label>
+            </span>
           </div>
         )}
         {project && project.spreads.length > 0 && (

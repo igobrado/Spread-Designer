@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { LabProfile } from '@shared/lab';
-import { getFormat, getProduct } from '@shared/lab';
+import { chosenFormat, getProduct } from '@shared/lab';
 import { strings } from '@shared/strings';
 import { useEditorStore, type AppModule } from '../editor/editorStore';
 import { useProjectStore, type SaveState } from '../project/store';
@@ -79,10 +79,7 @@ export function TopBar(props: {
   const canRedo = useProjectStore((s) => s.canRedo);
   const module = useEditorStore((s) => s.module);
   const product = project && props.profile ? getProduct(props.profile, project.lab.productId) : undefined;
-  const format =
-    project && props.profile
-      ? getFormat(props.profile, project.lab.productId, project.lab.formatId)
-      : undefined;
+  const format = project && props.profile ? chosenFormat(props.profile, project.lab) : undefined;
 
   return (
     <header className="topbar">

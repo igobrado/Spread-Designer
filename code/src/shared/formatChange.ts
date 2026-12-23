@@ -3,8 +3,8 @@
  * tree and are fitted to the new zone; free frames and text are scaled proportionally and kept
  * inside the safe zone.
  */
-import { getProduct, spreadSizeMm, type LabProfile } from './lab';
-import { clampCrop, fitTree, photoZone, printedSide } from './layout';
+import { chosenSizeMm, CUSTOM_FORMAT_ID, getProduct, type LabProfile } from './lab';
+import { clampCrop, fitGrid, photoZone, printedSide } from './layout';
 import type { Frame, Project, RectMm, Spread, TextBox } from './model';
 import { photoMap } from './spreadEdit';
 
@@ -27,15 +27,20 @@ export interface FormatChange {
   profile: LabProfile;
   productId: string;
   formatId: string;
+  /** Spread size when `formatId` is CUSTOM_FORMAT_ID. */
+  customMm?: [number, number];
 }
+
+/** A free frame this close to the edge of the canvas was put on it. */
+const AT_EDGE_MM = 0.5;
 
 /**
  * The project in another product or format. Throws if the profile does not have it. The fold
  * zone follows the new binding's default when the binding changes; other settings stay.
  */
 export function changeFormat(project: Project, from: LabProfile, to: FormatChange): Project {
-  const oldSize = spreadSizeMm(from, project.lab.productId, project.lab.formatId);
-  const newSize = spreadSizeMm(to.profile, to.productId, to.formatId);
+  const oldSize = chosenSizeMm(from, project.lab);
+  const newSize = chosenSizeMm(to.profile, to);
   const oldProduct = getProduct(from, project.lab.productId);
   const newProduct = getProduct(to.profile, to.productId);
   if (!newProduct) throw new Error(`Product "${to.productId}" not in profile "${to.profile.id}"`);
@@ -44,7 +49,7 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
     oldProduct?.binding === newProduct.binding
       ? project.settings
       : { ...project.settings, gutterZoneMm: to.profile.defaults.gutterZoneMm[newProduct.binding] };
-  const { paper, ...lab } = project.lab;
+  const { paper, customMm: _, ...lab } = project.lab;
   const keepPaper = paper !== undefined && newProduct.papers.includes(paper);
 
   const canvas = { w: newSize.width, h: newSize.height };
@@ -57,14 +62,24 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
     const photo = f.photoId ? photos.get(f.photoId) : undefined;
     return { ...f, rect, crop: photo ? clampCrop(photo, rect, f.crop) : f.crop };
   };
+  /** Frames on the edge of the spread stay on it; the others stay inside the safe zone. */
+  const scaleFree = (r: RectMm, safe: RectMm): RectMm =>
+    r.x <= AT_EDGE_MM ||
+    r.y <= AT_EDGE_MM ||
+    r.x + r.w >= oldSize.width - AT_EDGE_MM ||
+    r.y + r.h >= oldSize.height - AT_EDGE_MM
+      ? { x: r.x * sx, y: r.y * sy, w: r.w * sx, h: r.h * sy }
+      : scaleInto(r, sx, sy, scale, safe);
   const scaleText = (t: TextBox, safe: RectMm): TextBox => ({
     ...t,
     rect: scaleInto(t.rect, sx, sy, scale, safe),
   });
 
   const spreads = project.spreads.map((spread, index): Spread => {
-    const side = printedSide(index, project.spreads.length);
-    const zone = photoZone(canvas, side, settings.marginMm, settings.gutterZoneMm);
+    const side = printedSide(index, project.spreads.length, settings);
+    const zone = spread.toEdge
+      ? photoZone(canvas, side, 0, 0)
+      : photoZone(canvas, side, settings.marginMm, settings.gutterZoneMm);
     const safe = photoZone(canvas, side, settings.safeZoneMm, settings.gutterZoneMm);
     const texts = spread.texts.map((t) => scaleText(t, safe));
     if (spread.mode === 'grid' && spread.tree) {
@@ -74,7 +89,7 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
         const p = f?.photoId ? photos.get(f.photoId) : undefined;
         return p ? p.widthPx / p.heightPx : f ? f.rect.w / f.rect.h : 1;
       };
-      const fit = fitTree(spread.tree, aspect, zone, settings.gapMm);
+      const fit = fitGrid(spread.tree, aspect, zone, settings.gapMm, Boolean(spread.toEdge));
       return {
         ...spread,
         tree: fit.tree,
@@ -84,7 +99,7 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
     }
     return {
       ...spread,
-      frames: spread.frames.map((f) => recrop(f, scaleInto(f.rect, sx, sy, scale, safe))),
+      frames: spread.frames.map((f) => recrop(f, scaleFree(f.rect, safe))),
       texts,
     };
   });
@@ -97,6 +112,7 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
       productId: to.productId,
       formatId: to.formatId,
       ...(keepPaper ? { paper } : {}),
+      ...(to.formatId === CUSTOM_FORMAT_ID && to.customMm ? { customMm: to.customMm } : {}),
     },
     settings,
     spreads,

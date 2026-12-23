@@ -129,7 +129,7 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
           key={spread.id}
           spread={spread}
           index={i}
-          pages={td.pages(printedPages(i, count))}
+          pages={td.pages(printedPages(i, count, project.settings))}
           current={i === current}
           lowDpi={low.has(i)}
           selectedFrameId={i === current ? selectedFrameId : undefined}

@@ -193,5 +193,5 @@ describe('moving a photo to another spread', () => {
 });
 
 it('numbers printed pages from the right page of the first spread', () => {
-  expect([0, 1, 2, 3].map((i) => printedPages(i, 4))).toEqual([[1], [2, 3], [4, 5], [6]]);
+  expect([0, 1, 2, 3].map((i) => printedPages(i, 4, {}))).toEqual([[1], [2, 3], [4, 5], [6]]);
 });

@@ -12,7 +12,7 @@ import {
   photoCount,
   saveTemplate,
 } from '@shared/albumEdit';
-import { settleEnds } from '@shared/albumEnds';
+import { setSpreadFull, settleEnds } from '@shared/albumEnds';
 import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
 import { guidesFor } from '@shared/guides';
 import { addTextBox, DEFAULT_TEXT } from '@shared/text';
@@ -21,6 +21,7 @@ import {
   gridContext,
   gridPhotos,
   removeFrame,
+  setToEdge,
   spreadPhotos,
   spreadSide,
 } from '@shared/spreadEdit';
@@ -44,6 +45,7 @@ async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: stri
   return layoutCandidates(photos, ctx.zone, {
     gapMm: ctx.gapMm,
     gutterZoneMm: ctx.gutterZoneMm,
+    fill: ctx.fill,
     maxCandidates: max,
   });
 }
@@ -121,7 +123,7 @@ export async function loadVariants(canvas: Canvas): Promise<SpreadCandidate[] | 
   const spread = project?.spreads[useEditorStore.getState().spreadIndex];
   if (!project || !spread || spread.mode !== 'grid' || !spread.tree) return undefined;
   const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
-  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}`;
+  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}@${Boolean(spread.toEdge)}`;
   if (variants?.spreadId !== spread.id || variants.key !== key) {
     const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
     if (!candidates) return undefined;
@@ -190,11 +192,23 @@ export async function toggleSpreadMode(canvas: Canvas): Promise<void> {
         await layoutCandidates(photos, ctx.zone, {
           gapMm: ctx.gapMm,
           gutterZoneMm: ctx.gutterZoneMm,
+          fill: ctx.fill,
           maxCandidates: 1,
         })
       )[0]
     : undefined;
   update((p) => toGridMode(p, spread.id, best));
+}
+
+/** Lays the open grid spread out to the page edge, or back inside the margin. */
+export function setOpenToEdge(toEdge: boolean, canvas: Canvas): void {
+  const spread = openSpread();
+  if (spread) useProjectStore.getState().update((p) => setToEdge(p, spread.id, toEdge, canvas));
+}
+
+/** Uses both pages of the first or last spread, or only one. */
+export function setEndFull(end: 'first' | 'last', full: boolean, canvas: Canvas): void {
+  useProjectStore.getState().update((p) => setSpreadFull(p, end, full, canvas));
 }
 
 /** Moves the selected frame one layer up or down (free mode). */

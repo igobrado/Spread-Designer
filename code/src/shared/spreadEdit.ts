@@ -7,7 +7,7 @@ import {
   boundsOf,
   clampCrop,
   cropForCell,
-  fitTree,
+  fitGrid,
   layoutByRatios,
   MAX_PHOTOS_PER_SPREAD,
   photoZone,
@@ -28,12 +28,14 @@ export interface GridContext {
   gapMm: number;
   /** Fold zone either side of the centre; 0 for layflat and one-page spreads. */
   gutterZoneMm: number;
+  /** The spread is laid out to the page edge: the grid fills the zone and photos are cropped. */
+  fill: boolean;
 }
 
 /** The only printed page of a spread: the album's first and last spread have one (see pages.ts). */
 export function spreadSide(project: Project, spreadId: string): Side | undefined {
   const index = project.spreads.findIndex((s) => s.id === spreadId);
-  return printedSide(index, project.spreads.length);
+  return printedSide(index, project.spreads.length, project.settings);
 }
 
 export function gridContext(
@@ -43,8 +45,10 @@ export function gridContext(
 ): GridContext {
   const s = project.settings;
   const side = spreadSide(project, spreadId);
+  const fill = Boolean(project.spreads.find((sp) => sp.id === spreadId)?.toEdge);
   return {
-    zone: photoZone(canvas, side, s.marginMm, s.gutterZoneMm),
+    zone: fill ? photoZone(canvas, side, 0, 0) : photoZone(canvas, side, s.marginMm, s.gutterZoneMm),
+    fill,
     gapMm: s.gapMm,
     gutterZoneMm: side ? 0 : s.gutterZoneMm,
   };
@@ -171,7 +175,7 @@ function refit(
     return { ...rest, frames };
   }
   const byId = new Map(frames.map((f) => [f.id, f]));
-  const fit = fitTree(
+  const fit = fitGrid(
     tree,
     (id) => {
       const f = byId.get(id);
@@ -179,6 +183,7 @@ function refit(
     },
     ctx.zone,
     ctx.gapMm,
+    ctx.fill,
   );
   return { ...spread, tree: fit.tree, frames: placeFrames(frames, fit.rects, photos) };
 }
@@ -305,5 +310,37 @@ export function setFrameLook(
       next.border?.widthMm === frame.border?.widthMm &&
       next.border?.color === frame.border?.color;
     return same ? spread : { ...spread, frames: spread.frames.map((f) => (f.id === frameId ? next : f)) };
+  });
+}
+
+/**
+ * Lays a grid spread out to the edge of its printed pages, or back inside the margin with whole
+ * photos. The arrangement stays; crops the user zoomed or turned are kept as far as they cover.
+ */
+export function setToEdge(
+  project: Project,
+  spreadId: string,
+  toEdge: boolean,
+  canvas: { w: number; h: number },
+): Project {
+  const flagged = withSpread(project, spreadId, (spread) => {
+    if (spread.mode !== 'grid' || Boolean(spread.toEdge) === toEdge) return spread;
+    const { toEdge: _, ...rest } = spread;
+    return toEdge ? { ...rest, toEdge } : rest;
+  });
+  if (flagged === project) return project;
+  const photos = photoMap(project);
+  const ctx = gridContext(flagged, canvas, spreadId);
+  return withSpread(flagged, spreadId, (spread) => {
+    if (!spread.tree) return spread;
+    const fitted = refit(spread, spread.tree, spread.frames, photos, ctx);
+    return {
+      ...fitted,
+      frames: fitted.frames.map((f) => {
+        const photo = f.photoId ? photos.get(f.photoId) : undefined;
+        const untouched = f.crop.zoom === 1 && f.crop.rotation === 0;
+        return photo && untouched ? { ...f, crop: cropForCell(photo, f.rect.w / f.rect.h) } : f;
+      }),
+    };
   });
 }

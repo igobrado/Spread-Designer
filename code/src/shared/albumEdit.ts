@@ -3,7 +3,7 @@
  * spread's layout as a template and apply it to another spread. Pure, one undo step each.
  */
 import { withLook } from './frameLook';
-import { cropForCell, fitTree } from './layout';
+import { cropForCell, fitGrid } from './layout';
 import type { Frame, LayoutNode, LayoutTemplate, Project, Spread } from './model';
 import {
   gridContext,
@@ -152,7 +152,7 @@ export function applyTemplate(
       const p = photoOfCell.get(id);
       return p ? p.widthPx / p.heightPx : 1;
     };
-    const { tree, rects } = fitTree(remap(template.tree), aspectOf, ctx.zone, ctx.gapMm);
+    const { tree, rects } = fitGrid(remap(template.tree), aspectOf, ctx.zone, ctx.gapMm, ctx.fill);
     const frames: Frame[] = ordered.map((p, i) => {
       const id = frameIdOfCell.get(String(i)) as string;
       const old = byPhoto.get(p.id);

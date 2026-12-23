@@ -94,7 +94,7 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
             >
               <SpreadThumbPaper
                 spread={spread}
-                side={printedSide(i, project.spreads.length)}
+                side={printedSide(i, project.spreads.length, project.settings)}
                 photos={photos}
                 canvas={canvas}
                 background={project.settings.background}

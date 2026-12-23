@@ -3,7 +3,9 @@
  * `ratios`, dividers between children, and crops that always cover their frame.
  */
 import type { FrameCrop, LayoutNode, RectMm } from '../model';
+import type { AspectOf } from './affine';
 import { visibleArea } from './crop';
+import { fitTree } from './fit';
 
 /** Smallest frame side a divider may leave. */
 export const MIN_CELL_MM = 15;
@@ -227,4 +229,19 @@ export function photoPlacement(
   const originX = crop.cx * width;
   const originY = crop.cy * height;
   return { left: frame.w / 2 - originX, top: frame.h / 2 - originY, width, height, originX, originY, cover };
+}
+
+/**
+ * A tree fitted to `zone` with every photo whole (`fitTree`), or with `fill` stretched over all of
+ * it: gaps stay equal and the cells get other shapes than their photos, which are then cropped.
+ */
+export function fitGrid(
+  tree: LayoutNode,
+  aspectOf: AspectOf,
+  zone: RectMm,
+  gap: number,
+  fill: boolean,
+): { tree: LayoutNode; rects: Record<string, RectMm> } {
+  const fit = fitTree(tree, aspectOf, zone, gap);
+  return fill ? { tree: fit.tree, rects: layoutByRatios(fit.tree, zone, gap).rects } : fit;
 }

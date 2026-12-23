@@ -51,7 +51,7 @@ describe('changing the format (L4)', () => {
     const after = changeFormat(before, profile, { profile, productId: 'soft-book', formatId: '20x20' });
     expect(after.lab.formatId).toBe('20x20');
     for (const [i, spread] of after.spreads.entries()) {
-      const side = printedSide(i, after.spreads.length);
+      const side = printedSide(i, after.spreads.length, after.settings);
       const safe = guidesFor({ w: 384, h: 210 }, after.settings, side).safe;
       for (const f of spread.frames) expect(inside(f.rect, safe), `${spread.id}/${f.id}`).toBe(true);
       for (const t of spread.texts) expect(inside(t.rect, safe)).toBe(true);

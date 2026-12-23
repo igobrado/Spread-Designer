@@ -1,5 +1,5 @@
 /** Lab profiles (architecture §5): products and exact spread sizes from the lab's specification. */
-import type { Mm } from './model';
+import type { Mm, Project } from './model';
 
 export type Binding = 'magazine' | 'layflat';
 
@@ -52,6 +52,43 @@ export function getProduct(profile: LabProfile, productId: string): LabProduct |
 
 export function getFormat(profile: LabProfile, productId: string, formatId: string): LabFormat | undefined {
   return getProduct(profile, productId)?.formats.find((f) => f.id === formatId);
+}
+
+/** `formatId` of a project with its own spread size; never the id of a profile's format (see `slug`). */
+export const CUSTOM_FORMAT_ID = '$custom';
+export const MIN_SPREAD_MM: Mm = 50;
+export const MAX_SPREAD_MM: Mm = 2000;
+
+export const isValidCustomSize = (size: readonly number[]): boolean =>
+  size.length === 2 && size.every((v) => Number.isFinite(v) && v >= MIN_SPREAD_MM && v <= MAX_SPREAD_MM);
+
+/** An own spread size as a format; its pixels follow from the lab's DPI. */
+export function customFormat(profile: Pick<LabProfile, 'dpi'>, size: readonly [Mm, Mm]): LabFormat {
+  const px = (mm: Mm): number => Math.round(mmToPx(mm, profile.dpi));
+  return {
+    id: CUSTOM_FORMAT_ID,
+    name: `${size[0]} × ${size[1]} mm`,
+    spreadMm: [size[0], size[1]],
+    spreadPx: [px(size[0]), px(size[1])],
+  };
+}
+
+export type FormatChoice = Pick<Project['lab'], 'productId' | 'formatId' | 'customMm'>;
+
+/** The format of a project: its own size, or the one it names in the profile. */
+export function chosenFormat(profile: LabProfile, choice: FormatChoice): LabFormat | undefined {
+  if (choice.formatId !== CUSTOM_FORMAT_ID) return getFormat(profile, choice.productId, choice.formatId);
+  return choice.customMm && isValidCustomSize(choice.customMm)
+    ? customFormat(profile, choice.customMm)
+    : undefined;
+}
+
+/** Spread size in mm of a project; throws if the profile does not contain its format. */
+export function chosenSizeMm(profile: LabProfile, choice: FormatChoice): { width: Mm; height: Mm } {
+  const format = chosenFormat(profile, choice);
+  if (!format)
+    throw new Error(`Format "${choice.formatId}" of product "${choice.productId}" not in "${profile.id}"`);
+  return { width: format.spreadMm[0], height: format.spreadMm[1] };
 }
 
 /** Spread size in mm for a product format; throws if the profile does not contain it. */
