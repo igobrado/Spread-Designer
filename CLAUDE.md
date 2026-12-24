@@ -1,30 +1,28 @@
 # Spread Designer: upute za implementaciju
 
-Desktop aplikacija za dizajn albuma vjenčanja (Electron + TypeScript + React), za macOS i Windows, za vlastiti studio. Popis funkcionalnosti i arhitektura su odobreni; tvoj posao je implementirati taskove iz `feature_list/tasks/` jedan po jedan.
+Desktop aplikacija za dizajn albuma vjenčanja (Electron + TypeScript + React), za macOS i Windows, za vlastiti studio. Radi se po korisnikovim zahtjevima; zasebnog popisa taskova nema.
 
-## Dokumenti
+## Gdje je što
 
-| Dokument | Sadržaj |
+| Mjesto | Sadržaj |
 | --- | --- |
-| `feature_list/00-feature-list.md` | Odobrene funkcionalnosti s ID-evima (P1, A3, E6…) i fazom (MVP, Kasnije, Izbaci) |
-| `feature_list/architecture/00-architecture.md` | Arhitektura: procesi, model, layout engine, izvoz, struktura koda |
-| `feature_list/architecture/lab-fravero-prophoto.md` | Lab profil: formati, dimenzije, margina, sigurna zona, pregib |
-| `feature_list/architecture/presets/fravero-prophoto.json` | Isti profil kao podatak za aplikaciju |
-| `feature_list/tasks/00-INDEX.md` | Popis taskova po fazama, statusi, odstupanja |
+| `README.md` | Upute za korisnike, instalacija, izdavanje na GitHubu |
+| `code/src/main`, `preload`, `renderer`, `workers` | Procesi aplikacije |
+| `code/src/shared/` | Model, layout engine, lab profili, IPC tipovi, tekstovi sučelja (`strings.ts`) |
+| `code/resources/presets/` | Ugrađeni lab profili: formati, dimenzije, margina, sigurna zona, pregib |
 
 ## Kako raditi
 
-1. Otvori `feature_list/tasks/00-INDEX.md` i uzmi **prvi task sa statusom** `todo` čije su ovisnosti `done`.
-2. Pročitaj cijeli task, zatim sekcije arhitekture na koje se poziva.
-3. U indeksu postavi status na `in-progress`.
-4. Implementiraj **samo opseg tog taska**. Ono što task navodi pod "Nije u opsegu" ne diraj.
-5. Prođi sve "Kriterije prihvaćanja" i pokreni naredbe iz "Verifikacije". Ako nešto ne prolazi, popravi; ne označavaj kao gotovo.
-6. Postavi status na `done`, dopiši kratku bilješku (1–3 retka, što je bitno za sljedeće taskove) i napravi **jedan commit**: `Task NN: <kratak opis>`.
+1. Prije izmjene pročitaj postojeći kod i testove za taj dio.
+2. Implementiraj **samo ono što je zatraženo**.
+3. Novo ponašanje pokrij testom i pokreni provjere. Ako nešto ne prolazi, popravi; ne označavaj kao gotovo.
+4. Ako se mijenja nešto što korisnik vidi, uskladi `README.md`.
+5. Jedan commit po zahtjevu, s kratkim opisom na hrvatskom.
 
 ## Pravila
 
-- Kod aplikacije je u `code/`. Sve naredbe se pokreću iz te mape preko `npm run …` (popis dolje). Node je na hostu (WSL2, nvm); Docker se ne koristi.
-- Ne uvodi nove ovisnosti mimo arhitekture §2 bez razloga; ako moraš, zapiši ih u "Odstupanja" u indeksu taskova.
+- Kod aplikacije je u `code/`. Sve naredbe se pokreću iz te mape preko `npm run …` (popis dolje). Node je na hostu, verzija 24; Docker se ne koristi. Na Nodeu 26 padaju testovi uvoza i EXIF-a te `performance.spec` (greška u `exifr`), iako je kod ispravan.
+- Ne uvodi nove ovisnosti bez razloga; ako moraš, obrazloži ih u poruci commita.
 - Electron, `sharp`, `onnxruntime-node` i `electron-vite` se brzo mijenjaju. Za API koji nije trivijalan (utilityProcess, protokoli, `contextBridge`, sandbox, nativni moduli) provjeri dokumentaciju **instalirane** verzije (`node_modules/…`, electronjs.org/docs) prije pisanja.
 - **Sigurnost renderera:** `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. Renderer ne čita disk; sve ide kroz tipizirani API u `preload` i protokol `sdimg://`.
 - **Model je u milimetrima.** Pikseli samo pri prikazu i izvozu (`px = mm / 25,4 × dpi`). Dimenzije formata samo iz lab profila, nikad hardkodirane.
@@ -32,7 +30,7 @@ Desktop aplikacija za dizajn albuma vjenčanja (Electron + TypeScript + React), 
 - Teški posao (EXIF, sličice, lica, izvoz) ide u `utilityProcess` workere, raspored albuma u Web Worker. Main i renderer ne blokiraju.
 - Sučelje je **samo na engleskom**. Tekstovi su u jednoj datoteci s ključevima, ne razbacani po komponentama.
 - Boje, razmaci i veličine fonta samo iz tokena teme (CSS varijable); tamna i svijetla tema moraju raditi.
-- Ako je nešto u tasku nejasno ili kontradiktorno, odaberi najjednostavnije rješenje koje zadovoljava kriterije prihvaćanja i zapiši ga u "Odstupanja" indeksa. Ne izmišljaj nove funkcionalnosti.
+- Ako je nešto u zahtjevu nejasno, odaberi najjednostavnije rješenje koje ga zadovoljava i reci korisniku što si odabrao. Ne izmišljaj nove funkcionalnosti.
 - Prije commita: `npm run lint && npm run typecheck && npm test`.
 
 ## Testovi
@@ -49,7 +47,7 @@ Desktop aplikacija za dizajn albuma vjenčanja (Electron + TypeScript + React), 
 
 ## Agent harness
 
-U `tools/agent-harness/` (lokalno, nije u gitu) su kopije skillova [agent-skills](https://github.com/addyosmani/agent-skills) i [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill). Služe kao referenca. **Ovaj CLAUDE.md i `feature_list/` imaju prednost pred skillovima:** spec je arhitektura, plan je indeks taskova (ne stvaraj `SPEC.md` ni `tasks/plan.md`), jedan commit po tasku, a palete i fontovi iz skillova ne zamjenjuju tokene teme. Pip/npx instalacije iz skillova ne pokreći.
+U `tools/agent-harness/` (lokalno, nije u gitu) su kopije skillova [agent-skills](https://github.com/addyosmani/agent-skills) i [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill). Služe kao referenca. **Ovaj CLAUDE.md ima prednost pred skillovima:** ne stvaraj `SPEC.md` ni `tasks/plan.md`, a palete i fontovi iz skillova ne zamjenjuju tokene teme. Pip/npx instalacije iz skillova ne pokreći.
 
 ## Naredbe (iz `code/`)
 
