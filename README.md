@@ -16,6 +16,14 @@ The installers are on the **[Releases](https://github.com/igobrado/Spread-Design
 
 Both Mac versions need macOS 12 or newer. To see which Mac you have, open the Apple menu → **About This Mac**: it shows either an Apple chip or an Intel processor. There is no separate build for Windows on ARM, and none for Linux.
 
+### Mac: the app is damaged and can't be opened
+
+If macOS shows this error, the app is not actually damaged: macOS blocks it because it is not signed with an Apple certificate. Drag the app to **Applications**, run this in Terminal, then open the app again:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Spread Designer.app"
+```
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/app-light.png">
   <img alt="Spread Designer: the spread in the middle, properties on the right, spreads and photos at the bottom" src="docs/images/app-dark.png">
@@ -147,11 +155,7 @@ The app is not signed with an Apple or Microsoft certificate, so both systems sh
    - **macOS 12–14:** right-click (or Control-click) the app → **Open** → **Open**.
 4. From then on the app opens normally.
 
-If macOS says the app is "damaged", run this in Terminal:
-
-```sh
-xattr -dr com.apple.quarantine "/Applications/Spread Designer.app"
-```
+If macOS says the app is "damaged", see [the fix](#mac-the-app-is-damaged-and-cant-be-opened).
 
 ### Updates
 
