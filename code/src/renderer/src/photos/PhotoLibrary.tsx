@@ -28,8 +28,11 @@ export function LibraryPanel(props: { onCameraClocks(): void }): JSX.Element {
       <section className="panel-section">
         <h2 className="section-title">{tl.catalog}</h2>
         <UsageTabs counts={counts} />
-        <button className="button" onClick={() => void startImport()} disabled={importing}>
+        <button className="button" onClick={() => void startImport('files')} disabled={importing}>
           {strings.import.button}
+        </button>
+        <button className="button" onClick={() => void startImport('folders')} disabled={importing}>
+          {strings.import.folderButton}
         </button>
       </section>
       <section className="panel-section">
@@ -77,9 +80,14 @@ export function PhotoLibrary(): JSX.Element {
       {photos.length === 0 && !importing && (
         <div className="welcome">
           <p className="empty">{strings.empty.photos}</p>
-          <button className="button button-primary" onClick={() => void startImport()}>
-            {strings.import.button}
-          </button>
+          <div className="welcome-actions">
+            <button className="button button-primary" onClick={() => void startImport('files')}>
+              {strings.import.button}
+            </button>
+            <button className="button" onClick={() => void startImport('folders')}>
+              {strings.import.folderButton}
+            </button>
+          </div>
         </div>
       )}
       {photos.length > 0 && visible.length === 0 && (

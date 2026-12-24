@@ -45,7 +45,7 @@ const api: RendererApi = {
     },
   },
   photos: {
-    import: (paths) => ipcRenderer.invoke(IpcChannel.photosImport, paths) as Promise<number | null>,
+    import: (from) => ipcRenderer.invoke(IpcChannel.photosImport, from) as Promise<number | null>,
     onImportEvent: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, e: ImportEvent): void => listener(e);
       ipcRenderer.on(IpcChannel.photosImportEvent, handler);

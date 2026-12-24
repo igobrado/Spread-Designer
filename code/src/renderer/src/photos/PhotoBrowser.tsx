@@ -65,9 +65,13 @@ export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
     >
       <PhotosResizer />
       <div className="photo-toolbar">
-        <button className="button" onClick={() => void startImport()} disabled={importing}>
+        <button className="button" onClick={() => void startImport('files')} disabled={importing}>
           <Icon name="plus" />
-          {strings.dock.import}
+          {strings.dock.importPhotos}
+        </button>
+        <button className="button" onClick={() => void startImport('folders')} disabled={importing}>
+          <Icon name="folder" />
+          {strings.dock.importFolder}
         </button>
         <button className="button" onClick={props.onAutoDesign} data-testid="auto-design">
           <Icon name="sparkle" />

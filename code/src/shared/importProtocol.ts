@@ -3,6 +3,9 @@ import type { FaceBox, Photo } from './model';
 
 export const IMPORT_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.tif', '.tiff'] as const;
 
+/** Paths of files and folders, or what to ask the user for. */
+export type ImportSource = string[] | 'files' | 'folders';
+
 export const THUMB_SIZE_PX = 320;
 export const PREVIEW_SIZE_PX = 2560;
 

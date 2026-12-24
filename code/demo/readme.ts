@@ -123,6 +123,7 @@ test('layouts', async ({ app, page, rec, photos }) => {
   rec.start();
   await rec.pause();
   const variants = page.getByTestId('layout-variant');
+  await rec.click(page.getByTestId('layouts-toggle'));
   await variants.first().waitFor();
   for (const i of [1, 2, 0]) {
     if ((await variants.count()) > i) await rec.click(variants.nth(i));

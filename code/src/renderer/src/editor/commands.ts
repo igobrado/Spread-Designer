@@ -239,6 +239,34 @@ export function addSpreadAfterCurrent(canvas: Canvas): void {
   editor.setSpread(at);
 }
 
+/**
+ * Adds a spread at the end of the album with this photo on it and opens it: one undo step. A photo
+ * dragged off another spread (`fromSpreadId`) moves here.
+ */
+export async function addSpreadWithPhoto(
+  photoId: string,
+  canvas: Canvas,
+  fromSpreadId?: string,
+): Promise<void> {
+  const { project, update } = useProjectStore.getState();
+  if (!project) return;
+  const locked = project.spreads
+    .find((s) => s.id === fromSpreadId)
+    ?.frames.some((f) => f.photoId === photoId && f.locked);
+  if (locked) return useEditorStore.getState().showNotice(strings.frame.locked);
+  const id = crypto.randomUUID();
+  const withNew = (p: Project): Project => settleEnds(p, addSpread(p, p.spreads.length, id), canvas);
+  const next = withNew(project);
+  const photos = gridPhotos(next, id, photoId);
+  const best = photos && (await findBest(photos, gridContext(next, canvas, id), undefined));
+  if (!best) return;
+  const place = (p: Project): Project => applyCandidate(p, id, best);
+  update((p) =>
+    fromSpreadId ? movePhoto(withNew(p), photoId, fromSpreadId, id, canvas, place) : place(withNew(p)),
+  );
+  revealPhoto(photoId, id);
+}
+
 /** Deletes the open spread; the next one (or the new last one) opens. */
 export function deleteCurrentSpread(canvas: Canvas): void {
   const spread = openSpread();

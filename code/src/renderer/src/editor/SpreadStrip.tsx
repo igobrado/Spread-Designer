@@ -6,10 +6,11 @@ import { fileName } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
 import { tokenPx } from '../lib/tokens';
 import { Icon } from '../shell/Icon';
-import { addPhotoToSpread, addSpreadAfterCurrent } from './commands';
+import { addPhotoToSpread, addSpreadAfterCurrent, addSpreadWithPhoto } from './commands';
 import { useEditorStore } from './editorStore';
 import { FramePicture } from './FramePicture';
 import { PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
+import { usePhotoDrop } from './usePhotoDrop';
 
 const td = strings.dock;
 
@@ -26,31 +27,11 @@ const PhotoGroup = memo(function PhotoGroup(props: {
   thumbHeight: number;
 }): JSX.Element {
   const { spread, index, current, photos, canvas, thumbHeight } = props;
-  const [over, setOver] = useState(false);
+  const drop = usePhotoDrop(
+    (photoId, fromSpreadId) => void addPhotoToSpread(spread.id, photoId, canvas, { fromSpreadId }),
+  );
   return (
-    <li
-      className="photo-group"
-      data-testid="photo-group"
-      data-current={current || undefined}
-      data-drop-target={over || undefined}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes(PHOTO_DRAG_TYPE)) return;
-        e.preventDefault();
-        e.dataTransfer.dropEffect = e.dataTransfer.types.includes(SPREAD_DRAG_TYPE) ? 'move' : 'copy';
-        setOver(true);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
-      }}
-      onDrop={(e) => {
-        setOver(false);
-        const photoId = e.dataTransfer.getData(PHOTO_DRAG_TYPE);
-        if (!photoId) return;
-        e.preventDefault();
-        const fromSpreadId = e.dataTransfer.getData(SPREAD_DRAG_TYPE) || undefined;
-        void addPhotoToSpread(spread.id, photoId, canvas, { fromSpreadId });
-      }}
-    >
+    <li className="photo-group" data-testid="photo-group" data-current={current || undefined} {...drop}>
       <button
         className="photo-group-head"
         aria-current={current || undefined}
@@ -109,6 +90,7 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
   );
   const low = useMemo(() => new Set(lowDpiFrames(project).map((f) => f.spreadIndex)), [project]);
   const count = project.spreads.length;
+  const addDrop = usePhotoDrop((photoId, from) => void addSpreadWithPhoto(photoId, canvas, from));
 
   useEffect(() => {
     listRef.current?.children[current]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -138,7 +120,7 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
           thumbHeight={thumbHeight}
         />
       ))}
-      <li className="strip-add">
+      <li className="strip-add" data-testid="strip-add" title={td.addSpreadHint} {...addDrop}>
         <button className="button" onClick={() => addSpreadAfterCurrent(canvas)}>
           <Icon name="plus" />
           {td.addSpread}

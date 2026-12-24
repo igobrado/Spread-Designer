@@ -13,6 +13,7 @@ const PATHS = {
   photosPanel: 'M4 5h16v14H4zM4 14h16',
   sidePanel: 'M4 5h16v14H4zM14 5v14',
   plus: 'M12 5v14M5 12h14',
+  folder: 'M3 6h6l2 2.5h10V19H3z',
   minus: 'M5 12h14',
   text: 'M5 5h14M12 5v14M9 19h6',
   layouts: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',

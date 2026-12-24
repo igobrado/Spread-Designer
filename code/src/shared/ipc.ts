@@ -1,6 +1,6 @@
 import type { ActionId } from './actions';
 import type { ExportEvent, ExportRequest } from './exportProtocol';
-import type { FacesEvent, ImportEvent, ImportedPhoto } from './importProtocol';
+import type { FacesEvent, ImportEvent, ImportedPhoto, ImportSource } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
 import type { InstallResult, UpdateStatus } from './updates';
@@ -60,8 +60,8 @@ export interface RendererApi {
     onFlushRequest(listener: () => Promise<void>): () => void;
   };
   photos: {
-    /** Imports files or folders; without paths it asks for folders. Resolves to the job id, or null if cancelled. */
-    import(paths?: string[]): Promise<number | null>;
+    /** Imports files or folders, or asks for them. Resolves to the job id, or null if cancelled. */
+    import(from: ImportSource): Promise<number | null>;
     onImportEvent(listener: (event: ImportEvent) => void): () => void;
     /** Queues face detection (A5) for cached photos; results arrive through onFacesEvent. */
     detectFaces(hashes: string[]): void;

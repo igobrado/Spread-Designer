@@ -50,6 +50,7 @@ test('a saved layout applied to a spread with other photo shapes does not crop t
     ['0', '1', '2'],
     ['3', '4', '5'],
   ]);
+  await page.getByTestId('layouts-toggle').click();
   await page.getByTestId('template-save').click();
   await expect.poll(() => readProject(file).savedLayouts.length).toBe(1);
   await expect(page.getByTestId('template-apply')).toHaveAttribute('title', '3 photos · Layout 1');

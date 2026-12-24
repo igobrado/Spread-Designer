@@ -1,7 +1,7 @@
 {
   "name": "spread-designer",
   "productName": "Spread Designer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Wedding album spread designer",
   "main": "./out/main/index.js",

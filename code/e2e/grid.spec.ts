@@ -97,6 +97,8 @@ test('layout variants cycle for the open spread only', async () => {
 
   // The layouts are drawn above the spread; a click applies one as a single undo step.
   const variants = page.getByTestId('layout-variant');
+  await expect(variants).toHaveCount(0); // hidden until asked for
+  await page.getByTestId('layouts-toggle').click();
   await expect(variants.nth(2)).toBeVisible();
   await variants.nth(2).click();
   await expect(variants.nth(2)).toHaveAttribute('aria-pressed', 'true');
@@ -110,6 +112,7 @@ test('layouts above the spread: some photos to the page edge, all of them, and h
   const start = spreadIn(file);
   const status = page.getByTestId('layouts-status');
   await expect(status).toHaveText(/^Spread \d+: \d+ layouts$/);
+  await page.getByTestId('layouts-toggle').click();
   await expect(page.getByTestId('layouts-in-order')).toBeVisible();
   await expect(page.getByTestId('layouts-rearranged')).toBeVisible();
 

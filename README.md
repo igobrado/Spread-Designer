@@ -51,7 +51,7 @@ The app has three parts, in the middle of the top bar: **Library** (viewing and 
 
 **New Project…** → enter a name and choose the lab's product and format. If your format is not there, choose **Custom size…** in the **Lab** field: there is then no product to choose, and you enter the width and height of the whole spread including bleed, in millimetres.
 
-Add photos with the **Import** button or drag them into the window. The project saves itself.
+Add photos with **Import Photos** (one or as many as you select) or **Import Folder**, or drag them into the window. You can add more at any time. The project saves itself.
 
 ### 2. Auto Design lays out the whole album
 
@@ -61,13 +61,14 @@ Add photos with the **Import** button or drag them into the window. The project 
 
 By default the first spread uses only the right page and the last one only the left. If your lab prints the other two pages as well, turn on **Use both pages**.
 
+You can also build the album yourself: drag a photo to the empty space in the middle and it becomes the first spread. Later, drop a photo on **Add Spread** at the end of the spread strip to put it on a new spread, or click it to add an empty one after the open spread.
+
 ### 3. Change the layout
 
 ![Choosing a layout, swapping photos and moving a divider](docs/images/03-layouts.gif)
 
-- **Another layout:** click one in the rows above the spread, or step through them with the arrows below the rows. **Timeline order** keeps the photos in the order they were taken; **Rearranged** gives the large places to other photos.
+- **Another layout:** step through them with the arrows above the spread, or click the grid button between the arrows to see them all and pick one. **Timeline order** keeps the photos in the order they were taken; **Rearranged** gives the large places to other photos.
 - **To the page edge:** the rows mix three kinds: whole photos inside the margin, some photos to the page edge and the others whole, and all photos to the edge. Photos at the edge are cropped to fit.
-- **More room for the spread:** the grid button between the arrows hides the rows and shows them again.
 - **Swap two photos:** drag one onto the other.
 - **Larger or smaller photo:** drag the divider between photos.
 - **Your own layout:** save it with **Save Layout as Template** and use it on other spreads; it appears in the **Saved layouts** row.

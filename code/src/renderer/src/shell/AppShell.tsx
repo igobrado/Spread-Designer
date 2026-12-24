@@ -15,6 +15,7 @@ import { CanvasToolbar } from '../editor/CanvasToolbar';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
+import { EmptyAlbum } from '../editor/EmptyAlbum';
 import { LayoutBrowser } from '../editor/LayoutBrowser';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
@@ -136,7 +137,8 @@ export function AppShell(): JSX.Element {
     'file.open': () => void file.open(),
     'file.save': () => void file.save(),
     'file.saveAs': () => void file.saveAs(),
-    'file.import': () => void startImport(),
+    'file.import': () => void startImport('files'),
+    'file.importFolder': () => void startImport('folders'),
     'photo.cameraClocks': () => project && setClocksOpen(true),
     'photo.relink': () => void relinkMissing(),
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
@@ -267,14 +269,8 @@ export function AppShell(): JSX.Element {
             {canvas && spreadCount > 0 && (
               <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
             )}
-            {spreadCount === 0 && (
-              <div className="welcome">
-                <p className="empty">{strings.editor.noSpreads}</p>
-                <button className="button button-primary" onClick={() => setDesignOpen(true)}>
-                  <Icon name="sparkle" />
-                  {strings.shell.autoDesign}
-                </button>
-              </div>
+            {canvas && spreadCount === 0 && (
+              <EmptyAlbum canvas={canvas} onAutoDesign={() => setDesignOpen(true)} />
             )}
             {overlays}
           </div>

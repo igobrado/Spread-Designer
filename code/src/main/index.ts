@@ -19,7 +19,13 @@ import { exportSize, fileStem, outputSize, planPdf, planSpread } from '@shared/e
 import { PACKAGE_EXTENSION } from '@shared/projectPackage';
 import type { Project } from '@shared/model';
 import { isPdf } from '@shared/exportProtocol';
-import { CACHE_KEY_PATTERN, FACE_MODEL_FILE, isImportable } from '@shared/importProtocol';
+import {
+  CACHE_KEY_PATTERN,
+  FACE_MODEL_FILE,
+  IMPORT_EXTENSIONS,
+  isImportable,
+  type ImportSource,
+} from '@shared/importProtocol';
 import type { LabProfile } from '@shared/lab';
 import {
   IpcChannel,
@@ -436,14 +442,22 @@ function registerIpc(): void {
     setTheme(theme);
     installMenu(); // moves the mark in View › Theme
   });
-  ipcMain.handle(IpcChannel.photosImport, async (_e, paths?: string[]) => {
-    let chosen = paths;
-    if (!chosen) {
+  ipcMain.handle(IpcChannel.photosImport, async (_e, from: ImportSource) => {
+    let chosen = from;
+    if (!Array.isArray(chosen)) {
+      // Two dialogs: Windows cannot offer files and folders in one.
+      const folders = chosen === 'folders';
       const options = {
-        title: strings.import.dialogTitle,
+        title: folders ? strings.import.folderTitle : strings.import.dialogTitle,
         buttonLabel: strings.import.choose,
         defaultPath: app.getPath('pictures'),
-        properties: ['openDirectory' as const, 'multiSelections' as const],
+        properties: [
+          folders ? ('openDirectory' as const) : ('openFile' as const),
+          'multiSelections' as const,
+        ],
+        filters: folders
+          ? []
+          : [{ name: strings.import.photoFiles, extensions: IMPORT_EXTENSIONS.map((ext) => ext.slice(1)) }],
       };
       const result = mainWindow
         ? await dialog.showOpenDialog(mainWindow, options)

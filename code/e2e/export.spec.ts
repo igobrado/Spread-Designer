@@ -125,12 +125,6 @@ test('a missing photo stops only its spread; text lands where the editor shows i
 
   // Where the editor draws the text's ink, in mm of the spread: a screenshot zoomed in so one
   // screen pixel is well under 0.5 mm.
-  // The layouts are hidden, so all of the zoomed text is in view.
-  const zoom = async (): Promise<number> =>
-    Number(await page.locator('.spread-stage').first().getAttribute('data-zoom'));
-  const fitted = await zoom();
-  await page.getByTestId('layouts-toggle').click();
-  await expect.poll(zoom).toBeGreaterThan(fitted);
   for (let i = 0; i < 6; i++) await clickMenu(app, 'view.zoomIn');
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);

@@ -56,7 +56,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   setModule: (module) => set({ module }),
   guides: true,
   toggleGuides: () => set((s) => ({ guides: !s.guides })),
-  layoutsShown: true,
+  layoutsShown: false,
   toggleLayouts: () => set((s) => ({ layoutsShown: !s.layoutsShown })),
   selectText: (selectedTextId) =>
     set((s) => ({

@@ -19,6 +19,7 @@ export const strings = {
     'file.save': 'Save',
     'file.saveAs': 'Save As…',
     'file.import': 'Import Photos…',
+    'file.importFolder': 'Import Folder…',
     'file.export': 'Export for Lab…',
     'file.exportPackage': 'Export Project Package…',
     'file.openPackage': 'Open Project Package…',
@@ -125,11 +126,13 @@ export const strings = {
   dock: {
     pages: (pages: number[]) => (pages.length === 1 ? `page ${pages[0]}` : `pages ${pages.join('–')}`),
     addSpread: 'Add Spread',
+    addSpreadHint: 'Drop a photo here to put it on a new spread',
     usage: 'Show',
     all: 'All',
     unused: 'Unused',
     used: 'Used',
-    import: 'Import',
+    importPhotos: 'Import Photos',
+    importFolder: 'Import Folder',
     resizePhotos: 'Drag to resize the photos; double-click to reset',
   },
   library: {
@@ -190,7 +193,10 @@ export const strings = {
   },
   import: {
     button: 'Import Photos…',
+    folderButton: 'Import Folder…',
     dialogTitle: 'Import Photos',
+    folderTitle: 'Import a Folder of Photos',
+    photoFiles: 'Photos',
     choose: 'Import',
     progress: 'Importing',
     of: 'of',
@@ -260,7 +266,9 @@ export const strings = {
     exportBlocked: 'Photos in the album are missing. Relink them before exporting:',
   },
   editor: {
-    noSpreads: 'The album has no spreads yet. Auto Design lays out the photos for you.',
+    noSpreads: 'The album has no spreads yet.',
+    startAlbum:
+      'The album has no spreads yet. Drag a photo here to start one, add an empty spread, or let Auto Design lay out all the photos.',
     blankPage: 'Blank page',
     lowDpi: 'Low resolution',
     ppi: 'PPI',

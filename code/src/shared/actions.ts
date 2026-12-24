@@ -26,6 +26,7 @@ export const actions: readonly ActionDef[] = [
   { id: 'file.save', menu: 'file', accelerator: 'CmdOrCtrl+S' },
   { id: 'file.saveAs', menu: 'file', accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'file.import', menu: 'file', accelerator: 'CmdOrCtrl+Shift+I' },
+  { id: 'file.importFolder', menu: 'file' },
   { id: 'file.export', menu: 'file', accelerator: 'CmdOrCtrl+E' },
   { id: 'file.exportPackage', menu: 'file' },
   { id: 'file.openPackage', menu: 'file' },

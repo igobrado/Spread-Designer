@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { ImportedPhoto } from '@shared/importProtocol';
+import type { ImportedPhoto, ImportSource } from '@shared/importProtocol';
 import { addImportedPhotos } from '@shared/photos';
 import { useProjectStore } from '../project/store';
 import { useImportStore } from './importStore';
@@ -44,8 +44,8 @@ export function useImport(): void {
   }, []);
 }
 
-/** Starts an import of dropped files, or asks for folders when no paths are given. */
-export async function startImport(paths?: string[]): Promise<void> {
+/** Starts an import of dropped files, or asks for photos or for folders. */
+export async function startImport(from: ImportSource): Promise<void> {
   if (!useProjectStore.getState().project) return;
-  await window.api.photos.import(paths);
+  await window.api.photos.import(from);
 }
