@@ -60,6 +60,7 @@ export const strings = {
     'album.changeFormat': 'Change Format…',
     'lab.profiles': 'Lab Profiles…',
     'help.shortcuts': 'Keyboard Shortcuts',
+    'help.checkUpdates': 'Check for Updates…',
     'help.showLogs': 'Show Logs',
   },
   panels: {
@@ -323,6 +324,28 @@ export const strings = {
     hint: 'Double-click the text to type. Drag to move, drag a handle to resize.',
     missing: (fonts: string[]) =>
       `Not installed on this computer: ${fonts.join(', ')}. The text shows in a fallback font until it is installed.`,
+  },
+  updates: {
+    checking: 'Checking for updates…',
+    current: (version: string) => `Version ${version} is the newest.`,
+    downloading: (version: string, percent: number) => `Downloading version ${version}: ${percent}%`,
+    ready: (version: string) => `Version ${version} is ready. It is also installed when you close the app.`,
+    available: (version: string) =>
+      `Version ${version} is available. Download it, quit the app and drag the new one to Applications.`,
+    failed: {
+      check: 'Could not check for updates. Check your internet connection and try again.',
+      download: 'The update could not be downloaded. Try again later.',
+      install: 'The update could not be installed. Try again, or install it from the releases page.',
+    },
+    notInstalled: 'Updates work only in the installed app.',
+    refused: {
+      busy: 'Wait until the export or package is finished, then restart.',
+      'save-failed': 'The project could not be saved, so the app was not restarted.',
+    },
+    restart: 'Restart to Update',
+    download: 'Download',
+    later: 'Later',
+    dismiss: 'Close',
   },
   package: {
     saveTitle: 'Export Project Package',

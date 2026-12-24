@@ -12,6 +12,12 @@ extraResources:
     filter:
       - '**/*'
       - '!**/.gitkeep'
+# Where the installed app looks for new versions (src/shared/updates.ts names the same place). Builds
+# never upload anything themselves (--publish never); this also makes them write latest*.yml.
+publish:
+  provider: github
+  owner: igobrado
+  repo: Spread-Designer
 asar: true
 # Native libraries (images, face detection) must be real files on disk.
 asarUnpack:

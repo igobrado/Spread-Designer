@@ -12,6 +12,7 @@ import {
   shell,
   utilityProcess,
 } from 'electron';
+import electronUpdater from 'electron-updater';
 import type { ThemeSource } from '@shared/actions';
 import type { ExportRequest } from '@shared/exportProtocol';
 import { exportSize, fileStem, outputSize, planPdf, planSpread } from '@shared/exportPlan';
@@ -28,6 +29,7 @@ import {
   type ResolvedTheme,
 } from '@shared/ipc';
 import { strings } from '@shared/strings';
+import { dmgUrl } from '@shared/updates';
 import { handleImageScheme, registerImageScheme } from './imageProtocol';
 import { ExportService, type ExportWorkerLike } from './exportService';
 import { freeFolder, readPackage, writePackage } from './projectPackage';
@@ -41,6 +43,7 @@ import { samplePixel } from './samplePixel';
 import { restrictPermissions, secureWebPreferences } from './security';
 import { registerProjectIpc } from './projectIpc';
 import { addRecent, readSettings, writeSettings, type AppSettings } from './settings';
+import { UpdateService, type UpdaterLike } from './updateService';
 
 // Tests run against a throwaway profile folder so they never touch real settings or projects.
 const userDataOverride = process.env['SD_USER_DATA_DIR'];
@@ -52,6 +55,9 @@ registerImageScheme();
 let mainWindow: BrowserWindow | undefined;
 let importService: ImportService | undefined;
 let exportService: ExportService | undefined;
+let updateService: UpdateService | undefined;
+/** Packages being written or unpacked now. */
+let packagesRunning = 0;
 /** Folder chosen for the next export; the renderer cannot write anywhere else. */
 let exportFolder: string | undefined;
 
@@ -87,7 +93,10 @@ function installMenu(): void {
       setTheme,
       getRecent: () => settings.recent,
       openRecent: (path) => mainWindow?.webContents.send(IpcChannel.projectOpenRequest, path),
-      inMain: { 'help.showLogs': showLogs },
+      inMain: {
+        'help.showLogs': showLogs,
+        'help.checkUpdates': () => void getUpdateService().check(true),
+      },
     }),
   );
 }
@@ -105,22 +114,34 @@ app.on('before-quit', () => {
   quitting = true;
 });
 
-/** Lets the renderer write pending changes before the window closes (at most 3 s). */
+/** Asks the renderer to write pending changes; false if that failed or took over 3 s. */
+function flushProject(window: BrowserWindow): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (saved: boolean): void => {
+      clearTimeout(timer);
+      ipcMain.removeListener(IpcChannel.projectFlushed, onFlushed);
+      resolve(saved);
+    };
+    const onFlushed = (_e: unknown, saved: unknown): void => done(saved === true);
+    const timer = setTimeout(() => done(false), 3000);
+    ipcMain.on(IpcChannel.projectFlushed, onFlushed);
+    window.webContents.send(IpcChannel.projectFlushRequest);
+  });
+}
+
+/** Lets the renderer write pending changes before the window closes. */
 function flushBeforeClose(window: BrowserWindow): void {
   let flushed = false;
   window.on('close', (event) => {
     if (flushed) return;
     event.preventDefault();
-    const done = (): void => {
+    void flushProject(window).then(() => {
       if (flushed) return;
       flushed = true;
       // Holding the window open cancelled the quit, so ask for it again.
       if (quitting) app.quit();
       else window.close();
-    };
-    ipcMain.once(IpcChannel.projectFlushed, done);
-    setTimeout(done, 3000);
-    window.webContents.send(IpcChannel.projectFlushRequest);
+    });
   });
 }
 
@@ -198,6 +219,52 @@ function getExportService(): ExportService {
   });
   return exportService;
 }
+
+/** Where updates come from in tests; ignored by the installed app, which trusts only its own feed. */
+const testFeed = app.isPackaged ? undefined : process.env['SD_UPDATE_FEED'];
+
+const openWindow = (): BrowserWindow | undefined =>
+  mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+
+function createUpdater(): UpdaterLike | undefined {
+  if (!app.isPackaged && !testFeed) return undefined;
+  const { autoUpdater } = electronUpdater;
+  if (testFeed) {
+    autoUpdater.forceDevUpdateConfig = true;
+    autoUpdater.setFeedURL({ provider: 'generic', url: testFeed });
+  }
+  return autoUpdater as unknown as UpdaterLike;
+}
+
+function getUpdateService(): UpdateService {
+  updateService ??= new UpdateService({
+    updater: createUpdater(),
+    version: app.getVersion(),
+    // macOS lets an app replace itself only when it has an Apple signature, which this one has not.
+    canInstall: process.platform === 'win32',
+    emit: (status) => openWindow()?.webContents.send(IpcChannel.updateStatus, status),
+    isBusy: () => Boolean(exportService?.busy) || packagesRunning > 0,
+    save: async () => {
+      const window = openWindow();
+      return window ? flushProject(window) : true;
+    },
+  });
+  return updateService;
+}
+
+function registerUpdateIpc(): void {
+  ipcMain.handle(IpcChannel.updateInstall, () => getUpdateService().install());
+  ipcMain.handle(IpcChannel.updateDownload, async () => {
+    const version = getUpdateService().available;
+    // An Intel build on an Apple Silicon Mac gets the right one this time.
+    const arch = app.runningUnderARM64Translation ? 'arm64' : process.arch;
+    const url = version && dmgUrl(version, arch);
+    if (url) await shell.openExternal(url);
+  });
+}
+
+/** The check at start waits until the window has settled; tests ask for theirs from the menu. */
+const UPDATE_CHECK_DELAY_MS = 5000;
 
 async function profileById(id: string): Promise<LabProfile | undefined> {
   const { profiles } = await loadLabProfiles({
@@ -301,6 +368,16 @@ async function preparePackagedProject(file: string): Promise<void> {
   });
 }
 
+/** Keeps an update from restarting the app while a package is written or unpacked. */
+async function whilePackaging<T>(task: () => Promise<T>): Promise<T> {
+  packagesRunning++;
+  try {
+    return await task();
+  } finally {
+    packagesRunning--;
+  }
+}
+
 function registerPackageIpc(): void {
   ipcMain.handle(IpcChannel.packageCreate, async (_e, project: Project) => {
     const options = {
@@ -312,7 +389,7 @@ function registerPackageIpc(): void {
       ? await dialog.showSaveDialog(mainWindow, options)
       : await dialog.showSaveDialog(options);
     if (canceled || !filePath) return null;
-    await writePackage(project, filePath, packageProgress('write'));
+    await whilePackaging(() => writePackage(project, filePath, packageProgress('write')));
     return filePath;
   });
   ipcMain.handle(IpcChannel.packageOpen, async () => {
@@ -339,15 +416,18 @@ function registerPackageIpc(): void {
     const parent = target.filePaths[0];
     if (target.canceled || !parent) return null;
     const folder = await freeFolder(parent, basename(zip).replace(/\.zip$/i, ''));
-    const file = await readPackage(zip, folder, packageProgress('unpack'));
-    await preparePackagedProject(file);
-    return file;
+    return whilePackaging(async () => {
+      const file = await readPackage(zip, folder, packageProgress('unpack'));
+      await preparePackagedProject(file);
+      return file;
+    });
   });
 }
 
 function registerIpc(): void {
   registerExportIpc();
   registerPackageIpc();
+  registerUpdateIpc();
   ipcMain.handle(IpcChannel.appGetVersion, () => app.getVersion());
   ipcMain.on(IpcChannel.appLogError, (_e, message: unknown) => logRendererError(message));
   ipcMain.handle(IpcChannel.themeGet, () => resolvedTheme());
@@ -440,6 +520,8 @@ void app.whenReady().then(async () => {
   registerIpc();
   installMenu();
   mainWindow = createWindow();
+  if (app.isPackaged && !userDataOverride)
+    setTimeout(() => void getUpdateService().check(false), UPDATE_CHECK_DELAY_MS);
   // The OS switched between light and dark while the theme choice is "system".
   nativeTheme.on('updated', () => mainWindow?.webContents.send(IpcChannel.themeChanged, resolvedTheme()));
   app.on('activate', () => {

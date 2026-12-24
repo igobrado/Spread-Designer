@@ -3,6 +3,7 @@ import type { ExportEvent, ExportRequest } from './exportProtocol';
 import type { FacesEvent, ImportEvent, ImportedPhoto } from './importProtocol';
 import type { LabProfile } from './lab';
 import type { Project } from './model';
+import type { InstallResult, UpdateStatus } from './updates';
 
 export type ResolvedTheme = 'dark' | 'light';
 
@@ -55,7 +56,7 @@ export interface RendererApi {
     openPath(path: string): Promise<OpenedProject>;
     /** Main asks the renderer to open a path (Open Recent, file association). */
     onOpenRequest(listener: (path: string) => void): () => void;
-    /** Main asks the renderer to write pending changes before the window closes. */
+    /** Main asks the renderer to write pending changes (window close, update); reject if that failed. */
     onFlushRequest(listener: () => Promise<void>): () => void;
   };
   photos: {
@@ -89,6 +90,13 @@ export interface RendererApi {
     onEvent(listener: (event: ExportEvent) => void): () => void;
     /** Opens the last export folder in Finder or Explorer. */
     openFolder(): Promise<void>;
+  };
+  updates: {
+    onStatus(listener: (status: UpdateStatus) => void): () => void;
+    /** Saves the project, then restarts into the downloaded version (Windows). */
+    install(): Promise<InstallResult>;
+    /** Opens the download of the new version in the browser (macOS). */
+    download(): Promise<void>;
   };
   files: {
     /** Absolute path of a file dropped onto the window. */
@@ -140,4 +148,7 @@ export const IpcChannel = {
   exportStart: 'export:start',
   exportEvent: 'export:event',
   exportOpenFolder: 'export:open-folder',
+  updateStatus: 'update:status',
+  updateInstall: 'update:install',
+  updateDownload: 'update:download',
 } as const;

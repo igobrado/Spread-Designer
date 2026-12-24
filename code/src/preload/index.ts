@@ -10,6 +10,7 @@ import {
   type ReplaceResult,
   type ResolvedTheme,
 } from '@shared/ipc';
+import type { InstallResult, UpdateStatus } from '@shared/updates';
 
 const api: RendererApi = {
   app: {
@@ -34,7 +35,10 @@ const api: RendererApi = {
     },
     onFlushRequest: (listener) => {
       const handler = (): void => {
-        void listener().finally(() => ipcRenderer.send(IpcChannel.projectFlushed));
+        void listener().then(
+          () => ipcRenderer.send(IpcChannel.projectFlushed, true),
+          () => ipcRenderer.send(IpcChannel.projectFlushed, false),
+        );
       };
       ipcRenderer.on(IpcChannel.projectFlushRequest, handler);
       return () => ipcRenderer.removeListener(IpcChannel.projectFlushRequest, handler);
@@ -79,6 +83,15 @@ const api: RendererApi = {
       return () => ipcRenderer.removeListener(IpcChannel.exportEvent, handler);
     },
     openFolder: () => ipcRenderer.invoke(IpcChannel.exportOpenFolder) as Promise<void>,
+  },
+  updates: {
+    onStatus: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, s: UpdateStatus): void => listener(s);
+      ipcRenderer.on(IpcChannel.updateStatus, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.updateStatus, handler);
+    },
+    install: () => ipcRenderer.invoke(IpcChannel.updateInstall) as Promise<InstallResult>,
+    download: () => ipcRenderer.invoke(IpcChannel.updateDownload) as Promise<void>,
   },
   files: {
     pathForFile: (file) => webUtils.getPathForFile(file),

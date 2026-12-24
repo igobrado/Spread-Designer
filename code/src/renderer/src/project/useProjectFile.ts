@@ -32,7 +32,7 @@ export function useProjectFile(): {
     const unsubscribe = useProjectStore.subscribe((state, prev) => {
       if (state.revision !== prev.revision && state.revision > 0) autosaver.changed();
     });
-    const offFlush = window.api.project.onFlushRequest(() => autosaver.flush().catch(() => undefined));
+    const offFlush = window.api.project.onFlushRequest(() => autosaver.flush());
     return () => {
       unsubscribe();
       offFlush();

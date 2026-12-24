@@ -60,6 +60,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 26 | [Vlastita veličina, layout do ruba, pune krajnje stranice](26-vlastita-velicina-i-puna-stranica.md) | 25 | L1, L4, E1, E6, A1 | done | Format projekta uvijek preko `chosenFormat`/`chosenSizeMm` (ne `getFormat`). `printedSide`/`printedPages` traže `project.settings`. Do ruba: `spread.toEdge` → `gridContext().fill` → `fitGrid`/`layoutSpread({ fill })`; novi kod koji slaže grid mora proslijediti `fill`. |
 | 27 | [Izdanje na GitHubu i README](27-github-izdanje-i-readme.md) | 26 | G1 | in-progress | `.github/workflows/release.yml` (tag mora odgovarati verziji u `package.json`; izdanje ostaje skica dok ga korisnik ne objavi). `SD_APP_PATH` pokreće e2e na zapakiranoj aplikaciji. GIF-ovi: `code/demo/`; ponovno snimiti kad se sučelje promijeni. Čeka prvo pokretanje na GitHubu. |
 | 28 | [Vlastita veličina u polju Lab](28-vlastita-velicina-u-polju-lab.md) | 26 | L1, L4, P1 | done | Proizvod za prikaz i provjere uvijek preko `chosenProduct` (za vlastitu veličinu vraća `undefined`), ne `getProduct`. Format datoteke projekta je isti. GIF-ove iz `code/demo/` treba ponovno snimiti ako prikazuju stari dijalog. |
+| 29 | [Automatska ažuriranja, prvi korak](29-automatska-azuriranja.md) | 27 | G7, G5 | in-progress | `UpdateService` (main) + `UpdateNotice`; test s lokalnim izvorom preko `SD_UPDATE_FEED` (samo nezapakirana aplikacija). Spremanje prije gašenja: `flushProject` vraća uspjeh. Repozitorij u `electron-builder.yml` i `shared/updates.ts` mora biti isti i javan. Čeka probu na Windowsu s dva objavljena izdanja. |
 
 ## Odstupanja
 
@@ -165,3 +166,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 28 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-24) |
 | 28 | Vlastita veličina i dalje u projektu pamti profil i proizvod: novi album uzima prvi profil i njegov prvi proizvod, a Change Format zadržava postojeće. Iz njih dolaze DPI i zone, ali se proizvod ne prikazuje | Bez promjene modela i migracije |
 | 28 | Raspon broja spreadova se ne provjerava za vlastitu veličinu; Auto Design koristi 1–100 | Bez proizvoda nema ni raspona laba |
+| 29 | Novi task izvan prvotnog plana; nova ovisnost `electron-updater`. Kreće prije nego što je task 27 `done` | Zahtjev korisnika (2026-12-24) |
+| 29 | Projekt se sprema prije pokretanja instalacije, a ne pri gašenju | NSIS instalacija u načinu ažuriranja nakon ~1,3 s nasilno zatvori aplikaciju |
+| 29 | Obje Mac verzije daju `latest-mac.yml`, a u izdanje ide samo onaj s arm64 | Aplikacija iz njega čita samo verziju; za automatski Mac treba spojiti obje datoteke i dodati `zip` |

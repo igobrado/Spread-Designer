@@ -6,7 +6,7 @@ Desktop aplikacija u Electronu, lokalna i bez servera: projekt je jedna datoteka
 
 ## 1. Načela
 
-1. **Lokalno i offline.** Nema servera, računa ni mreže (G5). Jedan korisnik.
+1. **Lokalno i offline.** Nema servera ni računa; mreža služi samo za provjeru nove verzije i sve radi i bez nje (G5, G7). Jedan korisnik.
 2. **Nedestruktivno.** Originali se samo čitaju; projekt pamti putanje, obreze i raspored.
 3. **Model u milimetrima.** Sve dimenzije u projektu su mm; pikseli nastaju tek pri prikazu i izvozu (`px = mm / 25,4 × 300`).
 4. **Sučelje nikad ne čeka.** Uvoz, prepoznavanje lica i izvoz rade izvan glavnog i UI procesa (G4, X4).
@@ -27,6 +27,7 @@ Desktop aplikacija u Electronu, lokalna i bez servera: projekt je jedna datoteka
 | Lica | `onnxruntime-node` + mali model za detekciju lica (npr. YuNet ili UltraFace) | Pametni obrez (A5), radi lokalno na CPU-u |
 | PDF | `pdf-lib` | Slaže izvezene JPG spreadove u PDF (X2, X8) |
 | Fontovi | Local Font Access API (`queryLocalFonts`) | Popis sistemskih fontova bez dodatne biblioteke (T1) |
+| Ažuriranja | `electron-updater` | Isti autori i format kao `electron-builder`; izdanja na GitHubu bez vlastitog servera (G7) |
 | Log | `electron-log` + `crashReporter` bez slanja | Lokalni log i izvještaj o rušenju u datoteci (G8) |
 | Testovi | Vitest za čistu logiku, Playwright za Electron e2e | Raspored se testira brojevima, sučelje klikovima |
 
@@ -215,7 +216,7 @@ spread_designer/
 - **Razvoj u WSL2.** Electron se pokreće kroz WSLg (Windows 11); Node je instaliran u WSL-u. Pravila rada su u `CLAUDE.md` u korijenu projekta.
 - **Windows instalacija** se gradi Windows Nodeom: `npm run build:win:wsl` (skripta `scripts/build-win.sh`) kopira kod u `%TEMP%` na Windowsu, tamo pokrene build i vrati instalaciju. NSIS u WSL-u bez `wine` ne radi. Prije svakog izdanja aplikacija se jednom pokrene na pravom Windowsu.
 - **macOS instalacija** se gradi i testira na korisnikovom Macu (`electron-builder --mac`, arm64 + x64). Bez Apple potpisa aplikacija se prvi put otvara desnim klikom → Otvori; za vlastitu upotrebu to je dovoljno.
-- Nove verzije se instaliraju ručno (G7 je kasnije).
+- **Ažuriranja (G7).** `electron-updater` provjerava GitHub Releases (`main/updateService.ts`). Windows preuzme i instalira novu verziju; macOS samo ponudi preuzimanje, jer zamjena aplikacije traži Apple potpis. Repozitorij s izdanjima mora biti javan.
 
 ## 13. Odstupanja od popisa funkcionalnosti
 

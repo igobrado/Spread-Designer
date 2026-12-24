@@ -149,7 +149,12 @@ xattr -dr com.apple.quarantine "/Applications/Spread Designer.app"
 
 ### Nova verzija
 
-Automatskih ažuriranja nema: instaliraj novu verziju preko stare. Projekti i postavke ostaju.
+Aplikacija pri pokretanju provjeri postoji li nova verzija. Provjeriti možeš i sam: **Help → Check for Updates…**. Projekti i postavke ostaju.
+
+- **Windows:** nova verzija se preuzme u pozadini. Klikni **Restart to Update**, ili samo zatvori aplikaciju kad završiš, pa će se instalirati tada.
+- **Mac:** klikni **Download**, zatvori aplikaciju i povuci novu u **Applications** preko stare. Prvo otvaranje je kao kod instalacije.
+
+Verzije 0.1.0 i starije ne provjeravaju ažuriranja; preko njih novu verziju instaliraj ručno.
 
 ## Gdje su podaci
 
@@ -160,7 +165,7 @@ Automatskih ažuriranja nema: instaliraj novu verziju preko stare. Projekti i po
 
 Projekti (`.sdalbum`) su gdje ih spremiš. Originalne fotke aplikacija samo čita i nikad ih ne mijenja. Za prijenos na drugo računalo koristi **File → Export Project Package…**: jedna ZIP datoteka s projektom i svim fotkama. Na drugom računalu ju otvori s **File → Open Project Package…**.
 
-Ništa se ne šalje na internet, ni log ni izvještaji o rušenju. Ako nešto ne radi, pošalji datoteke iz **Help → Show Logs**.
+Fotke, projekti, log i izvještaji o rušenju se ne šalju na internet. Aplikacija se spaja samo na GitHub, radi provjere i preuzimanja nove verzije. Ako nešto ne radi, pošalji datoteke iz **Help → Show Logs**.
 
 ## Za razvoj
 

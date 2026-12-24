@@ -146,7 +146,7 @@ Ovo su zahtjevi koji vrijede za cijelu aplikaciju, a ne za pojedinu funkciju.
 | G4 | Brzo iscrtavanje | GPU iscrtavanje, predmemorija sličica, glatko pomicanje i zumiranje | Novo | MVP | |
 | G5 | Rad bez interneta | Sve osim proofinga i aktivacije licence radi offline | Oba | MVP | |
 | G6 | Licenca i aktivacija | Aktivacija na više računala i naplata | Oba | Kasnije | Alat je zasad samo za mene; arhitektura ne smije zatvoriti put prodaji |
-| G7 | Automatska ažuriranja | Aplikacija sama dohvaća i instalira nove verzije | Oba | Kasnije | Zasad ručna instalacija nove verzije |
+| G7 | Automatska ažuriranja | Aplikacija sama dohvaća i instalira nove verzije | Oba | Kasnije | Windows napravljen, Mac samo obavijest i preuzimanje dok nema Apple potpisa (task 29) |
 | G8 | Dnevnik grešaka | Lokalni log i izvještaj o rušenju u datoteci, bez slanja na internet | Oba | MVP | |
 | G9 | Uvodni vodič | Primjer projekta i kratki obilazak sučelja pri prvom pokretanju | Oba | Kasnije | Treba tek ako alat ide drugim fotografima |
 

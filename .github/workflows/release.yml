@@ -54,10 +54,13 @@ jobs:
             os: windows-latest
             args: --win --x64
             app: dist/win-unpacked/Spread Designer.exe
+            feed: code/dist/latest.yml
           - name: mac-arm64
             os: macos-15
             args: --mac --arm64
             app: dist/mac-arm64/Spread Designer.app/Contents/MacOS/Spread Designer
+            # Both Macs write this file; the app reads only the version from it, so one is enough.
+            feed: code/dist/latest-mac.yml
           - name: mac-x64
             os: macos-15-intel
             args: --mac --x64
@@ -77,12 +80,18 @@ jobs:
         run: npx playwright test autoDesign.spec
         env:
           SD_APP_PATH: ${{ matrix.app }}
+      # Installed apps find a new version through this file; a release without it is invisible to them.
+      - name: The build has its update feed
+        if: matrix.feed
+        run: test -f "../${{ matrix.feed }}"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: |
             code/dist/*.exe
+            code/dist/*.exe.blockmap
             code/dist/*.dmg
+            ${{ matrix.feed }}
           if-no-files-found: error
 
   release:

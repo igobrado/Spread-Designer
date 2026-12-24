@@ -36,6 +36,8 @@ import { isEditingText, isTyping } from '../lib/keys';
 import { Icon } from './Icon';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { TopBar } from './TopBar';
+import { UpdateNotice } from './UpdateNotice';
+import { listenToUpdates } from './updateStore';
 import { useActions } from './useActions';
 
 function SidePanel(props: {
@@ -77,6 +79,7 @@ export function AppShell(): JSX.Element {
     loadFonts();
     listenToExports();
     listenToPackages();
+    listenToUpdates();
   }, []);
 
   useEffect(() => window.api.project.onOpenRequest((path) => void file.openPath(path)), [file]);
@@ -174,6 +177,7 @@ export function AppShell(): JSX.Element {
         <PhotoNotices />
         <ExportStatus />
         <PackageStatus />
+        <UpdateNotice />
       </div>
       {notice && (
         <div className="editor-notice" role="status" data-testid="editor-notice">
