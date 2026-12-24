@@ -18,8 +18,14 @@ test('a new album with an own size', async () => {
   await page.getByRole('button', { name: 'New Project…' }).click();
   const dialog = page.getByRole('dialog', { name: 'New Project' });
   await dialog.getByLabel('Album name').fill('Own');
-  await dialog.getByLabel('Product').selectOption({ label: 'Soft book' });
-  await dialog.getByLabel('Format (cm)').selectOption({ label: 'Custom size…' });
+  await dialog.getByLabel('Lab').selectOption({ label: 'Custom size…' });
+  // An own size has no product, format or paper to choose; going back to the lab brings them back.
+  for (const label of ['Product', 'Format (cm)', 'Paper'])
+    await expect(dialog.getByLabel(label)).toHaveCount(0);
+  await dialog.getByLabel('Lab').selectOption({ index: 0 });
+  await expect(dialog.getByLabel('Product')).toBeVisible();
+  await expect(dialog.getByLabel('Format (cm)').locator('option', { hasText: 'Custom' })).toHaveCount(0);
+  await dialog.getByLabel('Lab').selectOption({ label: 'Custom size…' });
   await dialog.getByLabel('Spread width (mm)').fill('10');
   await expect(dialog.getByRole('button', { name: 'Create…' })).toBeDisabled();
   await dialog.getByLabel('Spread width (mm)').fill('500,5');
@@ -29,7 +35,7 @@ test('a new album with an own size', async () => {
   await dialog.getByRole('button', { name: 'Create…' }).click();
   await page.getByTestId('project-name').waitFor();
   expect(readProject(file).lab.customMm).toEqual([500.5, 250]);
-  await expect(page.locator('.topbar-format').first()).toContainText('500.5 × 250 mm');
+  await expect(page.locator('.topbar-format').first()).toHaveText('Custom size · 500.5 × 250 mm');
   await app.close();
 });
 
@@ -53,7 +59,8 @@ test('an own size, a layout to the page edge and a full first spread, each one u
 
   await clickMenu(app, 'album.changeFormat');
   const dialog = page.getByRole('dialog', { name: 'Change Format' });
-  await dialog.getByLabel('Format (cm)').selectOption({ label: 'Custom size…' });
+  await dialog.getByLabel('Lab').selectOption({ label: 'Custom size…' });
+  await expect(dialog.getByLabel('Product')).toHaveCount(0);
   await expect(dialog.getByLabel('Spread width (mm)')).toHaveValue('574');
   await dialog.getByLabel('Spread width (mm)').fill('500');
   await dialog.getByLabel('Spread height (mm)').fill('250');

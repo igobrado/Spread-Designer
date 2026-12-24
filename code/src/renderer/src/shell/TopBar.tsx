@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { LabProfile } from '@shared/lab';
-import { chosenFormat, getProduct } from '@shared/lab';
+import { chosenFormat, chosenProduct } from '@shared/lab';
 import { strings } from '@shared/strings';
 import { useEditorStore, type AppModule } from '../editor/editorStore';
 import { useProjectStore, type SaveState } from '../project/store';
@@ -78,7 +78,7 @@ export function TopBar(props: {
   const canUndo = useProjectStore((s) => s.canUndo);
   const canRedo = useProjectStore((s) => s.canRedo);
   const module = useEditorStore((s) => s.module);
-  const product = project && props.profile ? getProduct(props.profile, project.lab.productId) : undefined;
+  const product = project && props.profile ? chosenProduct(props.profile, project.lab) : undefined;
   const format = project && props.profile ? chosenFormat(props.profile, project.lab) : undefined;
 
   return (
@@ -92,9 +92,9 @@ export function TopBar(props: {
             <span className="topbar-project" data-testid="project-name">
               {project.name}
             </span>
-            {product && format && (
+            {format && (
               <span className="topbar-format">
-                {product.name} · {format.name}
+                {product?.name ?? strings.customSize.name} · {format.name}
               </span>
             )}
             <SpreadsSummary />

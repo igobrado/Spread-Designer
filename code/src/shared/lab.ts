@@ -83,6 +83,11 @@ export function chosenFormat(profile: LabProfile, choice: FormatChoice): LabForm
     : undefined;
 }
 
+/** The product of a project; an album with its own size has none to show or to check against. */
+export function chosenProduct(profile: LabProfile, choice: FormatChoice): LabProduct | undefined {
+  return choice.formatId === CUSTOM_FORMAT_ID ? undefined : getProduct(profile, choice.productId);
+}
+
 /** Spread size in mm of a project; throws if the profile does not contain its format. */
 export function chosenSizeMm(profile: LabProfile, choice: FormatChoice): { width: Mm; height: Mm } {
   const format = chosenFormat(profile, choice);

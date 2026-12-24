@@ -284,6 +284,7 @@ export const strings = {
   },
   customSize: {
     option: 'Custom size…',
+    name: 'Custom size',
     width: 'Spread width (mm)',
     height: 'Spread height (mm)',
     hint: 'Both pages together, with bleed.',

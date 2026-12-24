@@ -59,6 +59,7 @@ Pravila rada su u `CLAUDE.md`. Uzima se prvi task sa statusom `todo` čije su ov
 | 25 | [Zoom odabrane fotke i visina fotki](25-zoom-fotke-i-visina-fotki.md) | 24 | E4, E7, P4 | done | Zoom na platnu bira metu u `onWheel` (`SpreadCanvas`); `onResize` skalira prikaz s prostorom. Visina: `PhotosResizer` + `browserStore.designHeight`. |
 | 26 | [Vlastita veličina, layout do ruba, pune krajnje stranice](26-vlastita-velicina-i-puna-stranica.md) | 25 | L1, L4, E1, E6, A1 | done | Format projekta uvijek preko `chosenFormat`/`chosenSizeMm` (ne `getFormat`). `printedSide`/`printedPages` traže `project.settings`. Do ruba: `spread.toEdge` → `gridContext().fill` → `fitGrid`/`layoutSpread({ fill })`; novi kod koji slaže grid mora proslijediti `fill`. |
 | 27 | [Izdanje na GitHubu i README](27-github-izdanje-i-readme.md) | 26 | G1 | in-progress | `.github/workflows/release.yml` (tag mora odgovarati verziji u `package.json`; izdanje ostaje skica dok ga korisnik ne objavi). `SD_APP_PATH` pokreće e2e na zapakiranoj aplikaciji. GIF-ovi: `code/demo/`; ponovno snimiti kad se sučelje promijeni. Čeka prvo pokretanje na GitHubu. |
+| 28 | [Vlastita veličina u polju Lab](28-vlastita-velicina-u-polju-lab.md) | 26 | L1, L4, P1 | done | Proizvod za prikaz i provjere uvijek preko `chosenProduct` (za vlastitu veličinu vraća `undefined`), ne `getProduct`. Format datoteke projekta je isti. GIF-ove iz `code/demo/` treba ponovno snimiti ako prikazuju stari dijalog. |
 
 ## Odstupanja
 
@@ -161,3 +162,6 @@ Ovdje se upisuju odluke donesene tijekom implementacije koje odstupaju od arhite
 | 27 | Tri zasebna GitHub računala umjesto `build:mac` za obje arhitekture | `sharp` instalira biblioteke samo za računalo na kojem se instalira |
 | 27 | Na GitHubu (`CI`) test brzine rasporeda ima 5× veću granicu, a unit testovi timeout od 60 s | Dijeljena računala su sporija; lokalne granice su iste |
 | 27 | Intel Mac verzija nema prepoznavanje lica | `onnxruntime-node` 1.31 nema binarnu datoteku za `darwin/x64`; aplikacija radi bez lica |
+| 28 | Novi task izvan prvotnog plana | Zahtjev korisnika (2026-12-24) |
+| 28 | Vlastita veličina i dalje u projektu pamti profil i proizvod: novi album uzima prvi profil i njegov prvi proizvod, a Change Format zadržava postojeće. Iz njih dolaze DPI i zone, ali se proizvod ne prikazuje | Bez promjene modela i migracije |
+| 28 | Raspon broja spreadova se ne provjerava za vlastitu veličinu; Auto Design koristi 1–100 | Bez proizvoda nema ni raspona laba |

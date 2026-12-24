@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
-import { chosenSizeMm, getProduct, type LabProfile } from '@shared/lab';
+import { chosenProduct, chosenSizeMm, type LabProfile } from '@shared/lab';
 import { MAX_PHOTOS_PER_SPREAD, suggestedSpreads } from '@shared/layout';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
@@ -19,7 +19,7 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
   const id = useId();
   const field = (key: string): string => `${id}-${key}`;
   const settings = project?.settings;
-  const product = project ? getProduct(profile, project.lab.productId) : undefined;
+  const product = project ? chosenProduct(profile, project.lab) : undefined;
   const range = product?.spreads ?? { min: 1, max: 100 };
   const photoCount = project?.photos.length ?? 0;
 
@@ -131,7 +131,8 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
             {numberInput('spreads', t.spreads, spreads, setSpreads)}
             <span />
             <span className="form-hint" data-testid="auto-design-hint">
-              {t.productRange} {range.min}–{range.max} {t.spreadsWord} · {photoCount} {t.photosWord}
+              {product && `${t.productRange} ${range.min}–${range.max} ${t.spreadsWord} · `}
+              {photoCount} {t.photosWord}
             </span>
             {numberInput('min', t.minPhotos, min, setMin)}
             {numberInput('max', t.maxPhotos, max, setMax)}

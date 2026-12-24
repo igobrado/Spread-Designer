@@ -24,8 +24,9 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
   const current = props.profiles.find((p) => p.id === project.lab.profileId);
   const profile = props.profiles.find((p) => p.id === profileId);
   const product = profile ? getProduct(profile, productId) : undefined;
-  const customMm = formatId === CUSTOM_FORMAT_ID ? parseSize(size) : undefined;
-  const sizeMissing = formatId === CUSTOM_FORMAT_ID && !customMm;
+  const custom = formatId === CUSTOM_FORMAT_ID;
+  const customMm = custom ? parseSize(size) : undefined;
+  const sizeMissing = custom && !customMm;
   const unchanged =
     profileId === project.lab.profileId &&
     productId === project.lab.productId &&
@@ -34,14 +35,22 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
 
   const chooseProduct = (p: LabProfile | undefined, next: string): void => {
     setProductId(next);
-    // An own size does not depend on the product.
-    if (formatId !== CUSTOM_FORMAT_ID) setFormatId(p ? (getProduct(p, next)?.formats[0]?.id ?? '') : '');
+    setFormatId(p ? (getProduct(p, next)?.formats[0]?.id ?? '') : '');
   };
-  // An own size starts from the format chosen before it.
-  const chooseFormat = (next: string): void => {
-    const from = product?.formats.find((f) => f.id === formatId);
-    if (next === CUSTOM_FORMAT_ID && from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
-    setFormatId(next);
+  const chooseLab = (next: string): void => {
+    if (next === CUSTOM_FORMAT_ID) {
+      // An own size starts from the format chosen before it. It has no product to choose: the
+      // album keeps the DPI and the fold zone of the one it has.
+      const from = product?.formats.find((f) => f.id === formatId);
+      if (from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
+      setProfileId(project.lab.profileId);
+      setProductId(project.lab.productId);
+      setFormatId(CUSTOM_FORMAT_ID);
+      return;
+    }
+    const p = props.profiles.find((other) => other.id === next);
+    setProfileId(next);
+    chooseProduct(p, p?.products[0]?.id ?? '');
   };
 
   const submit = (e: FormEvent): void => {
@@ -78,48 +87,47 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
           <select
             id={`${id}-profile`}
             className="input"
-            value={profileId}
-            onChange={(e) => {
-              const next = props.profiles.find((p) => p.id === e.target.value);
-              setProfileId(e.target.value);
-              chooseProduct(next, next?.products[0]?.id ?? '');
-            }}
+            value={custom ? CUSTOM_FORMAT_ID : profileId}
+            onChange={(e) => chooseLab(e.target.value)}
           >
             {props.profiles.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.lab}
               </option>
             ))}
-          </select>
-          <label htmlFor={`${id}-product`}>{t.product}</label>
-          <select
-            id={`${id}-product`}
-            className="input"
-            value={productId}
-            onChange={(e) => chooseProduct(profile, e.target.value)}
-          >
-            {profile?.products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <label htmlFor={`${id}-format`}>{t.format}</label>
-          <select
-            id={`${id}-format`}
-            className="input"
-            value={formatId}
-            onChange={(e) => chooseFormat(e.target.value)}
-          >
-            {product?.formats.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
-              </option>
-            ))}
             <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
           </select>
-          {formatId === CUSTOM_FORMAT_ID && profile && (
-            <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+          {custom ? (
+            profile && <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+          ) : (
+            <>
+              <label htmlFor={`${id}-product`}>{t.product}</label>
+              <select
+                id={`${id}-product`}
+                className="input"
+                value={productId}
+                onChange={(e) => chooseProduct(profile, e.target.value)}
+              >
+                {profile?.products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`${id}-format`}>{t.format}</label>
+              <select
+                id={`${id}-format`}
+                className="input"
+                value={formatId}
+                onChange={(e) => setFormatId(e.target.value)}
+              >
+                {product?.formats.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
+                  </option>
+                ))}
+              </select>
+            </>
           )}
         </div>
         <p className="form-hint">{t.note}</p>

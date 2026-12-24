@@ -3,7 +3,7 @@ import { setSpreadFull } from '@shared/albumEnds';
 import { exportSize, planSpread } from '@shared/exportPlan';
 import { changeFormat } from '@shared/formatChange';
 import { toFreeMode } from '@shared/freeEdit';
-import { chosenFormat, CUSTOM_FORMAT_ID, isValidCustomSize } from '@shared/lab';
+import { chosenFormat, chosenProduct, CUSTOM_FORMAT_ID, isValidCustomSize } from '@shared/lab';
 import { autoDesign, blankPage, layoutSpread, printedPages, printedSide, visibleArea } from '@shared/layout';
 import type { AlbumEnds } from '@shared/layout';
 import type { Photo, Project, RectMm } from '@shared/model';
@@ -164,6 +164,11 @@ describe('an own spread size', () => {
     const p = createProject({ name: 'C', profile, ...custom }, 'id');
     expect(exportSize(profile, p)).toMatchObject({ width: 5906, height: 2953, widthMm: 500, heightMm: 250 });
     expect(() => createProject({ name: 'C', profile, ...custom, customMm: [0, 0] }, 'id')).toThrow();
+  });
+
+  it('has no product', () => {
+    expect(chosenProduct(profile, custom)).toBeUndefined();
+    expect(chosenProduct(profile, { productId: 'soft-book', formatId: '30x20' })?.id).toBe('soft-book');
   });
 
   it('an album changes to it and back to a lab format', () => {

@@ -29,7 +29,7 @@ Aplikacija ima tri dijela, u sredini gornje trake: **Library** (pregled i ocjenj
 
 ![Novi projekt i uvoz fotki](docs/images/01-new-album.gif)
 
-**New Project…** → upiši ime, odaberi proizvod i format laba. Ako tvog formata nema, na dnu popisa je **Custom size…**: upisuješ širinu i visinu cijelog spreada s bleedom, u milimetrima.
+**New Project…** → upiši ime, odaberi proizvod i format laba. Ako tvog formata nema, u polju **Lab** odaberi **Custom size…**: proizvod se tada ne bira, nego upisuješ širinu i visinu cijelog spreada s bleedom, u milimetrima.
 
 Fotke dodaš gumbom **Import** ili ih dovučeš u prozor. Projekt se sprema sam.
 

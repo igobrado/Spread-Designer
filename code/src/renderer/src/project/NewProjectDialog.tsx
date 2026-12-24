@@ -36,24 +36,29 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
   const chooseProduct = (next: LabProfile | undefined, id: string): void => {
     const p = next ? getProduct(next, id) : undefined;
     setProductId(id);
-    // An own size does not depend on the product.
-    if (formatId !== CUSTOM_FORMAT_ID) setFormatId(p?.formats[0]?.id ?? '');
+    setFormatId(p?.formats[0]?.id ?? '');
     setPaper('');
   };
-  const chooseProfile = (id: string): void => {
+  const chooseLab = (id: string): void => {
+    if (id === CUSTOM_FORMAT_ID) {
+      // An own size starts from the format chosen before it. It has no product: the DPI and the
+      // zones come from the first profile, whatever was chosen before.
+      const from = product?.formats.find((f) => f.id === formatId);
+      if (from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
+      setProfileId(profiles[0]?.id ?? '');
+      setProductId(profiles[0]?.products[0]?.id ?? '');
+      setFormatId(CUSTOM_FORMAT_ID);
+      setPaper('');
+      return;
+    }
     const next = profiles.find((p) => p.id === id);
     setProfileId(id);
     chooseProduct(next, next?.products[0]?.id ?? '');
   };
 
-  // An own size starts from the format chosen before it.
-  const chooseFormat = (id: string): void => {
-    const from = product?.formats.find((f) => f.id === formatId);
-    if (id === CUSTOM_FORMAT_ID && from) setSize([String(from.spreadMm[0]), String(from.spreadMm[1])]);
-    setFormatId(id);
-  };
-  const customMm = formatId === CUSTOM_FORMAT_ID ? parseSize(size) : undefined;
-  const sizeMissing = formatId === CUSTOM_FORMAT_ID && !customMm;
+  const custom = formatId === CUSTOM_FORMAT_ID;
+  const customMm = custom ? parseSize(size) : undefined;
+  const sizeMissing = custom && !customMm;
 
   const spreads = product ? `${product.spreads.min}–${product.spreads.max}` : '';
 
@@ -136,70 +141,73 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
               id={field('lab')}
               className="input"
               spellCheck={false}
-              value={profileId}
-              onChange={(e) => chooseProfile(e.target.value)}
+              value={custom ? CUSTOM_FORMAT_ID : profileId}
+              onChange={(e) => chooseLab(e.target.value)}
             >
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.lab}
                 </option>
               ))}
-            </select>
-
-            <label htmlFor={field('product')}>{t.product}</label>
-            <select
-              id={field('product')}
-              className="input"
-              spellCheck={false}
-              value={productId}
-              onChange={(e) => chooseProduct(profile, e.target.value)}
-            >
-              {profile?.products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-
-            <label htmlFor={field('format')}>{t.format}</label>
-            <select
-              id={field('format')}
-              className="input"
-              spellCheck={false}
-              value={formatId}
-              onChange={(e) => chooseFormat(e.target.value)}
-            >
-              {product?.formats.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
-                </option>
-              ))}
               <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
             </select>
-            {formatId === CUSTOM_FORMAT_ID && profile && (
-              <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+
+            {custom ? (
+              profile && <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+            ) : (
+              <>
+                <label htmlFor={field('product')}>{t.product}</label>
+                <select
+                  id={field('product')}
+                  className="input"
+                  spellCheck={false}
+                  value={productId}
+                  onChange={(e) => chooseProduct(profile, e.target.value)}
+                >
+                  {profile?.products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor={field('format')}>{t.format}</label>
+                <select
+                  id={field('format')}
+                  className="input"
+                  spellCheck={false}
+                  value={formatId}
+                  onChange={(e) => setFormatId(e.target.value)}
+                >
+                  {product?.formats.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor={field('paper')}>{t.paper}</label>
+                <select
+                  id={field('paper')}
+                  className="input"
+                  spellCheck={false}
+                  value={paper}
+                  onChange={(e) => setPaper(e.target.value)}
+                >
+                  <option value="">{t.noPaper}</option>
+                  {product?.papers.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+
+                <span>{t.spreads}</span>
+                <span className="form-hint" data-testid="spread-range">
+                  {spreads}
+                </span>
+              </>
             )}
-
-            <label htmlFor={field('paper')}>{t.paper}</label>
-            <select
-              id={field('paper')}
-              className="input"
-              spellCheck={false}
-              value={paper}
-              onChange={(e) => setPaper(e.target.value)}
-            >
-              <option value="">{t.noPaper}</option>
-              {product?.papers.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-
-            <span>{t.spreads}</span>
-            <span className="form-hint" data-testid="spread-range">
-              {spreads}
-            </span>
           </div>
         )}
         {error && (
