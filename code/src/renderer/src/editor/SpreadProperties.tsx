@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useMemo, useRef, type JSX } from 'react';
 import { frameDpi } from '@shared/albumCheck';
-import { LOW_DPI, type SpreadCandidate } from '@shared/layout';
+import { LOW_DPI } from '@shared/layout';
 import { drawnLook, MAX_BORDER_MM, MAX_RADIUS_MM, type LookChange } from '@shared/frameLook';
 import type { Frame, Photo, Project, Spread } from '@shared/model';
-import { setFrameLook, spreadSide } from '@shared/spreadEdit';
-import { canSaveTemplate, photoCount, templatesFor } from '@shared/albumEdit';
+import { setFrameLook } from '@shared/spreadEdit';
 import type { TextBox } from '@shared/model';
 import {
   missingFonts,
@@ -20,13 +19,7 @@ import { Icon } from '../shell/Icon';
 import { PanelSection } from '../shell/PanelSection';
 import {
   addSpreadAfterCurrent,
-  applyTemplateToCurrent,
-  applyVariant,
-  currentVariant,
   deleteCurrentSpread,
-  loadVariants,
-  removeTemplate,
-  saveCurrentTemplate,
   setEndFull,
   setOpenToEdge,
   moveSelectedLayer,
@@ -38,12 +31,10 @@ import { type EyedropperTarget, useEditorStore } from './editorStore';
 import { newGestureKey } from './gestures';
 
 const t = strings.frame;
-/** Layouts shown in the inspector; Album › Next Layout Variant reaches the rest. */
-const MAX_VARIANTS = 6;
 
 type Props = { project: Project; canvas: { w: number; h: number } };
 
-/** Right-hand inspector: the selection first, then the open spread's layouts, background and size. */
+/** Right-hand inspector: the selection first, then the open spread's page, background and size. */
 export function SpreadProperties(props: Props): JSX.Element | null {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spread = props.project.spreads[spreadIndex];
@@ -55,7 +46,6 @@ export function SpreadProperties(props: Props): JSX.Element | null {
       <TextProperties {...props} />
       <SelectHint />
       <PageSection {...props} />
-      <LayoutsSection {...props} />
       <BackgroundSection {...props} />
       <PhotoInformation {...props} />
       <SpreadSection {...props} />
@@ -88,7 +78,7 @@ function PageSection({ project, canvas }: Props): JSX.Element | null {
         <label className="field-inline">
           <input
             type="checkbox"
-            checked={Boolean(spread.toEdge)}
+            checked={spread.toEdge === true}
             onChange={(e) => setOpenToEdge(e.target.checked, canvas)}
             data-testid="page-to-edge"
           />
@@ -97,7 +87,9 @@ function PageSection({ project, canvas }: Props): JSX.Element | null {
       ) : (
         <p className="hint">{tp.freeHint}</p>
       )}
-      {spread.mode === 'grid' && spread.toEdge && <p className="hint">{tp.toEdgeHint}</p>}
+      {spread.mode === 'grid' && spread.toEdge && (
+        <p className="hint">{spread.toEdge === true ? tp.toEdgeHint : tp.someToEdgeHint}</p>
+      )}
       {end && (
         <label className="field-inline">
           <input
@@ -113,76 +105,6 @@ function PageSection({ project, canvas }: Props): JSX.Element | null {
   );
 }
 
-/** Other layouts for the open grid spread's photos, drawn small; a click applies one (A4). */
-function LayoutsSection(props: Props): JSX.Element | null {
-  const { project, canvas } = props;
-  const spreadIndex = useEditorStore((s) => s.spreadIndex);
-  const spread = project.spreads[spreadIndex];
-  const [state, setState] = useState<{ key: string; candidates: SpreadCandidate[] }>();
-  const ti = strings.inspector;
-  const photoIds = spread?.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort() ?? [];
-  const key = spread
-    ? `${spread.id}:${spread.mode}:${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}@${Boolean(spread.toEdge)}`
-    : '';
-
-  useEffect(() => {
-    if (!spread || spread.mode !== 'grid' || !spread.tree) return;
-    let live = true;
-    void loadVariants(canvas).then((candidates) => {
-      if (live && candidates) setState({ key, candidates: candidates.slice(0, MAX_VARIANTS) });
-    });
-    return () => {
-      live = false;
-    };
-    // `key` covers everything the candidates depend on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  if (!spread || photoIds.length === 0) return null;
-  const ready = state?.key === key ? state.candidates : undefined;
-  const current = ready ? currentVariant(spread.id, ready) : -1;
-  return (
-    <PanelSection id="layouts" title={ti.layouts} meta={ti.photosOnSpread(photoIds.length)}>
-      {spread.mode !== 'grid' ? (
-        <p className="hint">{ti.layoutsFree}</p>
-      ) : !ready ? (
-        <p className="hint">{ti.layoutsLoading}</p>
-      ) : ready.length < 2 ? (
-        <p className="hint">{strings.editor.noVariants}</p>
-      ) : (
-        <div className="variant-grid">
-          {ready.map((c, n) => (
-            <button
-              key={n}
-              className="variant"
-              aria-pressed={n === current}
-              aria-label={ti.layoutN(n + 1)}
-              title={ti.layoutN(n + 1)}
-              onClick={() => applyVariant(c)}
-              data-testid="layout-variant"
-              style={{ aspectRatio: `${canvas.w} / ${canvas.h}` }}
-            >
-              {Object.entries(c.rects).map(([id, r]) => (
-                <span
-                  key={id}
-                  className="variant-cell"
-                  style={{
-                    left: `${(r.x / canvas.w) * 100}%`,
-                    top: `${(r.y / canvas.h) * 100}%`,
-                    width: `${(r.w / canvas.w) * 100}%`,
-                    height: `${(r.h / canvas.h) * 100}%`,
-                  }}
-                />
-              ))}
-            </button>
-          ))}
-        </div>
-      )}
-      <SavedLayouts {...props} />
-    </PanelSection>
-  );
-}
-
 /** Size and margin of the open spread; add or delete spreads (E8). */
 function SpreadSection(props: Props): JSX.Element {
   const toEdge = useEditorStore((s) => props.project.spreads[s.spreadIndex]?.toEdge);
@@ -194,7 +116,7 @@ function SpreadSection(props: Props): JSX.Element {
         <dt>{ti.size}</dt>
         <dd>{ti.sizeMm(round(props.canvas.w), round(props.canvas.h))}</dd>
         <dt>{ti.margin}</dt>
-        <dd>{ti.mm(toEdge ? 0 : round(props.project.settings.marginMm))}</dd>
+        <dd>{ti.mm(toEdge === true ? 0 : round(props.project.settings.marginMm))}</dd>
       </dl>
       <div className="frame-actions">
         <button className="button" onClick={() => addSpreadAfterCurrent(props.canvas)}>
@@ -375,53 +297,6 @@ function PhotoInformation({ project }: Props): JSX.Element | null {
         <dd>{ti.usedTimes(uses)}</dd>
       </dl>
     </PanelSection>
-  );
-}
-
-/** Saved layouts (E10): save the open spread's layout, apply one with the same photo count. */
-function SavedLayouts(props: Props): JSX.Element | null {
-  const spreadIndex = useEditorStore((s) => s.spreadIndex);
-  const spread = props.project.spreads[spreadIndex];
-  if (!spread) return null;
-  const tt = strings.templates;
-  const count = photoCount(spread);
-  const templates = templatesFor(props.project, spread);
-  return (
-    <div className="saved-layouts" data-testid="templates">
-      {count > 0 &&
-        (templates.length ? (
-          <ul className="template-list">
-            {templates.map((tpl) => (
-              <li key={tpl.id} className="template-item" data-testid="template-item">
-                <span title={tpl.name}>{tpl.name}</span>
-                <button
-                  className="button"
-                  onClick={() => applyTemplateToCurrent(tpl.id, props.canvas)}
-                  data-testid="template-apply"
-                >
-                  {tt.apply}
-                </button>
-                <button
-                  className="button"
-                  onClick={() => removeTemplate(tpl.id)}
-                  data-testid="template-delete"
-                >
-                  {tt.delete}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null)}
-      <button
-        className="button"
-        onClick={saveCurrentTemplate}
-        disabled={!canSaveTemplate(props.project, spread.id)}
-        title={canSaveTemplate(props.project, spread.id) ? undefined : tt.cannotSave}
-        data-testid="template-save"
-      >
-        {tt.save}
-      </button>
-    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 /** Keeps the blank halves of the first and last spread blank when the order of spreads changes. */
-import { blankPage, boundsOf, clampCrop, layoutSpread, photoZone, printedSide } from './layout';
+import { bestLayout, blankPage, boundsOf, clampCrop, photoZone, printedSide } from './layout';
 import type { Project, RectMm, Spread } from './model';
 import { applyCandidate, gridContext, photoMap, spreadPhotos, withSpread } from './spreadEdit';
 
@@ -49,7 +49,7 @@ export function settleEnds(before: Project, after: Project, canvas: { w: number;
     if (spread.mode === 'grid') {
       const photos = spreadPhotos(project, spread.id);
       const ctx = gridContext(project, canvas, spread.id);
-      const best = photos && layoutSpread(photos, ctx.zone, { ...ctx, maxCandidates: 1 })[0];
+      const best = photos && bestLayout(photos, ctx, ctx.toEdge);
       if (best) next = applyCandidate(next, spread.id, best);
     } else if (blank && spread.frames.some((f) => overlapsX(f.rect, blank))) {
       next = withSpread(next, spread.id, (s) => fitFrames(s, project, zone));

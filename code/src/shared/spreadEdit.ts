@@ -5,31 +5,57 @@
  */
 import {
   boundsOf,
+  cellIds,
   clampCrop,
   cropForCell,
   fitGrid,
+  isTwoPart,
   layoutByRatios,
   MAX_PHOTOS_PER_SPREAD,
   photoZone,
   printedSide,
   removeCell,
+  replaceAt,
   swapCells,
   type LayoutPhoto,
+  type NodePath,
   type Side,
+  type SpreadArea,
   type SpreadCandidate,
 } from './layout';
 import { DEFAULT_BORDER_COLOR, MAX_BORDER_MM, MAX_RADIUS_MM, withLook, type LookChange } from './frameLook';
-import type { Frame, FrameCrop, LayoutNode, Photo, Project, RectMm, Spread } from './model';
+import type { Frame, FrameCrop, LayoutNode, Photo, Project, RectMm, Spread, ToEdge } from './model';
 import { sortPhotos } from './photoBrowser';
 
-export interface GridContext {
-  /** Area for photos: the spread's printed pages less the margin. */
+export interface GridContext extends SpreadArea {
+  /** Which photos of the spread reach the page edge. */
+  toEdge?: ToEdge | undefined;
+  /** Area for a layout that treats all photos alike: the paper or its inside. */
   zone: RectMm;
-  gapMm: number;
-  /** Fold zone either side of the centre; 0 for layflat and one-page spreads. */
-  gutterZoneMm: number;
-  /** The spread is laid out to the page edge: the grid fills the zone and photos are cropped. */
+  /** All photos reach the page edge: the grid fills the zone and photos are cropped. */
   fill: boolean;
+}
+
+/** The area of a spread with these settings. */
+export function areaOf(
+  settings: Project['settings'],
+  canvas: { w: number; h: number },
+  side: Side | undefined,
+  toEdge: ToEdge | undefined,
+): GridContext {
+  const paper = photoZone(canvas, side, 0, 0);
+  const inner = photoZone(canvas, side, settings.marginMm, settings.gutterZoneMm);
+  const fill = toEdge === true;
+  return {
+    paper,
+    inner,
+    marginMm: settings.marginMm,
+    gapMm: settings.gapMm,
+    gutterZoneMm: side ? 0 : settings.gutterZoneMm,
+    toEdge,
+    zone: fill ? paper : inner,
+    fill,
+  };
 }
 
 /** The only printed page of a spread: the album's first and last spread have one (see pages.ts). */
@@ -43,15 +69,14 @@ export function gridContext(
   canvas: { w: number; h: number },
   spreadId: string,
 ): GridContext {
-  const s = project.settings;
-  const side = spreadSide(project, spreadId);
-  const fill = Boolean(project.spreads.find((sp) => sp.id === spreadId)?.toEdge);
-  return {
-    zone: fill ? photoZone(canvas, side, 0, 0) : photoZone(canvas, side, s.marginMm, s.gutterZoneMm),
-    fill,
-    gapMm: s.gapMm,
-    gutterZoneMm: side ? 0 : s.gutterZoneMm,
-  };
+  const toEdge = project.spreads.find((sp) => sp.id === spreadId)?.toEdge;
+  return areaOf(project.settings, canvas, spreadSide(project, spreadId), toEdge);
+}
+
+/** The spread with this much of it at the page edge; absent means none, as in older projects. */
+export function withToEdge(spread: Spread, toEdge: ToEdge | undefined): Spread {
+  const { toEdge: _, ...rest } = spread;
+  return toEdge ? { ...rest, toEdge } : rest;
 }
 
 export function withSpread(project: Project, spreadId: string, change: (spread: Spread) => Spread): Project {
@@ -143,7 +168,7 @@ export function applyCandidate(
       node.kind === 'cell'
         ? { kind: 'cell', frameId: frameIdOf.get(node.frameId) ?? node.frameId }
         : { ...node, children: node.children.map(remap) };
-    return { ...spread, tree: remap(candidate.tree), frames };
+    return { ...withToEdge(spread, candidate.toEdge), tree: remap(candidate.tree), frames };
   });
 }
 
@@ -181,9 +206,8 @@ function refit(
       const f = byId.get(id);
       return f ? aspectFor(f, photos) : 1;
     },
-    ctx.zone,
-    ctx.gapMm,
-    ctx.fill,
+    ctx,
+    ctx.toEdge,
   );
   return { ...spread, tree: fit.tree, frames: placeFrames(frames, fit.rects, photos) };
 }
@@ -242,30 +266,61 @@ export function removeFrame(project: Project, spreadId: string, frameId: string,
     const frame = spread.frames.find((f) => f.id === frameId);
     if (!frame || frame.locked) return spread;
     const frames = spread.frames.filter((f) => f.id !== frameId);
-    if (spread.mode === 'grid' && spread.tree)
-      return refit(spread, removeCell(spread.tree, frameId), frames, photos, ctx);
+    if (spread.mode === 'grid' && spread.tree) {
+      const tree = removeCell(spread.tree, frameId);
+      // A mixed layout that lost one of its two parts has only whole photos left.
+      const lostPart =
+        typeof spread.toEdge === 'string' &&
+        (!isTwoPart(spread.tree) ||
+          spread.tree.children.some((c) => c.kind === 'cell' && c.frameId === frameId));
+      return lostPart
+        ? refit(withToEdge(spread, undefined), tree, frames, photos, { ...ctx, toEdge: undefined })
+        : refit(spread, tree, frames, photos, ctx);
+    }
     return { ...spread, frames };
   });
 }
 
-/** Box the grid's tree fills: the bounding box of its frames. */
-export function gridBox(spread: Spread): RectMm | undefined {
-  return boundsOf(spread.frames.map((f) => f.rect));
+/** A part of a grid whose frames share one box, so the dividers inside it can be dragged. */
+export interface GridPart {
+  /** Where the part is in the spread's tree. */
+  path: NodePath;
+  tree: LayoutNode;
+  box: RectMm;
 }
 
-/** Sets a grid spread's tree (e.g. after a divider moved) and lays its frames out by the ratios (E3). */
+/** The whole grid, or the two parts of a mixed one: each has its own box and no divider between them. */
+export function gridParts(spread: Spread): GridPart[] {
+  if (spread.mode !== 'grid' || !spread.tree) return [];
+  const parts: { path: NodePath; tree: LayoutNode }[] =
+    typeof spread.toEdge === 'string' && isTwoPart(spread.tree)
+      ? spread.tree.children.map((tree, i) => ({ path: [i], tree }))
+      : [{ path: [], tree: spread.tree }];
+  return parts.flatMap((part) => {
+    const ids = new Set(cellIds(part.tree));
+    const box = boundsOf(spread.frames.filter((f) => ids.has(f.id)).map((f) => f.rect));
+    return box ? [{ ...part, box }] : [];
+  });
+}
+
+/**
+ * Sets a grid spread's tree, or its part at `path` (e.g. after a divider moved), and lays the
+ * frames in it out by the ratios (E3).
+ */
 export function setGridTree(
   project: Project,
   spreadId: string,
   tree: LayoutNode,
   box: RectMm,
   gap: number,
+  path: NodePath = [],
 ): Project {
   const photos = photoMap(project);
   return withSpread(project, spreadId, (spread) => {
     if (spread.mode !== 'grid') return spread;
     const { rects } = layoutByRatios(tree, box, gap);
-    return { ...spread, tree, frames: placeFrames(spread.frames, rects, photos) };
+    const whole = spread.tree ? replaceAt(spread.tree, path, tree) : tree;
+    return { ...spread, tree: whole, frames: placeFrames(spread.frames, rects, photos) };
   });
 }
 
@@ -324,9 +379,8 @@ export function setToEdge(
   canvas: { w: number; h: number },
 ): Project {
   const flagged = withSpread(project, spreadId, (spread) => {
-    if (spread.mode !== 'grid' || Boolean(spread.toEdge) === toEdge) return spread;
-    const { toEdge: _, ...rest } = spread;
-    return toEdge ? { ...rest, toEdge } : rest;
+    if (spread.mode !== 'grid' || (spread.toEdge ?? false) === toEdge) return spread;
+    return withToEdge(spread, toEdge);
   });
   if (flagged === project) return project;
   const photos = photoMap(project);

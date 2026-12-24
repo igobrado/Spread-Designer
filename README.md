@@ -65,10 +65,12 @@ By default the first spread uses only the right page and the last one only the l
 
 ![Choosing a layout, swapping photos and moving a divider](docs/images/03-layouts.gif)
 
-- **Another layout:** choose it on the right, in the **Layouts** section.
+- **Another layout:** click one in the rows above the spread, or step through them with the arrows below the rows. **Timeline order** keeps the photos in the order they were taken; **Rearranged** gives the large places to other photos.
+- **To the page edge:** the rows mix three kinds: whole photos inside the margin, some photos to the page edge and the others whole, and all photos to the edge. Photos at the edge are cropped to fit.
+- **More room for the spread:** the grid button between the arrows hides the rows and shows them again.
 - **Swap two photos:** drag one onto the other.
 - **Larger or smaller photo:** drag the divider between photos.
-- **Your own layout:** save it with **Save Layout as Template** and use it on other spreads.
+- **Your own layout:** save it with **Save Layout as Template** and use it on other spreads; it appears in the **Saved layouts** row.
 
 ### 4. Fine-tune a photo
 
@@ -86,7 +88,7 @@ Click a photo on the spread, then:
 
 In the **Page** section, for the open spread:
 
-- **Fill to the page edge** stretches the layout to the edge. This crops the photos slightly; turning it off makes them whole again.
+- **Fill to the page edge** stretches the current layout to the edge, all photos at once. This crops the photos slightly; turning it off makes them whole again.
 - **First / Last spread uses both pages** appears only on the first and last spread. Before ordering, check with the lab that it prints those pages.
 
 ### 6. Move photos between spreads

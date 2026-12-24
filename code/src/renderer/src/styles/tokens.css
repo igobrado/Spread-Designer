@@ -69,6 +69,9 @@
   --size-divider-line: 2px;
   --size-handle: 9px;
   --size-overview-min: 300px;
+  /* Height of a layout above the spread; smaller in a low window. */
+  --size-layout-card: clamp(36px, 6.5vh, 72px);
+  --size-layout-label: 92px;
   --size-scrollbar: 10px;
   /* Set on the spread stage by script: 1 / zoom. */
   --inv-zoom: 1;

@@ -13,7 +13,14 @@ import { guidesFor } from '@shared/guides';
 import { layoutByRatios, moveDivider, photoPlacement, printedSide, type Divider } from '@shared/layout';
 import type { Frame, Project, RectMm, Spread, TextBox } from '@shared/model';
 import { removeTextBox, updateTextBox } from '@shared/text';
-import { gridBox, gridContext, setFrameCrop, setGridTree, swapFrames } from '@shared/spreadEdit';
+import {
+  gridContext,
+  gridParts,
+  setFrameCrop,
+  setGridTree,
+  swapFrames,
+  type GridPart,
+} from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import { useActions } from '../shell/useActions';
@@ -456,19 +463,18 @@ export function SpreadCanvas(props: {
   };
 
   /** Drag a divider: the two neighbours change size, gaps stay equal (E3). One drag is one undo step. */
-  const onDividerPointerDown = (e: React.PointerEvent, d: Divider): void => {
-    if (e.button !== 0 || space.current || !spread?.tree) return;
+  const onDividerPointerDown = (e: React.PointerEvent, part: GridPart, d: Divider): void => {
+    if (e.button !== 0 || space.current || !spread) return;
     e.stopPropagation();
-    const startTree = spread.tree;
-    const startBox = gridBox(spread);
-    if (!startBox) return;
     const gap = project.settings.gapMm;
     const start = d.dir === 'row' ? e.clientX : e.clientY;
     const merge = newGestureKey('divider');
     const move = (ev: PointerEvent): void => {
       const delta = toMm((d.dir === 'row' ? ev.clientX : ev.clientY) - start);
-      const tree = moveDivider(startTree, startBox, gap, d.path, d.index, delta);
-      useProjectStore.getState().update((p) => setGridTree(p, spread.id, tree, startBox, gap), { merge });
+      const tree = moveDivider(part.tree, part.box, gap, d.path, d.index, delta);
+      useProjectStore
+        .getState()
+        .update((p) => setGridTree(p, spread.id, tree, part.box, gap, part.path), { merge });
     };
     const end = (): void => {
       window.removeEventListener('pointermove', move);
@@ -567,9 +573,9 @@ export function SpreadCanvas(props: {
     const el = e.target instanceof Element && e.target.closest<HTMLElement>('.spread-paper, [data-peek-id]');
     return el ? { id: el.dataset.peekId ?? spread.id, el } : undefined;
   };
-  const box = spread.mode === 'grid' && spread.tree ? gridBox(spread) : undefined;
-  const dividers =
-    box && spread.tree ? layoutByRatios(spread.tree, box, project.settings.gapMm).dividers : [];
+  const dividers = gridParts(spread).flatMap((part) =>
+    layoutByRatios(part.tree, part.box, project.settings.gapMm).dividers.map((d) => ({ part, d })),
+  );
 
   return (
     <div
@@ -641,9 +647,9 @@ export function SpreadCanvas(props: {
               onDoubleClick={(frame) => frame.photoId && useEditorStore.getState().setCropFrame(frame.id)}
             />
           ))}
-          {dividers.map((d) => (
+          {dividers.map(({ part, d }) => (
             <div
-              key={`${d.path.join('.')}:${d.index}`}
+              key={`${[...part.path, ...d.path].join('.')}:${d.index}`}
               className={`divider divider-${d.dir}`}
               data-testid="divider"
               title={strings.editor.divider}
@@ -652,7 +658,7 @@ export function SpreadCanvas(props: {
                   ? { left: d.rect.x + d.rect.w / 2, top: d.rect.y, height: d.rect.h }
                   : { left: d.rect.x, top: d.rect.y + d.rect.h / 2, width: d.rect.w }
               }
-              onPointerDown={(e) => onDividerPointerDown(e, d)}
+              onPointerDown={(e) => onDividerPointerDown(e, part, d)}
             />
           ))}
           {spread.texts.map((t) => (

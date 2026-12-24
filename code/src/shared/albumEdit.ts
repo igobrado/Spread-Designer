@@ -12,6 +12,7 @@ import {
   setFrameCrop,
   spreadPhotos,
   withSpread,
+  withToEdge,
   type GridContext,
 } from './spreadEdit';
 
@@ -109,7 +110,13 @@ export function saveTemplate(
   const spread = project.spreads.find((s) => s.id === spreadId);
   const tree = spread && templateTree(project, spread);
   if (!spread || !tree) return project;
-  const template: LayoutTemplate = { id, name, photoCount: photoCount(spread), tree };
+  const template: LayoutTemplate = {
+    id,
+    name,
+    photoCount: photoCount(spread),
+    tree,
+    toEdge: spread.toEdge ?? false,
+  };
   return { ...project, savedLayouts: [...project.savedLayouts, template] };
 }
 
@@ -126,8 +133,8 @@ export function templatesFor(project: Project, spread: Spread): LayoutTemplate[]
 
 /**
  * Applies a template to a spread with as many photos (E10): the n-th photo by capture order goes
- * to cell n, and the template's arrangement is fitted to the photos' own shapes, so none is
- * cropped. The spread becomes a grid spread.
+ * to cell n, and the template's arrangement is fitted to the photos' own shapes, so only those
+ * it puts at the page edge are cropped. The spread becomes a grid spread.
  */
 export function applyTemplate(
   project: Project,
@@ -141,6 +148,8 @@ export function applyTemplate(
   return withSpread(project, spreadId, (spread) => {
     const ordered = spreadPhotos(project, spreadId);
     if (!template || !ordered || ordered.length !== template.photoCount) return spread;
+    // An older template does not say, so it follows the spread, where both parts were always alike.
+    const toEdge = template.toEdge ?? ctx.toEdge === true;
     const byPhoto = new Map(spread.frames.flatMap((f) => (f.photoId ? [[f.photoId, f] as const] : [])));
     const frameIdOfCell = new Map(ordered.map((p, i) => [String(i), byPhoto.get(p.id)?.id ?? newId()]));
     const remap = (node: LayoutNode): LayoutNode =>
@@ -152,7 +161,7 @@ export function applyTemplate(
       const p = photoOfCell.get(id);
       return p ? p.widthPx / p.heightPx : 1;
     };
-    const { tree, rects } = fitGrid(remap(template.tree), aspectOf, ctx.zone, ctx.gapMm, ctx.fill);
+    const { tree, rects } = fitGrid(remap(template.tree), aspectOf, ctx, toEdge);
     const frames: Frame[] = ordered.map((p, i) => {
       const id = frameIdOfCell.get(String(i)) as string;
       const old = byPhoto.get(p.id);
@@ -171,6 +180,6 @@ export function applyTemplate(
         crop: photo ? cropForCell(photo, rect.w / rect.h) : rest.crop,
       };
     });
-    return { ...spread, mode: 'grid', tree, frames };
+    return { ...withToEdge(spread, toEdge), mode: 'grid', tree, frames };
   });
 }

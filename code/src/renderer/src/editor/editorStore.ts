@@ -26,6 +26,9 @@ interface EditorState {
   /** Trim, safe-zone and fold guides are drawn over the spread (E6). */
   guides: boolean;
   toggleGuides(): void;
+  /** The rows of layouts above the spread are open (A4). */
+  layoutsShown: boolean;
+  toggleLayouts(): void;
   selectText(id: string | undefined): void;
   setEditingText(id: string | undefined): void;
   setEyedropper(target: EditorState['eyedropper']): void;
@@ -53,6 +56,8 @@ export const useEditorStore = create<EditorState>((set) => ({
   setModule: (module) => set({ module }),
   guides: true,
   toggleGuides: () => set((s) => ({ guides: !s.guides })),
+  layoutsShown: true,
+  toggleLayouts: () => set((s) => ({ layoutsShown: !s.layoutsShown })),
   selectText: (selectedTextId) =>
     set((s) => ({
       selectedTextId,

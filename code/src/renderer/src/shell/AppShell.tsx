@@ -15,6 +15,7 @@ import { CanvasToolbar } from '../editor/CanvasToolbar';
 import { useEditorStore } from '../editor/editorStore';
 import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
+import { LayoutBrowser } from '../editor/LayoutBrowser';
 import { SpreadCanvas } from '../editor/SpreadCanvas';
 import { SpreadStrip } from '../editor/SpreadStrip';
 import { SpreadProperties } from '../editor/SpreadProperties';
@@ -261,6 +262,7 @@ export function AppShell(): JSX.Element {
       <>
         <main className="workspace workspace-design" aria-label={strings.panels.spread}>
           {canvas && <CanvasToolbar project={project} canvas={canvas} />}
+          {canvas && spreadCount > 0 && <LayoutBrowser project={project} canvas={canvas} />}
           <div className="canvas-area">
             {canvas && spreadCount > 0 && (
               <SpreadCanvas project={project} canvas={canvas} index={openIndex} />

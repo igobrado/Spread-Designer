@@ -2,7 +2,7 @@
  * Editing a grid spread (E1–E4, architecture §8): the slicing tree laid out by its stored
  * `ratios`, dividers between children, and crops that always cover their frame.
  */
-import type { FrameCrop, LayoutNode, RectMm } from '../model';
+import type { FrameCrop, LayoutNode, RectMm, ToEdge } from '../model';
 import type { AspectOf } from './affine';
 import { visibleArea } from './crop';
 import { fitTree } from './fit';
@@ -101,7 +101,8 @@ function rectAt(tree: LayoutNode, box: RectMm, gap: number, path: NodePath): Rec
   return r;
 }
 
-function replaceAt(tree: LayoutNode, path: NodePath, next: LayoutNode): LayoutNode {
+/** The tree with the node at `path` replaced. */
+export function replaceAt(tree: LayoutNode, path: NodePath, next: LayoutNode): LayoutNode {
   if (path.length === 0 || tree.kind !== 'split') return next;
   const [i, ...rest] = path as [number, ...number[]];
   return {
@@ -231,17 +232,81 @@ export function photoPlacement(
   return { left: frame.w / 2 - originX, top: frame.h / 2 - originY, width, height, originX, originY, cover };
 }
 
+/** The paper of one spread: everything a layout needs to know about where photos may go. */
+export interface SpreadArea {
+  /** The printed pages, to their edge. */
+  paper: RectMm;
+  /** The printed pages less the margin. */
+  inner: RectMm;
+  marginMm: number;
+  gapMm: number;
+  /** Fold zone either side of the centre; 0 for layflat and one-page spreads. */
+  gutterZoneMm: number;
+}
+
+type Split = Extract<LayoutNode, { kind: 'split' }>;
+
+/** The root of a layout with one part to the page edge: exactly two children. */
+export const isTwoPart = (tree: LayoutNode | undefined): tree is Split =>
+  tree?.kind === 'split' && tree.children.length === 2;
+
+/** Where the two parts of a mixed layout go: `edge` to the edge of the paper, `rest` inside the margin. */
+export function mixedAreas(
+  area: SpreadArea,
+  dir: 'row' | 'column',
+  at: 'first' | 'last',
+  share: number,
+): { edge: RectMm; rest: RectMm } {
+  const { paper, inner } = area;
+  const right = (r: RectMm): number => r.x + r.w;
+  const bottom = (r: RectMm): number => r.y + r.h;
+  if (dir === 'row') {
+    const w = paper.w * share;
+    const x = at === 'first' ? paper.x : right(paper) - w;
+    // Beside a full page the other photos also stay clear of the fold.
+    const pad = Math.max(area.marginMm, area.gutterZoneMm);
+    const from = at === 'first' ? x + w + pad : inner.x;
+    const to = at === 'first' ? right(inner) : x - pad;
+    return { edge: { ...paper, x, w }, rest: { ...inner, x: from, w: Math.max(1, to - from) } };
+  }
+  const h = paper.h * share;
+  const y = at === 'first' ? paper.y : bottom(paper) - h;
+  const from = at === 'first' ? y + h + area.marginMm : inner.y;
+  const to = at === 'first' ? bottom(inner) : y - area.marginMm;
+  return { edge: { ...paper, y, h }, rest: { ...inner, y: from, h: Math.max(1, to - from) } };
+}
+
 /**
- * A tree fitted to `zone` with every photo whole (`fitTree`), or with `fill` stretched over all of
- * it: gaps stay equal and the cells get other shapes than their photos, which are then cropped.
+ * A tree fitted to the spread. By default every photo is whole and inside the margin (`fitTree`).
+ * With `toEdge` the tree is stretched over the paper: gaps stay equal and the cells get other
+ * shapes than their photos, which are then cropped. A mixed one does that with one part only.
  */
 export function fitGrid(
   tree: LayoutNode,
   aspectOf: AspectOf,
-  zone: RectMm,
-  gap: number,
-  fill: boolean,
+  area: SpreadArea,
+  toEdge: ToEdge | undefined,
 ): { tree: LayoutNode; rects: Record<string, RectMm> } {
-  const fit = fitTree(tree, aspectOf, zone, gap);
-  return fill ? { tree: fit.tree, rects: layoutByRatios(fit.tree, zone, gap).rects } : fit;
+  const gap = area.gapMm;
+  const stretch = (node: LayoutNode, box: RectMm) => {
+    const fit = fitTree(node, aspectOf, box, gap);
+    return { tree: fit.tree, rects: layoutByRatios(fit.tree, box, gap).rects };
+  };
+  if (toEdge === true) return stretch(tree, area.paper);
+  if (!toEdge || !isTwoPart(tree)) return fitTree(tree, aspectOf, area.inner, gap);
+
+  const e = toEdge === 'first' ? 0 : 1;
+  const total = (tree.ratios[0] ?? 0) + (tree.ratios[1] ?? 0);
+  const share = total > 0 ? (tree.ratios[e] as number) / total : 0.5;
+  const areas = mixedAreas(area, tree.dir, toEdge, share);
+  const edge = stretch(tree.children[e] as LayoutNode, areas.edge);
+  const rest = fitTree(tree.children[1 - e] as LayoutNode, aspectOf, areas.rest, gap);
+  return {
+    tree: {
+      ...tree,
+      ratios: e === 0 ? [share, 1 - share] : [1 - share, share],
+      children: e === 0 ? [edge.tree, rest.tree] : [rest.tree, edge.tree],
+    },
+    rects: { ...edge.rects, ...rest.rects },
+  };
 }

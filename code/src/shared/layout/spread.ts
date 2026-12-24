@@ -2,7 +2,7 @@
  * Choosing a spread layout (architecture §6.3–6.4): every topology is fitted to the zone and
  * scored; the best is the layout and the next ones are its variants (A4). Same input, same output.
  */
-import type { FaceBox, FrameCrop, LayoutNode, RectMm } from '../model';
+import type { FaceBox, FrameCrop, LayoutNode, RectMm, ToEdge } from '../model';
 import { affineOf, widthAt } from './affine';
 import { cropForCell, visibleArea } from './crop';
 import { fitTree } from './fit';
@@ -44,6 +44,8 @@ export interface SpreadCandidate {
   /** Lower is better. */
   score: number;
   parts: ScoreParts;
+  /** Which photos reach the page edge, as on the spread. */
+  toEdge?: ToEdge;
 }
 
 /**
@@ -106,7 +108,7 @@ function quickScore(
   return estimate;
 }
 
-function renumber(node: LayoutNode, photos: readonly LayoutPhoto[]): LayoutNode {
+export function renumber(node: LayoutNode, photos: readonly LayoutPhoto[]): LayoutNode {
   if (node.kind === 'cell')
     return { kind: 'cell', frameId: (photos[Number(node.frameId)] as LayoutPhoto).id };
   return { ...node, children: node.children.map((c) => renumber(c, photos)) };
@@ -120,7 +122,7 @@ function emptyShare(rects: Record<string, RectMm>, zone: RectMm): number {
   return Math.max(0, 1 - (w * h) / (zone.w * zone.h));
 }
 
-function scoreFit(
+export function scoreFit(
   rects: Record<string, RectMm>,
   photos: readonly LayoutPhoto[],
   zone: RectMm,
@@ -188,6 +190,9 @@ function scoreFit(
   return { parts, crops };
 }
 
+export const totalScore = (parts: ScoreParts): number =>
+  (Object.keys(WEIGHT) as (keyof ScoreParts)[]).reduce((s, k) => s + WEIGHT[k] * parts[k], 0);
+
 /** Layouts for one spread, best first. `photos` are in album order (chronology). */
 export function layoutSpread(
   photos: readonly LayoutPhoto[],
@@ -214,7 +219,7 @@ export function layoutSpread(
     const { parts, crops } = scoreFit(rects, photos, zone, options);
     // What whole photos would leave empty is what filling the zone has to crop: less is better.
     if (options.fill) parts.empty = emptyShare(fit.rects, zone);
-    const score = (Object.keys(WEIGHT) as (keyof ScoreParts)[]).reduce((s, k) => s + WEIGHT[k] * parts[k], 0);
+    const score = totalScore(parts);
     return { fit, rects, parts, crops, score, index };
   });
   scored.sort((a, b) => a.score - b.score || a.index - b.index);
@@ -225,5 +230,6 @@ export function layoutSpread(
     crops,
     score,
     parts,
+    ...(options.fill ? { toEdge: true } : {}),
   }));
 }

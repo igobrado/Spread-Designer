@@ -81,14 +81,21 @@ export interface Photo {
 
 export type SpreadMode = 'grid' | 'free';
 
+/**
+ * True: the grid fills the whole printed area and its photos are cropped to fit. 'first'/'last':
+ * only that child of the tree's root (which then has two) does, over its share of the paper; the
+ * other keeps whole photos inside the margin.
+ */
+export type ToEdge = boolean | 'first' | 'last';
+
 export interface Spread {
   id: string;
   background?: string;
   mode: SpreadMode;
   /** Source of truth for frame rectangles in 'grid' mode; absent in 'free' mode. */
   tree?: LayoutNode;
-  /** A grid that fills the whole printed area, without a margin; its photos are cropped to fit. */
-  toEdge?: boolean;
+  /** Which photos of a grid reach the page edge; none when absent. */
+  toEdge?: ToEdge;
   frames: Frame[];
   texts: TextBox[];
 }
@@ -137,4 +144,6 @@ export interface LayoutTemplate {
   name: string;
   photoCount: number;
   tree: LayoutNode;
+  /** Absent in layouts saved before spreads could mix both: they follow the spread. */
+  toEdge?: ToEdge;
 }

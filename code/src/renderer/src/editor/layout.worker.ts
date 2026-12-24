@@ -1,15 +1,14 @@
 /** Web Worker: spread layouts are computed here so the window stays responsive (architecture §3). */
-import { layoutSpread, type LayoutPhoto, type SpreadOptions } from '@shared/layout';
-import type { RectMm } from '@shared/model';
+import { bestLayout, layoutChoices, type LayoutPhoto, type SpreadArea } from '@shared/layout';
+import type { ToEdge } from '@shared/model';
 
-export interface LayoutRequest {
-  id: number;
-  photos: LayoutPhoto[];
-  zone: RectMm;
-  options: SpreadOptions;
-}
+export type LayoutRequest = { id: number; photos: LayoutPhoto[]; area: SpreadArea } & (
+  { want: 'choices' } | { want: 'best'; toEdge: ToEdge | undefined }
+);
 
 self.addEventListener('message', (event: MessageEvent<LayoutRequest>) => {
-  const { id, photos, zone, options } = event.data;
-  self.postMessage({ id, candidates: layoutSpread(photos, zone, options) });
+  const { id, photos, area } = event.data;
+  const result =
+    event.data.want === 'choices' ? layoutChoices(photos, area) : bestLayout(photos, area, event.data.toEdge);
+  self.postMessage({ id, result });
 });

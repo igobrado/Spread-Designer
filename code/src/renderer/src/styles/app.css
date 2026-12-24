@@ -1461,12 +1461,6 @@ kbd {
   padding: 0 var(--space-4) var(--space-4);
 }
 
-.saved-layouts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .crop-title {
   overflow: hidden;
   font-size: var(--font-size-md);
@@ -1528,59 +1522,101 @@ kbd {
   color: var(--color-warning);
 }
 
-.variant-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+/* ───── Layouts above the spread ───── */
+
+.layout-browser {
+  flex: none;
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
-.variant {
-  position: relative;
+.layout-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.layout-row-label {
+  flex: none;
+  width: var(--size-layout-label);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.layout-list {
+  display: flex;
+  flex: 1;
+  box-sizing: content-box;
+  height: var(--size-layout-card);
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.layout-card {
+  flex: none;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
+  background: none;
   outline: calc(var(--border-width) * 2) solid transparent;
-  outline-offset: calc(var(--border-width) * 2);
+  outline-offset: var(--border-width);
   cursor: pointer;
 }
 
-.variant:hover {
-  outline-color: var(--color-border);
+.layout-card .spread-thumb-paper {
+  height: var(--size-layout-card);
 }
 
-.variant[aria-pressed='true'] {
+.layout-card:hover {
+  outline-color: var(--color-text-faint);
+}
+
+.layout-card:focus-visible,
+.layout-card[aria-pressed='true'] {
   outline-color: var(--color-accent);
 }
 
-.variant-cell {
+.layout-saved {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.layout-saved-delete {
   position: absolute;
-  border-radius: var(--border-width);
-  background: var(--color-text-faint);
-  opacity: 0.6;
+  top: var(--space-0);
+  right: var(--space-0);
+  background: var(--color-surface);
+  opacity: 0;
 }
 
-.template-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.layout-saved:hover .layout-saved-delete,
+.layout-saved-delete:focus-visible {
+  opacity: 1;
 }
 
-.template-item {
+.layout-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-0) var(--space-3);
 }
 
-.template-item > :first-child {
-  flex: 1 0 100%;
+.layout-bar-side {
+  flex: 1;
   overflow: hidden;
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.layout-bar-end {
+  text-align: right;
 }
 
 /* ───── Spread canvas (task 12 onwards) ───── */

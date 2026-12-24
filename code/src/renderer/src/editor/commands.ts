@@ -1,6 +1,6 @@
 /** Spread edits started from the UI (E1–E4, A4). Each one is a single undo step. */
-import { MAX_PHOTOS_PER_SPREAD, type SpreadCandidate } from '@shared/layout';
-import type { LayoutNode, Project } from '@shared/model';
+import { MAX_PHOTOS_PER_SPREAD, type LayoutChoices, type SpreadCandidate } from '@shared/layout';
+import type { LayoutNode, Project, Spread, ToEdge } from '@shared/model';
 import {
   addSpread,
   applyTemplate,
@@ -29,25 +29,18 @@ import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
 import { useEditorStore } from './editorStore';
 import { useFonts } from './fonts';
-import { layoutCandidates } from './layoutWorker';
+import { findBest, findChoices } from './layoutWorker';
 
 const t = strings.editor;
 type Canvas = { w: number; h: number };
 
-const VARIANTS = 12;
-
-async function candidatesFor(spreadId: string, canvas: Canvas, addPhotoId?: string, max = 1) {
+/** The best layout of a grid spread's photos, with `addPhotoId` among them. */
+async function bestFor(spreadId: string, canvas: Canvas, addPhotoId?: string) {
   const project = useProjectStore.getState().project;
-  if (!project) return undefined;
-  const photos = gridPhotos(project, spreadId, addPhotoId);
-  if (!photos) return undefined;
+  const photos = project && gridPhotos(project, spreadId, addPhotoId);
+  if (!project || !photos) return undefined;
   const ctx = gridContext(project, canvas, spreadId);
-  return layoutCandidates(photos, ctx.zone, {
-    gapMm: ctx.gapMm,
-    gutterZoneMm: ctx.gutterZoneMm,
-    fill: ctx.fill,
-    maxCandidates: max,
-  });
+  return findBest(photos, ctx, ctx.toEdge);
 }
 
 /**
@@ -77,7 +70,7 @@ export async function addPhotoToSpread(
     place = (p) => addFreeFrame(p, spreadId, photoId, at, safe);
   } else {
     if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
-    const best = (await candidatesFor(spreadId, canvas, photoId))?.[0];
+    const best = await bestFor(spreadId, canvas, photoId);
     if (!best) return;
     place = (p) => applyCandidate(p, spreadId, best);
   }
@@ -108,37 +101,53 @@ export function removeSelectedFrame(canvas: Canvas): void {
   selectFrame(undefined);
 }
 
-/** Tree shape with frame ids replaced by photo ids, to find the current layout among candidates. */
-function shapeOf(node: LayoutNode, photoOf: (frameId: string) => string | undefined): string {
-  return node.kind === 'cell'
-    ? (photoOf(node.frameId) ?? '?')
-    : `${node.dir}(${node.children.map((c) => shapeOf(c, photoOf)).join(',')})`;
+/** What tells layouts apart: the tree with photo ids for frame ids, and what reaches the page edge. */
+function shapeOf(
+  { tree, toEdge }: { tree?: LayoutNode; toEdge?: ToEdge },
+  photoOf: (frameId: string) => string | undefined,
+): string {
+  const walk = (node: LayoutNode): string =>
+    node.kind === 'cell'
+      ? (photoOf(node.frameId) ?? '?')
+      : `${node.dir}(${node.children.map(walk).join(',')})`;
+  const share = typeof toEdge === 'string' && tree?.kind === 'split' ? tree.ratios[0]?.toFixed(2) : '';
+  return `${toEdge || ''}${share}:${tree ? walk(tree) : ''}`;
 }
 
-let variants: { spreadId: string; key: string; candidates: SpreadCandidate[] } | undefined;
+/** Everything the layouts of a spread depend on; they are found again when it changes. */
+export function choicesKey(project: Project, spread: Spread): string {
+  const photos = new Map(project.photos.map((p) => [p.id, p]));
+  const onSpread = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
+  const seen = onSpread.map(
+    (id) => `${id}${photos.get(id)?.hero ? '*' : ''}${photos.get(id)?.faces.length ?? 0}`,
+  );
+  return `${spread.id}:${spread.mode}:${seen.join('|')}@${JSON.stringify(project.settings)}@${JSON.stringify(project.lab)}@${spreadSide(project, spread.id)}`;
+}
 
-/** Layouts of the open grid spread for its photos, best first; cached until its photos change (A4). */
-export async function loadVariants(canvas: Canvas): Promise<SpreadCandidate[] | undefined> {
+let choices: { key: string; found: LayoutChoices } | undefined;
+
+/** Layouts offered for the open grid spread; kept until what they depend on changes (A4). */
+export async function loadChoices(canvas: Canvas): Promise<LayoutChoices | undefined> {
   const { project } = useProjectStore.getState();
   const spread = project?.spreads[useEditorStore.getState().spreadIndex];
-  if (!project || !spread || spread.mode !== 'grid' || !spread.tree) return undefined;
-  const photoIds = spread.frames.flatMap((f) => (f.photoId ? [f.photoId] : [])).sort();
-  const key = `${photoIds.join('|')}@${JSON.stringify(project.settings)}@${spreadSide(project, spread.id)}@${Boolean(spread.toEdge)}`;
-  if (variants?.spreadId !== spread.id || variants.key !== key) {
-    const candidates = await candidatesFor(spread.id, canvas, undefined, VARIANTS);
-    if (!candidates) return undefined;
-    variants = { spreadId: spread.id, key, candidates };
+  if (!project || !spread?.tree) return undefined;
+  const key = choicesKey(project, spread);
+  if (choices?.key !== key) {
+    const photos = gridPhotos(project, spread.id);
+    if (!photos) return undefined;
+    const found = await findChoices(photos, gridContext(project, canvas, spread.id));
+    choices = { key, found };
+    return found;
   }
-  return variants.candidates;
+  return choices.found;
 }
 
 /** Index of the candidate that matches the spread's current layout, or -1. */
-export function currentVariant(spreadId: string, candidates: readonly SpreadCandidate[]): number {
-  const latest = useProjectStore.getState().project?.spreads.find((s) => s.id === spreadId);
-  if (!latest?.tree) return -1;
-  const photoOf = new Map(latest.frames.map((f) => [f.id, f.photoId]));
-  const current = shapeOf(latest.tree, (id) => photoOf.get(id));
-  return candidates.findIndex((c) => shapeOf(c.tree, (id) => id) === current);
+export function currentVariant(spread: Spread, candidates: readonly SpreadCandidate[]): number {
+  if (!spread.tree) return -1;
+  const photoOf = new Map(spread.frames.map((f) => [f.id, f.photoId]));
+  const current = shapeOf(spread, (id) => photoOf.get(id));
+  return candidates.findIndex((c) => shapeOf(c, (id) => id) === current);
 }
 
 /** Lays the open spread out as `candidate`; the other spreads stay as they are. One undo step. */
@@ -156,11 +165,13 @@ export async function cycleVariant(delta: number, canvas: Canvas): Promise<void>
   const spread = project?.spreads[spreadIndex];
   if (!project || !spread) return;
   if (spread.mode !== 'grid' || !spread.tree) return showNotice(t.noVariants);
-  const candidates = await loadVariants(canvas);
-  if (!candidates) return;
+  const found = await loadChoices(canvas);
+  if (!found) return;
+  const candidates = [...found.inOrder, ...found.rearranged];
   if (candidates.length < 2) return showNotice(t.noVariants);
   // The spread may have changed since the last press (undo, swap): find where it is now.
-  const at = currentVariant(spread.id, candidates);
+  const latest = useProjectStore.getState().project?.spreads.find((s) => s.id === spread.id);
+  const at = latest ? currentVariant(latest, candidates) : -1;
   const next =
     ((((at < 0 ? (delta > 0 ? -1 : 0) : at) + delta) % candidates.length) + candidates.length) %
     candidates.length;
@@ -187,16 +198,7 @@ export async function toggleSpreadMode(canvas: Canvas): Promise<void> {
     return useEditorStore.getState().showNotice(t.tooManyForGrid(MAX_PHOTOS_PER_SPREAD));
   }
   const ctx = gridContext(project, canvas, spread.id);
-  const best = photos
-    ? (
-        await layoutCandidates(photos, ctx.zone, {
-          gapMm: ctx.gapMm,
-          gutterZoneMm: ctx.gutterZoneMm,
-          fill: ctx.fill,
-          maxCandidates: 1,
-        })
-      )[0]
-    : undefined;
+  const best = photos ? await findBest(photos, ctx, ctx.toEdge) : undefined;
   update((p) => toGridMode(p, spread.id, best));
 }
 

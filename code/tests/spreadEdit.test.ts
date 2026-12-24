@@ -12,8 +12,8 @@ import type { Photo, Project, RectMm, Spread } from '@shared/model';
 import { createProject } from '@shared/project';
 import {
   applyCandidate,
-  gridBox,
   gridContext,
+  gridParts,
   gridPhotos,
   removeFrame,
   setFrameCrop,
@@ -147,7 +147,7 @@ describe('smart grid editing (E1–E4)', () => {
 
     // Divider (E3): only the two neighbours change.
     const spread = spreadOf(p);
-    const box = gridBox(spread)!;
+    const box = gridParts(spread)[0]!.box;
     const { dividers, rects } = layoutByRatios(spread.tree!, box, ctx.gapMm);
     const divider = dividers[0]!;
     p = setGridTree(
@@ -180,7 +180,7 @@ describe('smart grid editing (E1–E4)', () => {
   it('stops a divider before a frame gets thinner than the minimum', () => {
     const p = setup(3, 3);
     const spread = spreadOf(p);
-    const box = gridBox(spread)!;
+    const box = gridParts(spread)[0]!.box;
     const gap = p.settings.gapMm;
     for (const delta of [-1000, 1000]) {
       for (const d of layoutByRatios(spread.tree!, box, gap).dividers) {

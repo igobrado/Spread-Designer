@@ -95,12 +95,45 @@ test('layout variants cycle for the open spread only', async () => {
   await expect(page.getByTestId('editor-notice')).toHaveText(/Layout 1 of \d+/);
   await expect.poll(() => spreadIn(file).tree).toEqual(start.tree);
 
-  // The inspector draws the layouts; a click applies one as a single undo step.
+  // The layouts are drawn above the spread; a click applies one as a single undo step.
   const variants = page.getByTestId('layout-variant');
   await expect(variants.nth(2)).toBeVisible();
   await variants.nth(2).click();
   await expect(variants.nth(2)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => JSON.stringify(spreadIn(file).tree)).not.toBe(JSON.stringify(start.tree));
+  await expectUndoTo(app, file, start);
+  await app.close();
+});
+
+test('layouts above the spread: some photos to the page edge, all of them, and hidden', async () => {
+  const { app, page, file } = await openGridSpread();
+  const start = spreadIn(file);
+  const status = page.getByTestId('layouts-status');
+  await expect(status).toHaveText(/^Spread \d+: \d+ layouts$/);
+  await expect(page.getByTestId('layouts-in-order')).toBeVisible();
+  await expect(page.getByTestId('layouts-rearranged')).toBeVisible();
+
+  const height = Number(await page.getByTestId('spread').evaluate((el) => (el as HTMLElement).offsetHeight));
+  const full = () =>
+    spreadIn(file).frames.filter((f) => f.rect.y < 0.01 && f.rect.y + f.rect.h > height - 0.01).length;
+  const some = page.locator('[data-testid="layout-variant"][data-edge="some"]').first();
+  await some.click();
+  await expect(some).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => typeof spreadIn(file).toEdge).toBe('string');
+  expect(full()).toBeLessThan(spreadIn(file).frames.length);
+  await expectUndoTo(app, file, start);
+
+  const all = page.locator('[data-testid="layout-variant"][data-edge="all"]').first();
+  await all.click();
+  await expect.poll(() => spreadIn(file).toEdge).toBe(true);
+  await expect(page.getByTestId('page-to-edge')).toBeChecked();
+  await expectUndoTo(app, file, start);
+
+  // Hidden, the arrows still step through the layouts.
+  await page.getByTestId('layouts-toggle').click();
+  await expect(page.getByTestId('layout-variant')).toHaveCount(0);
+  await page.getByTestId('layout-next').click();
+  await expect(page.getByTestId('editor-notice')).toHaveText(/Layout 2 of \d+/);
   await expectUndoTo(app, file, start);
   await app.close();
 });

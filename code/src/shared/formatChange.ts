@@ -6,7 +6,7 @@
 import { chosenSizeMm, CUSTOM_FORMAT_ID, getProduct, type LabProfile } from './lab';
 import { clampCrop, fitGrid, photoZone, printedSide } from './layout';
 import type { Frame, Project, RectMm, Spread, TextBox } from './model';
-import { photoMap } from './spreadEdit';
+import { areaOf, photoMap } from './spreadEdit';
 
 /** `rect` scaled by `s` about the origin after moving by (sx, sy), then moved and shrunk into `safe`. */
 function scaleInto(rect: RectMm, sx: number, sy: number, s: number, safe: RectMm): RectMm {
@@ -77,9 +77,6 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
 
   const spreads = project.spreads.map((spread, index): Spread => {
     const side = printedSide(index, project.spreads.length, settings);
-    const zone = spread.toEdge
-      ? photoZone(canvas, side, 0, 0)
-      : photoZone(canvas, side, settings.marginMm, settings.gutterZoneMm);
     const safe = photoZone(canvas, side, settings.safeZoneMm, settings.gutterZoneMm);
     const texts = spread.texts.map((t) => scaleText(t, safe));
     if (spread.mode === 'grid' && spread.tree) {
@@ -89,7 +86,7 @@ export function changeFormat(project: Project, from: LabProfile, to: FormatChang
         const p = f?.photoId ? photos.get(f.photoId) : undefined;
         return p ? p.widthPx / p.heightPx : f ? f.rect.w / f.rect.h : 1;
       };
-      const fit = fitGrid(spread.tree, aspect, zone, settings.gapMm, Boolean(spread.toEdge));
+      const fit = fitGrid(spread.tree, aspect, areaOf(settings, canvas, side, spread.toEdge), spread.toEdge);
       return {
         ...spread,
         tree: fit.tree,

@@ -15,6 +15,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   text: 'M5 5h14M12 5v14M9 19h6',
+  layouts: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   guides: 'M4 4h16v16H4zM8 4v16M16 4v16',
   reset: 'M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 3v5.5h-5.5',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
