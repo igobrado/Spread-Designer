@@ -6,7 +6,7 @@ Desktop aplikacija za dizajn albuma vjenčanja (Electron + TypeScript + React), 
 
 | Mjesto | Sadržaj |
 | --- | --- |
-| `README.md` | Upute za korisnike, instalacija, izdavanje na GitHubu |
+| `README.md` | Na engleskom: upute za korisnike, instalacija, izdavanje na GitHubu |
 | `code/src/main`, `preload`, `renderer`, `workers` | Procesi aplikacije |
 | `code/src/shared/` | Model, layout engine, lab profili, IPC tipovi, tekstovi sučelja (`strings.ts`) |
 | `code/resources/presets/` | Ugrađeni lab profili: formati, dimenzije, margina, sigurna zona, pregib |

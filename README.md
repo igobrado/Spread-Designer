@@ -1,200 +1,206 @@
 # Spread Designer
 
-Aplikacija za dizajn albuma vjenčanja za macOS i Windows. Uvezeš fotke, aplikacija složi cijeli album, ti ga doradiš i izvezeš datoteke spremne za lab. Radi potpuno bez interneta, a originalne fotke samo čita i nikad ih ne mijenja.
+A wedding album design app for macOS and Windows. Import your photos, let the app lay out the whole album, fine-tune it and export files ready for the lab. It works without an internet connection, and it only reads your original photos, never changes them.
 
-**[Preuzmi zadnju verziju](https://github.com/igobrado/Spread-Designer/releases/latest)** · [Instalacija](#instalacija) · [Kako se koristi](#kako-se-koristi) · [Prečaci](#prečaci) · [Za razvoj](#za-razvoj)
+**[Download the latest version](https://github.com/igobrado/Spread-Designer/releases/latest)** · [Installation](#installation) · [How to use it](#how-to-use-it) · [Shortcuts](#shortcuts) · [Development](#development)
+
+## Which file to download
+
+The installers are on the **[Releases](https://github.com/igobrado/Spread-Designer/releases/latest)** page, under **Assets** at the bottom of the release:
+
+| Computer | Architecture | File |
+| --- | --- | --- |
+| Windows 10/11, Intel or AMD processor | x64 | `Spread-Designer-Setup-<version>.exe` |
+| Mac with an Apple chip (M1 or newer) | arm64 | `Spread-Designer-<version>-arm64.dmg` |
+| Mac with an Intel processor | x64 | `Spread-Designer-<version>-x64.dmg` (no face detection) |
+
+Both Mac versions need macOS 12 or newer. To see which Mac you have, open the Apple menu → **About This Mac**: it shows either an Apple chip or an Intel processor. There is no separate build for Windows on ARM, and none for Linux.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/app-light.png">
-  <img alt="Spread Designer: spread na sredini, svojstva desno, spreadovi i fotke dolje" src="docs/images/app-dark.png">
+  <img alt="Spread Designer: the spread in the middle, properties on the right, spreads and photos at the bottom" src="docs/images/app-dark.png">
 </picture>
 
-Slike i fotke u ovim uputama su nacrtane za primjer.
+The pictures and photos in this guide are drawn as examples.
 
-## Pojmovi
+## Terms
 
-| Pojam | Značenje |
+| Term | Meaning |
 | --- | --- |
-| **Spread** | Dvije stranice otvorenog albuma, lijeva i desna zajedno. |
-| **Bleed** | Rub koji lab odreže. Na platnu je rez crvena linija, a sigurna zona plava isprekidana: lica i tekst drži unutar nje. |
-| **Fold / gutter** | Pregib u sredini, žuta traka. Ne stavljaj lice preko njega. |
-| **Effective PPI** | Koliko piksela fotke dolazi na inč otisnute slike. Što je fotka veća na stranici ili više zumirana, broj je manji. Kad padne prenisko, aplikacija upozori. |
-| **Grid / Free** | U Grid načinu aplikacija slaže fotke i drži jednake razmake. U Free načinu svaki okvir pomičeš sam. |
+| **Spread** | The two pages of an open album, left and right together. |
+| **Bleed** | The edge that the lab trims off. On the canvas the cut is a red line and the safe zone a dashed blue one: keep faces and text inside it. |
+| **Fold / gutter** | The fold in the middle, shown as a yellow band. Don't place a face across it. |
+| **Effective PPI** | How many pixels of the photo go into one inch of print. The larger the photo is on the page, or the more it is zoomed, the lower the number. The app warns you when it gets too low. |
+| **Grid / Free** | In Grid mode the app arranges the photos and keeps the gaps equal. In Free mode you move every frame yourself. |
 
-Aplikacija ima tri dijela, u sredini gornje trake: **Library** (pregled i ocjenjivanje fotki), **Design** (slaganje) i **Review** (cijeli album i provjera prije izvoza).
+The app has three parts, in the middle of the top bar: **Library** (viewing and rating photos), **Design** (laying out) and **Review** (the whole album and a check before export).
 
-## Kako se koristi
+## How to use it
 
-### 1. Novi album i uvoz fotki
+### 1. Create an album and import photos
 
-![Novi projekt i uvoz fotki](docs/images/01-new-album.gif)
+![Creating a project and importing photos](docs/images/01-new-album.gif)
 
-**New Project…** → upiši ime, odaberi proizvod i format laba. Ako tvog formata nema, u polju **Lab** odaberi **Custom size…**: proizvod se tada ne bira, nego upisuješ širinu i visinu cijelog spreada s bleedom, u milimetrima.
+**New Project…** → enter a name and choose the lab's product and format. If your format is not there, choose **Custom size…** in the **Lab** field: there is then no product to choose, and you enter the width and height of the whole spread including bleed, in millimetres.
 
-Fotke dodaš gumbom **Import** ili ih dovučeš u prozor. Projekt se sprema sam.
+Add photos with the **Import** button or drag them into the window. The project saves itself.
 
-### 2. Auto Design složi cijeli album
+### 2. Auto Design lays out the whole album
 
 ![Auto Design](docs/images/02-auto-design.gif)
 
-**Auto Design** rasporedi fotke redom kojim su snimljene. Biraš broj spreadova, najmanje i najviše fotki po spreadu, marginu i razmak. Fotke ostaju cijele, ne režu se.
+**Auto Design** arranges the photos in the order they were taken. You choose the number of spreads, the fewest and most photos per spread, the margin and the gap. Photos stay whole; they are not cropped.
 
-Prvi spread standardno koristi samo desnu stranicu, a zadnji samo lijevu. Ako tvoj lab tiska i te dvije stranice, uključi **Use both pages**.
+By default the first spread uses only the right page and the last one only the left. If your lab prints the other two pages as well, turn on **Use both pages**.
 
-### 3. Promijeni raspored
+### 3. Change the layout
 
-![Izbor rasporeda, zamjena fotki i pomicanje granice](docs/images/03-layouts.gif)
+![Choosing a layout, swapping photos and moving a divider](docs/images/03-layouts.gif)
 
-- **Drugi raspored:** odaberi ga desno, u sekciji **Layouts**.
-- **Zamjena dviju fotki:** povuci jednu na drugu.
-- **Veća ili manja fotka:** povuci granicu između fotki.
-- **Vlastiti raspored:** spremi ga gumbom **Save Layout as Template** i koristi na drugim spreadovima.
+- **Another layout:** choose it on the right, in the **Layouts** section.
+- **Swap two photos:** drag one onto the other.
+- **Larger or smaller photo:** drag the divider between photos.
+- **Your own layout:** save it with **Save Layout as Template** and use it on other spreads.
 
-### 4. Dotjeraj fotku
+### 4. Fine-tune a photo
 
-![Zoom, pomicanje, crno-bijelo, obrub i zaobljeni kutovi](docs/images/04-photo.gif)
+![Zoom, panning, black and white, border and rounded corners](docs/images/04-photo.gif)
 
-Klikni fotku na spreadu, pa:
+Click a photo on the spread, then:
 
-- **Zoom:** pinch na trackpadu, Ctrl/Cmd + kotačić ili klizač **Zoom**. Ako nijedna fotka nije odabrana, zumira se cijeli spread.
-- **Što se vidi u okviru:** pomiči fotku u panelu gore desno, ili je dvaput klikni na spreadu i pomiči tamo.
-- **Izgled:** crno-bijelo, obrub i zaobljeni kutovi su u sekciji **Style**.
+- **Zoom:** pinch on the trackpad, Ctrl/Cmd + scroll wheel, or the **Zoom** slider. If no photo is selected, the whole spread is zoomed.
+- **What shows in the frame:** move the photo in the panel at the top right, or double-click it on the spread and move it there.
+- **Look:** black and white, border and rounded corners are in the **Style** section.
 
-### 5. Do ruba stranice i preko obje stranice
+### 5. To the page edge and across both pages
 
-![Fotka do ruba i preko cijelog prvog spreada](docs/images/05-page.gif)
+![A photo to the edge and across the whole first spread](docs/images/05-page.gif)
 
-U sekciji **Page**, za otvoreni spread:
+In the **Page** section, for the open spread:
 
-- **Fill to the page edge** rastegne raspored do ruba. Fotke se pritom malo režu; isključivanjem se vraćaju cijele.
-- **First / Last spread uses both pages** pokazuje se samo na prvom i zadnjem spreadu. Prije narudžbe provjeri s labom tiska li te stranice.
+- **Fill to the page edge** stretches the layout to the edge. This crops the photos slightly; turning it off makes them whole again.
+- **First / Last spread uses both pages** appears only on the first and last spread. Before ordering, check with the lab that it prints those pages.
 
-### 6. Premjesti fotke između spreadova
+### 6. Move photos between spreads
 
-![Premještanje fotke i smanjivanje dijela s fotkama](docs/images/06-photos.gif)
+![Moving a photo and shrinking the photo area](docs/images/06-photos.gif)
 
-Povuci fotku iz trake spreadova na drugi spread i ona se preseli. Povučena iz mreže fotki na dnu, dodaje se, pa ista fotka može biti u albumu više puta. Broj na fotki kaže koliko je puta iskorištena, a **Unused** pokazuje one koje još nisu u albumu.
+Drag a photo from the spread strip to another spread to move it there. Dragging it from the photo grid at the bottom adds it instead, so the same photo can be in the album more than once. The number on a photo shows how many times it is used, and **Unused** shows the ones not yet in the album.
 
-Kad povučeš gornji rub mreže fotki prema dolje, spread dobije više mjesta.
+Drag the top edge of the photo grid down to give the spread more room.
 
-### 7. Provjeri i izvezi
+### 7. Check and export
 
-![Pregled albuma i izvoz](docs/images/07-export.gif)
+![Album review and export](docs/images/07-export.gif)
 
-**Review** prikazuje cijeli album i upozori na preniski PPI, neiskorištene ili izgubljene fotke i broj spreadova koji proizvod ne podržava. Spreadove ovdje možeš i presložiti povlačenjem.
+**Review** shows the whole album and warns about low PPI, unused or missing photos, and a number of spreads the product does not support. You can also reorder spreads here by dragging.
 
-**Export…** nudi JPEG, TIFF ili PDF za lab te manji PDF za klijenta. JPEG i TIFF mogu biti jedna datoteka po spreadu ili po stranici.
+**Export…** offers JPEG, TIFF or PDF for the lab and a smaller PDF for the client. JPEG and TIFF can be one file per spread or per page.
 
-### Još ponešto
+### More
 
-- **Tekst:** **Add Text** iznad platna, pa dvoklik za tipkanje.
-- **Boja pozadine:** sekcija **Background**, za jedan spread ili cijeli album; pipetom je uzmeš iz fotke.
-- **Glavna fotka:** označi je kao **hero** (tipka `H`) i Auto Design će joj dati cijelu stranicu ili spread.
-- **Fotke uređene u Lightroomu:** **Photo → Replace with Edited Version** zamijeni odabrane, raspored ostaje.
-- **Premještene fotke:** **Photo → Relink Missing Photos…** pronađe ih u novoj mapi.
-- **Drugi format:** **Album → Change Format…** prilagodi cijeli album.
-- **Svijetla i tamna tema:** gumb sunca ili mjeseca gore desno.
+- **Text:** **Add Text** above the canvas, then double-click to type.
+- **Background color:** the **Background** section, for one spread or the whole album; use the eyedropper to pick it from a photo.
+- **Key photo:** mark it as **hero** (the `H` key) and Auto Design gives it a whole page or spread.
+- **Photos edited in Lightroom:** **Photo → Replace with Edited Version** replaces the selected ones; the layout stays.
+- **Moved photos:** **Photo → Relink Missing Photos…** finds them in their new folder.
+- **Another format:** **Album → Change Format…** adapts the whole album.
+- **Light and dark theme:** the sun or moon button at the top right.
 
-## Prečaci
+## Shortcuts
 
-Na Macu je `Ctrl` tipka `Cmd`. Cijeli popis je u aplikaciji: **Help → Keyboard Shortcuts** (`Ctrl+/`).
+On a Mac, `Ctrl` is `Cmd`. The full list is in the app: **Help → Keyboard Shortcuts** (`Ctrl+/`).
 
-| Radnja | Tipka |
+| Action | Key |
 | --- | --- |
 | Library / Design / Review | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
-| Prethodni / sljedeći spread | `Page Up` / `Page Down` |
-| Sljedeći / prethodni raspored | `Ctrl+L` / `Ctrl+Shift+L` |
+| Previous / next spread | `Page Up` / `Page Down` |
+| Next / previous layout | `Ctrl+L` / `Ctrl+Shift+L` |
 | Auto Design | `Ctrl+Shift+D` |
 | Grid / Free | `Ctrl+Shift+F` |
-| Dodaj tekst | `Ctrl+T` |
-| Dodaj spread | `Ctrl+Shift+N` |
-| Ocjena, oznaka u boji, hero | `0–5`, `6–9`, `H` |
-| Ukloni fotku sa spreada | `Delete` |
-| Cijeli spread u prozoru | `Ctrl+0` |
+| Add text | `Ctrl+T` |
+| Add spread | `Ctrl+Shift+N` |
+| Rating, color label, hero | `0–5`, `6–9`, `H` |
+| Remove photo from spread | `Delete` |
+| Fit the whole spread in the window | `Ctrl+0` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
-| Uvoz / izvoz | `Ctrl+Shift+I` / `Ctrl+E` |
+| Import / export | `Ctrl+Shift+I` / `Ctrl+E` |
 
-## Instalacija
+## Installation
 
-Instalacije su na stranici **[Releases](https://github.com/igobrado/Spread-Designer/releases/latest)**, u dnu izdanja pod **Assets**:
+First download the [right file for your computer](#which-file-to-download).
 
-| Računalo | Datoteka |
-| --- | --- |
-| Windows 10/11 | `Spread-Designer-Setup-<verzija>.exe` |
-| Mac s Apple čipom (M1 i noviji) | `Spread-Designer-<verzija>-arm64.dmg` |
-| Mac s Intelom | `Spread-Designer-<verzija>-x64.dmg` (bez prepoznavanja lica) |
-
-Aplikacija nije potpisana Appleovim ni Microsoftovim certifikatom, pa je oba sustava prvi put upozore. To je očekivano za vlastitu upotrebu.
+The app is not signed with an Apple or Microsoft certificate, so both systems show a warning the first time. This is expected.
 
 ### Windows 10/11
 
-1. Pokreni `Spread-Designer-Setup-<verzija>.exe`.
-2. Ako se pojavi plavi prozor **„Windows protected your PC”**, klikni **More info** pa **Run anyway**.
-3. Odaberi mapu instalacije i dovrši instalaciju. Aplikacija je u izborniku Start.
+1. Run `Spread-Designer-Setup-<version>.exe`.
+2. If a blue **"Windows protected your PC"** window appears, click **More info**, then **Run anyway**.
+3. Choose the installation folder and finish the installation. The app is in the Start menu.
 
-### macOS 12 ili noviji
+### macOS 12 or newer
 
-1. Otvori preuzetu `.dmg` datoteku.
-2. Povuci **Spread Designer** u mapu **Applications**.
-3. Prvo otvaranje:
-   - **macOS 15 i noviji:** dvoklik na aplikaciju, zatvori upozorenje, otvori **System Settings → Privacy & Security**, dolje kod poruke o Spread Designeru klikni **Open Anyway** i potvrdi.
-   - **macOS 12–14:** desni klik (ili Control-klik) na aplikaciju → **Open** → **Open**.
-4. Nakon toga se aplikacija otvara normalno.
+1. Open the downloaded `.dmg` file.
+2. Drag **Spread Designer** to the **Applications** folder.
+3. Open it for the first time:
+   - **macOS 15 and newer:** double-click the app, close the warning, open **System Settings → Privacy & Security**, click **Open Anyway** next to the message about Spread Designer near the bottom, and confirm.
+   - **macOS 12–14:** right-click (or Control-click) the app → **Open** → **Open**.
+4. From then on the app opens normally.
 
-Ako macOS javi da je aplikacija „damaged”, pokreni u Terminalu:
+If macOS says the app is "damaged", run this in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Spread Designer.app"
 ```
 
-### Nova verzija
+### Updates
 
-Aplikacija pri pokretanju provjeri postoji li nova verzija. Provjeriti možeš i sam: **Help → Check for Updates…**. Projekti i postavke ostaju.
+The app checks for a new version when it starts. You can also check yourself: **Help → Check for Updates…**. Your projects and settings are kept.
 
-- **Windows:** nova verzija se preuzme u pozadini. Klikni **Restart to Update**, ili samo zatvori aplikaciju kad završiš, pa će se instalirati tada.
-- **Mac:** klikni **Download**, zatvori aplikaciju i povuci novu u **Applications** preko stare. Prvo otvaranje je kao kod instalacije.
+- **Windows:** the new version downloads in the background. Click **Restart to Update**, or just close the app when you are done and it installs then.
+- **Mac:** click **Download**, close the app and drag the new one to **Applications** over the old one. Open it the first time as described under installation.
 
-Verzije 0.1.0 i starije ne provjeravaju ažuriranja; preko njih novu verziju instaliraj ručno.
+Versions 0.1.0 and older do not check for updates; install the new version over them manually.
 
-## Gdje su podaci
+## Where your data is
 
-| Što | macOS | Windows |
+| What | macOS | Windows |
 | --- | --- | --- |
-| Postavke, cache sličica, vlastiti lab profili | `~/Library/Application Support/Spread Designer` | `%APPDATA%\Spread Designer` |
-| Log i izvještaji o rušenju | ista mapa, podmapa `logs` (**Help → Show Logs**) | isto |
+| Settings, thumbnail cache, your own lab profiles | `~/Library/Application Support/Spread Designer` | `%APPDATA%\Spread Designer` |
+| Log and crash reports | same folder, `logs` subfolder (**Help → Show Logs**) | same |
 
-Projekti (`.sdalbum`) su gdje ih spremiš. Originalne fotke aplikacija samo čita i nikad ih ne mijenja. Za prijenos na drugo računalo koristi **File → Export Project Package…**: jedna ZIP datoteka s projektom i svim fotkama. Na drugom računalu ju otvori s **File → Open Project Package…**.
+Projects (`.sdalbum`) are wherever you save them. The app only reads your original photos and never changes them. To move to another computer, use **File → Export Project Package…**: a single ZIP file with the project and all its photos. Open it on the other computer with **File → Open Project Package…**.
 
-Fotke, projekti, log i izvještaji o rušenju se ne šalju na internet. Aplikacija se spaja samo na GitHub, radi provjere i preuzimanja nove verzije. Ako nešto ne radi, pošalji datoteke iz **Help → Show Logs**.
+Photos, projects, the log and crash reports are never sent over the internet. The app connects only to GitHub, to check for and download new versions. If something doesn't work, send the files from **Help → Show Logs**.
 
-## Za razvoj
+## Development
 
-Sve naredbe se pokreću iz mape `code/`, s Nodeom 24. Pravila rada su u `CLAUDE.md`.
+Run all commands from the `code/` folder, with Node 24. The working rules are in `CLAUDE.md` (in Croatian).
 
 ```sh
 npm ci
-npm run dev        # aplikacija s automatskim osvježavanjem
-npm test           # testovi logike
-npm run e2e        # testovi kroz sučelje
-npm run docs:gifs  # ponovno snimi slike i GIF-ove iz ovih uputa (miš zasad ne diraj)
+npm run dev        # the app with live reload
+npm test           # logic tests
+npm run e2e        # tests through the interface
+npm run docs:gifs  # record the pictures and GIFs in this guide again (leave the mouse alone meanwhile)
 ```
 
-### Novo izdanje na GitHubu
+### A new release on GitHub
 
-1. Podigni `version` u `code/package.json` i commitaj, npr. s `npm version 1.0.0 --no-git-tag-version`.
-2. Napravi tag iste verzije i pošalji ga:
+1. Raise `version` in `code/package.json` and commit it, e.g. with `npm version 1.0.0 --no-git-tag-version`.
+2. Create a tag with the same version and push it:
 
    ```sh
    git tag v1.0.0
    git push origin main v1.0.0
    ```
 
-3. GitHub Actions pokrene testove, složi instalacije za Windows, Apple i Intel Mac, provjeri da se svaka aplikacija pokreće i priloži ih izdanju u **skici** (draft).
-4. Na stranici **Releases** otvori skicu, isprobaj instalaciju, uredi opis i klikni **Publish release**. Do tada je ne vidi nitko osim tebe.
+3. GitHub Actions runs the tests, builds the installers for Windows, Apple chip and Intel Macs, checks that each app starts, and attaches them to a **draft** release.
+4. On the **Releases** page, open the draft, try the installer, edit the description and click **Publish release**. Until then, the public can't see it.
 
-Za probu bez izdanja: **Actions → Release → Run workflow**; instalacije su na dnu tog pokretanja, pod **Artifacts**.
+To try a build without a release: **Actions → Release → Run workflow**; the installers are at the bottom of that run, under **Artifacts**.
 
-### Instalacija na vlastitom računalu
+### Building on your own computer
 
-- **Windows** (iz WSL-a): `npm run build:win:wsl`. Instalacija je u `code/dist/`.
-- **macOS**: `npm run build:mac`. Gradi DMG za Apple Silicon i Intel. Za Intel DMG na Apple Silicon Macu prije toga pokreni `npm install --no-save --os=darwin --cpu=x64 sharp`, inače ta verzija ne može otvoriti fotke.
+- **Windows** (from WSL): `npm run build:win:wsl`. The installer is in `code/dist/`.
+- **macOS**: `npm run build:mac`. Builds a DMG for Apple silicon and one for Intel. To build the Intel DMG on an Apple silicon Mac, first run `npm install --no-save --os=darwin --cpu=x64 sharp`; without it, that version can't open photos.
