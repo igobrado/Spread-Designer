@@ -2,7 +2,7 @@
 
 A wedding album design app for macOS and Windows. Import your photos, let the app lay out the whole album, fine-tune it and export files ready for the lab. It works without an internet connection, and it only reads your original photos, never changes them.
 
-**[Download the latest version](https://github.com/igobrado/Spread-Designer/releases/latest)** · [Installation](#installation) · [How to use it](#how-to-use-it) · [Shortcuts](#shortcuts) · [Development](#development)
+**[Download the latest version](https://github.com/igobrado/Spread-Designer/releases/latest)** · [Installation](#installation) · [How to use it](#how-to-use-it) · [Shortcuts](#shortcuts) · [Development](#development) · [License](#license)
 
 ## Which file to download
 
@@ -229,3 +229,9 @@ To try a build without a release: **Actions → Release → Run workflow**; the 
 
 - **Windows** (from WSL): `npm run build:win:wsl`. The installer is in `code/dist/`.
 - **macOS**: `npm run build:mac`. Builds a DMG for Apple silicon and one for Intel. To build the Intel DMG on an Apple silicon Mac, first run `npm install --no-save --os=darwin --cpu=x64 sharp`; without it, that version can't open photos.
+
+## License
+
+Spread Designer is free to use, change and share under the [MIT License](LICENSE). It comes without a warranty: check the exported files before you order a print.
+
+The parts made by others keep their own licenses: the [Hanken Grotesk](code/src/renderer/src/styles/fonts/LICENSE.txt) font, the [face detection model](code/resources/models/ultraface-LICENSE.txt) and the libraries listed in `code/package.json`.
