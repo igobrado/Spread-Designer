@@ -17,7 +17,7 @@ export interface NewProjectInput {
   slides?: number;
 }
 
-/** Spacing between photos: SmartAlbums' "thin" gap is 8 pt ≈ 2.8 mm. */
+/** Spacing between photos: a thin gap, about 8 pt. */
 export const DEFAULT_GAP_MM = 3;
 export const DEFAULT_BACKGROUND = '#ffffff';
 export const DEFAULT_PHOTOS_PER_SPREAD = { min: 1, max: 6 } as const;

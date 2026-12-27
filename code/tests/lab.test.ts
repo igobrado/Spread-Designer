@@ -53,7 +53,7 @@ describe('Fravero Prophoto profile', () => {
     }
   });
 
-  it('matches the SmartAlbums export for Soft book 30×20', () => {
+  it('has the exact pixel size for Soft book 30×20', () => {
     expect(getFormat(fravero(), 'soft-book', '30x20')?.spreadPx).toEqual([6780, 2551]);
   });
 });

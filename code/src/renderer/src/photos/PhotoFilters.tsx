@@ -18,7 +18,7 @@ const USAGE: UsageFilter[] = ['all', 'unused', 'used'];
 const ORIENTATIONS: Orientation[] = ['any', 'landscape', 'portrait'];
 const SORTS: PhotoSort[] = ['time', 'name'];
 
-/** All / Unused / Used, the filter used most while designing (Fundy-style). */
+/** All / Unused / Used, the filter used most while designing. */
 export function UsageTabs(props: {
   counts: Record<UsageFilter, number>;
   /** Under each other in the Library, in a row in Design. */
