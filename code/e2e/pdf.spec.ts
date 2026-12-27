@@ -23,8 +23,8 @@ test('the lab PDF has a page per spread at the spread’s real size in mm (±0.1
   const { app, page } = await openAlbum([['0', '2'], ['1'], ['3', '4', '5']]);
   await clickMenu(app, 'file.export');
   const dialog = page.getByRole('dialog', { name: 'Export for Lab' });
-  await dialog.getByLabel('File type').selectOption('pdf');
-  await expect(dialog.getByLabel('Files')).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'PDF for the lab' }).check();
+  await expect(dialog.getByRole('radio', { name: 'One per page' })).toBeDisabled();
   await expect(dialog.getByTestId('export-size')).toHaveText('6780 × 2551 px per spread at 300 DPI, sRGB.');
   await stubOpenDialog(app, out);
   await dialog.getByRole('button', { name: 'Export…' }).click();
@@ -76,7 +76,7 @@ test('the client PDF of a 40-spread Soft book 30×20 is under 50 MB', async () =
 
   await clickMenu(app, 'file.export');
   const dialog = page.getByRole('dialog', { name: 'Export for Lab' });
-  await dialog.getByLabel('File type').selectOption('client-pdf');
+  await dialog.getByRole('radio', { name: 'PDF for the client (150 DPI)' }).check();
   await expect(dialog.getByTestId('export-size')).toHaveText('3390 × 1276 px per spread at 150 DPI, sRGB.');
   await stubOpenDialog(app, out);
   await dialog.getByRole('button', { name: 'Export…' }).click();

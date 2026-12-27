@@ -88,8 +88,7 @@ test('new album', async ({ app, page, rec, photos }) => {
   await rec.moveTo(create.getByLabel('Product'));
   await create.getByLabel('Product').selectOption({ label: 'Soft book' });
   await rec.pause();
-  await rec.moveTo(create.getByLabel('Format (cm)'));
-  await create.getByLabel('Format (cm)').selectOption({ label: '30x20 — 574 × 216 mm' });
+  await rec.click(create.getByRole('radio', { name: '30x20 — 574 × 216 mm' }));
   await rec.pause();
   await rec.click(create.getByRole('button', { name: 'Create…' }));
   await page.getByTestId('project-name').waitFor();

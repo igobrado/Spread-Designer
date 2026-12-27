@@ -8,6 +8,8 @@ import {
   type ProfileDraft,
 } from '@shared/labEdit';
 import { strings } from '@shared/strings';
+import { Icon } from '../shell/Icon';
+import { SpreadShape } from './SpreadShape';
 
 const t = strings.labProfiles;
 
@@ -79,7 +81,7 @@ export function LabProfilesDialog(props: {
         <h2 id={`${id}-title`} className="dialog-title">
           {t.title}
         </h2>
-        <div className="form-grid">
+        <div className="form-grid form-grid-pairs">
           <label htmlFor={`${id}-start`}>{t.startFrom}</label>
           <select
             id={`${id}-start`}
@@ -108,17 +110,23 @@ export function LabProfilesDialog(props: {
           {numberField('margin', t.margin, draft.marginMm, (marginMm) => set({ marginMm }), 0.5)}
           {numberField('safe', t.safe, draft.safeZoneMm, (safeZoneMm) => set({ safeZoneMm }), 0.5)}
           {numberField('gutter', t.gutter, draft.gutterZoneMm, (gutterZoneMm) => set({ gutterZoneMm }), 0.5)}
-          <span />
-          <span className="form-hint">{t.gutterHint}</span>
         </div>
+        <p className="form-hint">{t.gutterHint}</p>
 
         <div className="profile-products">
           {draft.products.map((product, pi) => (
             <fieldset key={pi} className="profile-product" data-testid="profile-product">
-              <legend>
+              <legend className="section-title">
                 {t.product} {pi + 1}
               </legend>
-              <div className="form-grid">
+              <button
+                type="button"
+                className="link-button profile-remove"
+                onClick={() => setDraft((d) => ({ ...d, products: d.products.filter((_, k) => k !== pi) }))}
+              >
+                {t.remove}
+              </button>
+              <div className="form-grid form-grid-pairs">
                 <label htmlFor={`${id}-p${pi}-name`}>{t.productName}</label>
                 <input
                   id={`${id}-p${pi}-name`}
@@ -159,12 +167,18 @@ export function LabProfilesDialog(props: {
               </div>
               <p className="form-hint">{t.formats}</p>
               {product.formats.map((f, fi) => {
+                const widest = Math.max(...product.formats.map((x) => x.widthMm || 0));
                 const setFormat = (patch: Partial<typeof f>): void =>
                   setProduct(pi, {
                     formats: product.formats.map((x, k) => (k === fi ? { ...x, ...patch } : x)),
                   });
                 return (
                   <div key={fi} className="profile-format" data-testid="profile-format">
+                    <span className="shape-box">
+                      {f.widthMm > 0 && f.heightMm > 0 && (
+                        <SpreadShape size={[f.widthMm, f.heightMm]} scaleTo={widest} />
+                      )}
+                    </span>
                     <input
                       aria-label={t.formatName}
                       placeholder={t.formatName}
@@ -195,10 +209,12 @@ export function LabProfilesDialog(props: {
                     />
                     <button
                       type="button"
-                      className="link-button"
+                      className="icon-button icon-button-sm"
+                      aria-label={f.name ? `${t.remove}: ${f.name}` : t.remove}
+                      title={t.remove}
                       onClick={() => setProduct(pi, { formats: product.formats.filter((_, k) => k !== fi) })}
                     >
-                      {t.remove}
+                      <Icon name="close" />
                     </button>
                   </div>
                 );
@@ -206,30 +222,25 @@ export function LabProfilesDialog(props: {
               <div className="frame-actions">
                 <button
                   type="button"
-                  className="button"
+                  className="button button-quiet"
                   onClick={() =>
                     setProduct(pi, { formats: [...product.formats, { name: '', widthMm: 0, heightMm: 0 }] })
                   }
                 >
+                  <Icon name="plus" />
                   {t.addFormat}
-                </button>
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => setDraft((d) => ({ ...d, products: d.products.filter((_, k) => k !== pi) }))}
-                >
-                  {t.remove}
                 </button>
               </div>
             </fieldset>
           ))}
           <button
             type="button"
-            className="button"
+            className="button button-quiet"
             onClick={() =>
               setDraft((d) => ({ ...d, products: [...d.products, EMPTY_DRAFT.products[0] as ProductDraft] }))
             }
           >
+            <Icon name="plus" />
             {t.addProduct}
           </button>
         </div>
@@ -250,7 +261,7 @@ export function LabProfilesDialog(props: {
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={props.onClose}>
+          <button type="button" className="button button-quiet" onClick={props.onClose}>
             {t.close}
           </button>
           <button type="submit" className="button button-primary">

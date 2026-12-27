@@ -8,6 +8,7 @@ import { makePhoto, makePhotoFolder } from '../tests/fixtures/images';
 import { launchApp } from './launch';
 import { clickMenu } from './menu';
 import { createProjectViaUi, importFolder, stripNames } from './project';
+import { openAlbum } from './spreads';
 
 test.setTimeout(240_000);
 
@@ -33,6 +34,18 @@ test('scrolls 2000 photos without long tasks', async () => {
   // The Library grid mounts only the rows in view.
   await page.getByTestId('module-library').click();
   expect(await page.getByTestId('photo-grid').getByRole('option').count()).toBeLessThan(200);
+  // Full rows reach the right edge of the grid.
+  const free = await page.getByTestId('photo-grid').evaluate((grid) => {
+    const boxes = [...grid.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect());
+    const rowEnd = Math.max(...boxes.filter((b) => b.top === boxes[0]!.top).map((b) => b.right));
+    return (
+      grid.getBoundingClientRect().left +
+      grid.clientWidth -
+      parseFloat(getComputedStyle(grid).paddingRight) -
+      rowEnd
+    );
+  });
+  expect(Math.abs(free)).toBeLessThan(2);
   // Measure scrolling, not the first paint of the grid that just opened.
   await page.waitForTimeout(1000);
 
@@ -139,15 +152,42 @@ test('camera clocks, marks, usage and combined filters', async () => {
   await expect(cell(page, 'b1.jpg').getByTestId('usage-count')).toHaveText('1');
 
   // Filters combine: 4+ stars and unused, then portrait on top.
-  await page.getByLabel('Rating', { exact: true }).selectOption('4');
+  await page.getByTestId('filter-menu').click();
+  await page.getByRole('button', { name: '4 ★ or more' }).click();
   expect(await stripNames(page)).toEqual(['a1.jpg', 'a2.jpg', 'b1.jpg']);
   await page.getByRole('button', { name: /^Unused/ }).click();
   expect(await stripNames(page)).toEqual(['a1.jpg', 'a2.jpg']);
   await expect(page.getByTestId('photo-count')).toHaveText('2 of 5 photos');
-  await page.getByLabel('Orientation').selectOption('portrait');
+  await page.getByTestId('filter-menu').click();
+  await page.getByRole('button', { name: 'Portrait' }).click();
   expect(await stripNames(page)).toEqual(['a2.jpg']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('filter-popover')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByTestId('photo-count')).toHaveText('5 photos');
 
+  // The label and the sort too; the same star or label again clears it. The Library shows the same.
+  await clickMenu(app, 'view.library');
+  await page.getByRole('button', { name: 'Red', exact: true }).click();
+  await expect(page.getByTestId('photo-count')).toHaveText('1 of 5 photos');
+  expect(await stripNames(page)).toEqual(['b2.jpg']);
+  await page.getByRole('button', { name: 'Red', exact: true }).click();
+  await page.getByRole('button', { name: 'File name' }).click();
+  expect(await stripNames(page)).toEqual(['a1.jpg', 'a2.jpg', 'a3.jpg', 'b1.jpg', 'b2.jpg']);
+
+  // The details of a photo lead to the spread it is on.
+  await cell(page, 'b1.jpg').click();
+  await page.getByTestId('photo-info').getByRole('button', { name: 'Spread 1' }).click();
+  await expect(page.getByTestId('spread-position')).toHaveText('Spread 1 of 1');
+
+  await app.close();
+});
+
+test('the filter closes with a click outside', async () => {
+  const { app, page } = await openAlbum([['0']]);
+  await page.getByTestId('filter-menu').click();
+  await expect(page.getByTestId('filter-popover')).toBeVisible();
+  await page.getByTestId('project-name').click();
+  await expect(page.getByTestId('filter-popover')).toHaveCount(0);
   await app.close();
 });

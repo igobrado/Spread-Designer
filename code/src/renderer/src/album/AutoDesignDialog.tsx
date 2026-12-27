@@ -167,7 +167,7 @@ export function AutoDesignDialog({ profile, onClose }: Props): JSX.Element {
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={onClose} disabled={running}>
+          <button type="button" className="button button-quiet" onClick={onClose} disabled={running}>
             {t.cancel}
           </button>
           <button

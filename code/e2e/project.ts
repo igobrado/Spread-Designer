@@ -15,7 +15,7 @@ export async function createProjectViaUi(
   const dialog = page.getByRole('dialog', { name: 'New Project' });
   await dialog.getByLabel('Album name').fill(name);
   await dialog.getByLabel('Product').selectOption({ label: 'Soft book' });
-  await dialog.getByLabel('Format (cm)').selectOption({ label: '30x20 — 574 × 216 mm' });
+  await dialog.getByRole('radio', { name: '30x20 — 574 × 216 mm' }).check();
   await stubSaveDialog(app, file);
   await dialog.getByRole('button', { name: 'Create…' }).click();
   await page.getByTestId('project-name').waitFor();

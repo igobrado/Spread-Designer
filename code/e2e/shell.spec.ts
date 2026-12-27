@@ -23,21 +23,21 @@ const bodyBackground = (): Promise<string> =>
 
 test('switching theme changes colours without a restart', async () => {
   await clickMenu('view.theme.dark');
-  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
+  await expect.poll(bodyBackground).toBe('rgb(14, 14, 15)');
   await clickMenu('view.theme.light');
-  await expect.poll(bodyBackground).toBe('rgb(244, 244, 242)');
+  await expect.poll(bodyBackground).toBe('rgb(255, 255, 255)');
 });
 
 test('the top bar button switches the theme, and the menu and settings follow', async () => {
   const marked = (id: string): Promise<boolean | undefined> =>
     app.evaluate(({ Menu }, item) => Menu.getApplicationMenu()?.getMenuItemById(item)?.checked, id);
   await clickMenu('view.theme.dark');
-  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
+  await expect.poll(bodyBackground).toBe('rgb(14, 14, 15)');
   await page.getByRole('button', { name: 'Switch to Light Theme' }).click();
-  await expect.poll(bodyBackground).toBe('rgb(244, 244, 242)');
+  await expect.poll(bodyBackground).toBe('rgb(255, 255, 255)');
   await expect.poll(() => marked('view.theme.light')).toBe(true);
   await page.getByRole('button', { name: 'Switch to Dark Theme' }).click();
-  await expect.poll(bodyBackground).toBe('rgb(29, 29, 31)');
+  await expect.poll(bodyBackground).toBe('rgb(14, 14, 15)');
   await expect.poll(() => marked('view.theme.dark')).toBe(true);
 });
 
@@ -81,4 +81,25 @@ test('? opens the shortcut list generated from the registry', async () => {
   await expect(dialog).toContainText('F7');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('hiding the right panel closes the layouts in it too, and showing it brings the inspector', async () => {
+  await createProjectViaUi(app, page, 'Layouts');
+  await clickMenu('album.addSpread');
+  await page.getByTestId('layouts-toggle').click();
+  await expect(page.getByTestId('panel-layouts')).toContainText('Add photos to see layouts.');
+  await expect(page.getByTestId('toggle-inspector')).toHaveAttribute('aria-pressed', 'true');
+  await clickMenu('view.toggleRightPanel');
+  await expect(page.getByTestId('panel-layouts')).toHaveCount(0);
+  await expect(page.getByTestId('panel-inspector')).toHaveCount(0);
+  await page.getByTestId('toggle-inspector').click();
+  await expect(page.getByTestId('panel-inspector')).toBeVisible();
+});
+
+test('the interface uses its own font, also offline', async () => {
+  const loaded = await page.evaluate(async () => {
+    const fonts = await document.fonts.load("16px 'Spread Designer UI'", 'Šuma');
+    return fonts.map((f) => f.status);
+  });
+  expect(loaded).toEqual(['loaded', 'loaded']);
 });

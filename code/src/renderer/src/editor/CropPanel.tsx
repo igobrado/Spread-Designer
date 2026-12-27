@@ -35,8 +35,8 @@ export function CropPanel(props: { spreadId: string; frame: Frame; photo: Photo 
   const { spreadId, frame, photo } = props;
   const { crop, rect } = frame;
   const [stage] = useState(() => ({
-    w: tokenPx('--size-panel-right', 340) - 2 * tokenPx('--space-4', 16) - tokenPx('--border-width', 1),
-    h: tokenPx('--size-crop-stage', 236),
+    w: tokenPx('--size-panel-right', 308) - 2 * tokenPx('--space-5', 24),
+    h: tokenPx('--size-crop-stage', 200),
   }));
   const [panning, setPanning] = useState(false);
   const stageRef = useRef<HTMLButtonElement>(null);

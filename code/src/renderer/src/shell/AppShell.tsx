@@ -5,14 +5,12 @@ import { chosenProduct, chosenSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
-import { AlbumWarnings } from '../album/SpreadsSummary';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
 import { ChangeFormatDialog } from '../album/ChangeFormatDialog';
 import { ReviewPanel } from '../album/ReviewPanel';
 import { ExportDialog } from '../export/ExportDialog';
 import { listenToExports } from '../export/exportStore';
 import { ExportStatus } from '../export/ExportStatus';
-import { CanvasToolbar } from '../editor/CanvasToolbar';
 import { useEditorStore } from '../editor/editorStore';
 import {
   addSpreadAfterCurrent,
@@ -21,14 +19,8 @@ import {
   saveCurrentTemplate,
 } from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
-import { EmptyAlbum } from '../editor/EmptyAlbum';
-import { LayoutBrowser } from '../editor/LayoutBrowser';
-import { SpreadCanvas } from '../editor/SpreadCanvas';
-import { SpreadStrip } from '../editor/SpreadStrip';
-import { SpreadProperties } from '../editor/SpreadProperties';
 import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
-import { PhotoBrowser } from '../photos/PhotoBrowser';
 import { LibraryPanel, PhotoInfo, PhotoLibrary } from '../photos/PhotoLibrary';
 import { PhotoNotices } from '../photos/PhotoNotices';
 import { usePhotoMarkKeys } from '../photos/usePhotoBrowser';
@@ -41,25 +33,13 @@ import { NewProjectDialog } from '../project/NewProjectDialog';
 import { useProjectStore } from '../project/store';
 import { useProjectFile } from '../project/useProjectFile';
 import { isEditingText, isTyping } from '../lib/keys';
-import { Icon } from './Icon';
+import { DesignView } from './DesignView';
 import { ShortcutsDialog } from './ShortcutsDialog';
+import { SidePanel } from './SidePanel';
 import { TopBar } from './TopBar';
 import { UpdateNotice } from './UpdateNotice';
 import { listenToUpdates } from './updateStore';
 import { useActions } from './useActions';
-
-function SidePanel(props: {
-  side: 'left' | 'right';
-  label: string;
-  testId: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <aside className={`panel panel-${props.side}`} aria-label={props.label} data-testid={props.testId}>
-      {props.children}
-    </aside>
-  );
-}
 
 export function AppShell(): JSX.Element {
   const [version, setVersion] = useState<string>();
@@ -117,9 +97,9 @@ export function AppShell(): JSX.Element {
       return undefined;
     }
   })();
-  const carousel = slidesOf(project) !== undefined;
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spreadCount = project?.spreads.length ?? 0;
+  const layoutsPossible = spreadCount > 0 && slidesOf(project) === undefined;
   const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
   const notice = useEditorStore((s) => s.notice);
   const module = useEditorStore((s) => s.module);
@@ -132,9 +112,17 @@ export function AppShell(): JSX.Element {
     setNewOpen(false);
   };
 
+  /** The right panel holds the inspector or, in Design, the layouts; hiding it closes both. */
+  const layoutsInPanel = useEditorStore((s) => s.layoutsShown) && module === 'design' && layoutsPossible;
+  const rightShown = inspectorShown || layoutsInPanel;
+  const toggleRightPanel = (): void => {
+    if (layoutsInPanel) useEditorStore.getState().toggleLayouts();
+    setInspectorShown(!rightShown);
+  };
+
   useActions({
     'view.toggleLeftPanel': () => setPhotosShown((v) => !v),
-    'view.toggleRightPanel': () => setInspectorShown((v) => !v),
+    'view.toggleRightPanel': toggleRightPanel,
     'view.toggleBottomPanel': () => setSpreadsShown((v) => !v),
     'view.library': () => project && setModule('library'),
     'view.design': () => project && setModule('design'),
@@ -202,9 +190,6 @@ export function AppShell(): JSX.Element {
       return (
         <main className="workspace" aria-label={strings.panels.spread}>
           <div className="welcome">
-            <span className="welcome-mark">
-              <Icon name="album" />
-            </span>
             <h1 className="welcome-title">{strings.shell.welcomeTitle}</h1>
             <p className="empty">{strings.shell.welcomeText}</p>
             <div className="welcome-actions">
@@ -238,7 +223,7 @@ export function AppShell(): JSX.Element {
           </main>
           {inspectorShown && (
             <SidePanel side="right" label={strings.panels.info} testId="panel-inspector">
-              <PhotoInfo />
+              <PhotoInfo canvas={canvas} />
             </SidePanel>
           )}
         </>
@@ -268,39 +253,17 @@ export function AppShell(): JSX.Element {
     }
 
     return (
-      <>
-        <main className="workspace workspace-design" aria-label={strings.panels.spread}>
-          {canvas && (
-            <CanvasToolbar
-              project={project}
-              canvas={canvas}
-              slideRange={projectProfile && chosenProduct(projectProfile, project.lab)?.spreads}
-            />
-          )}
-          {canvas && !carousel && spreadCount > 0 && <LayoutBrowser project={project} canvas={canvas} />}
-          <div className="canvas-area">
-            {canvas && spreadCount > 0 && (
-              <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
-            )}
-            {canvas && spreadCount === 0 && (
-              <EmptyAlbum canvas={canvas} onAutoDesign={() => setDesignOpen(true)} />
-            )}
-            {overlays}
-          </div>
-          {spreadsShown && canvas && !carousel && spreadCount > 0 && (
-            <>
-              <AlbumWarnings />
-              <SpreadStrip project={project} canvas={canvas} />
-            </>
-          )}
-          {photosShown && <PhotoBrowser onAutoDesign={carousel ? undefined : () => setDesignOpen(true)} />}
-        </main>
-        {inspectorShown && (
-          <SidePanel side="right" label={strings.panels.properties} testId="panel-inspector">
-            {canvas && <SpreadProperties project={project} canvas={canvas} />}
-          </SidePanel>
-        )}
-      </>
+      <DesignView
+        project={project}
+        canvas={canvas}
+        index={openIndex}
+        slideRange={projectProfile && chosenProduct(projectProfile, project.lab)?.spreads}
+        photosShown={photosShown}
+        inspectorShown={inspectorShown}
+        spreadsShown={spreadsShown}
+        onAutoDesign={() => setDesignOpen(true)}
+        overlays={overlays}
+      />
     );
   };
 
@@ -328,9 +291,9 @@ export function AppShell(): JSX.Element {
         version={version}
         profile={projectProfile}
         photosShown={module === 'review' ? undefined : photosShown}
-        inspectorShown={inspectorShown}
+        inspectorShown={rightShown}
         onTogglePhotos={() => setPhotosShown((v) => !v)}
-        onToggleInspector={() => setInspectorShown((v) => !v)}
+        onToggleInspector={toggleRightPanel}
         onExport={() => setExportOpen(true)}
       />
 

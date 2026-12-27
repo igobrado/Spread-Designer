@@ -9,6 +9,47 @@ import { runExport } from './runExport';
 const t = strings.export;
 const tc = strings.carousel;
 
+const FILE_TYPES: readonly (readonly [ExportSettings['fileType'], string])[] = [
+  ['jpg', t.jpg],
+  ['tiff', t.tiff],
+  ['pdf', t.pdf],
+  ['client-pdf', t.clientPdf],
+];
+const SPLITS: readonly (readonly [ExportSettings['split'], string])[] = [
+  ['spread', t.perSpread],
+  ['page', t.perPage],
+];
+
+/** A named choice as two cells of a form grid: the name, and every option in view. */
+function Radios<T extends string>(props: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  disabled?: boolean;
+  onChange(value: T): void;
+}): JSX.Element {
+  const id = useId();
+  return (
+    <>
+      <span id={id}>{props.label}</span>
+      <div className="radio-list" role="radiogroup" aria-labelledby={id}>
+        {props.options.map(([value, text]) => (
+          <label key={value} className="field-inline">
+            <input
+              type="radio"
+              name={id}
+              checked={value === props.value}
+              disabled={props.disabled}
+              onChange={() => props.onChange(value)}
+            />
+            {text}
+          </label>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** Export for the lab (X1–X3): file type and split, then a folder; the export runs in the background. */
 export function ExportDialog(props: { project: Project; size: ExportSize; onClose(): void }): JSX.Element {
   const id = useId();
@@ -43,32 +84,20 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
           {slides ? tc.exportTitle : t.title}
         </h2>
         {!slides && (
-          <div className="form-grid">
-            <label htmlFor={`${id}-type`}>{t.fileType}</label>
-            <select
-              id={`${id}-type`}
-              className="input"
+          <div className="form-grid form-grid-top">
+            <Radios
+              label={t.fileType}
+              options={FILE_TYPES}
               value={settings.fileType}
-              onChange={(e) =>
-                setSettings({ ...settings, fileType: e.target.value as ExportSettings['fileType'] })
-              }
-            >
-              <option value="jpg">{t.jpg}</option>
-              <option value="tiff">{t.tiff}</option>
-              <option value="pdf">{t.pdf}</option>
-              <option value="client-pdf">{t.clientPdf}</option>
-            </select>
-            <label htmlFor={`${id}-split`}>{t.split}</label>
-            <select
-              id={`${id}-split`}
-              className="input"
+              onChange={(fileType) => setSettings({ ...settings, fileType })}
+            />
+            <Radios
+              label={t.split}
+              options={SPLITS}
               value={pdf ? 'spread' : settings.split}
               disabled={pdf}
-              onChange={(e) => setSettings({ ...settings, split: e.target.value as ExportSettings['split'] })}
-            >
-              <option value="spread">{t.perSpread}</option>
-              <option value="page">{t.perPage}</option>
-            </select>
+              onChange={(split) => setSettings({ ...settings, split })}
+            />
           </div>
         )}
         <p className="form-hint" data-testid="export-size">
@@ -79,7 +108,7 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
               : t.note(size.width, size.height, size.dpi)}
         </p>
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={props.onClose}>
+          <button type="button" className="button button-quiet" onClick={props.onClose}>
             {t.cancel}
           </button>
           <button type="submit" className="button button-primary" disabled={empty || busy}>

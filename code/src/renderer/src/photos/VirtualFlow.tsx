@@ -10,15 +10,26 @@ interface Props<T> {
   widthOf(item: T): number;
   keyOf(item: T): string;
   renderCell(item: T): ReactNode;
+  /** Full rows are enlarged to fill the width, so both edges line up. */
+  justify?: boolean;
+  /** Space under each picture for its caption. */
+  captionHeight?: number;
   /** Props for the scroll container (role, label, handlers…). */
   containerProps?: Omit<JSX.IntrinsicElements['div'], 'ref' | 'onScroll' | 'children'> & {
     'data-testid'?: string;
   };
 }
 
-/** Rows of equal height that wrap like text, each item as wide as its photo; only rows in view are mounted. */
+interface Row<T> {
+  cells: { item: T; left: number; width: number }[];
+  top: number;
+  height: number;
+}
+
+/** Rows that wrap like text, each item as wide as its photo; only rows in view are mounted. */
 export function VirtualFlow<T>(props: Props<T>): JSX.Element {
   const { items, rowHeight, gap, widthOf, keyOf, renderCell, containerProps } = props;
+  const { justify = false, captionHeight = 0 } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ width: 0, height: 0 });
   const [scrollTop, setScrollTop] = useState(0);
@@ -40,37 +51,51 @@ export function VirtualFlow<T>(props: Props<T>): JSX.Element {
   }, []);
 
   const rows = useMemo(() => {
-    const out: { item: T; left: number; width: number }[][] = [];
+    const out: Row<T>[] = [];
     if (view.width === 0) return out;
-    let row: (typeof out)[number] = [];
-    let left = 0;
+    let row: { item: T; width: number }[] = [];
+    let used = 0;
+    let top = 0;
+    const close = (full: boolean): void => {
+      const gaps = (row.length - 1) * gap;
+      const scale = justify && full ? (view.width - gaps) / (used - gaps) : 1;
+      let left = 0;
+      const cells = row.map(({ item, width }) => {
+        const cell = { item, left, width: width * scale };
+        left += cell.width + gap;
+        return cell;
+      });
+      const height = rowHeight * scale + captionHeight;
+      out.push({ cells, top, height });
+      top += height + gap;
+      row = [];
+      used = 0;
+    };
     for (const item of items) {
       const width = widthOf(item);
-      if (row.length > 0 && left + width > view.width) {
-        out.push(row);
-        row = [];
-        left = 0;
-      }
-      row.push({ item, left, width });
-      left += width + gap;
+      if (row.length > 0 && used + gap + width > view.width) close(true);
+      used += (row.length > 0 ? gap : 0) + width;
+      row.push({ item, width });
     }
-    if (row.length > 0) out.push(row);
+    if (row.length > 0) close(false);
     return out;
-  }, [items, widthOf, gap, view.width]);
+  }, [items, widthOf, gap, view.width, rowHeight, justify, captionHeight]);
 
-  const pitch = rowHeight + gap;
-  const first = Math.max(0, Math.floor(scrollTop / pitch) - OVERSCAN_ROWS);
-  const last = Math.min(rows.length, Math.ceil((scrollTop + view.height) / pitch) + OVERSCAN_ROWS);
+  const last = rows[rows.length - 1];
+  const spare = OVERSCAN_ROWS * (rowHeight + captionHeight + gap);
+  const inView = rows.filter(
+    (r) => r.top + r.height > scrollTop - spare && r.top < scrollTop + view.height + spare,
+  );
 
   return (
     <div {...containerProps} ref={ref} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
-      <div className="vgrid-content" style={{ height: Math.max(0, rows.length * pitch - gap) }}>
-        {rows.slice(first, last).flatMap((row, i) =>
-          row.map(({ item, left, width }) => (
+      <div className="vgrid-content" style={{ height: last ? last.top + last.height : 0 }}>
+        {inView.flatMap((row) =>
+          row.cells.map(({ item, left, width }) => (
             <div
               key={keyOf(item)}
               className="vgrid-cell"
-              style={{ top: (first + i) * pitch, left, width, height: rowHeight }}
+              style={{ top: row.top, left, width, height: row.height }}
             >
               {renderCell(item)}
             </div>

@@ -67,9 +67,11 @@ export function ReviewPanel(props: {
           <dt>{tr.photos}</dt>
           <dd>{tr.photosUsed(used, project.photos.length)}</dd>
         </dl>
-        <button className="button" onClick={props.onChangeFormat}>
-          {tr.changeFormat}
-        </button>
+        <div>
+          <button className="link-button" onClick={props.onChangeFormat}>
+            {tr.changeFormat}
+          </button>
+        </div>
       </section>
 
       <section className="panel-section" data-testid="review-checks">
@@ -91,6 +93,7 @@ export function ReviewPanel(props: {
               <>
                 {tr.lowDpi(low.length, LOW_DPI)}
                 <span className="check-links">
+                  {tr.spreads}
                   {lowSpreads.map((i) => (
                     <button key={i} className="link-button" onClick={() => open(i)}>
                       {i + 1}

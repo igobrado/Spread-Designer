@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { lowDpiFrames } from '@shared/albumCheck';
-import { printedPages } from '@shared/layout';
+import { stackOrder } from '@shared/freeEdit';
+import { printedPages, printedSide, type Side } from '@shared/layout';
 import type { Photo, Project, Spread } from '@shared/model';
 import { fileName } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
@@ -14,7 +15,10 @@ import { usePhotoDrop } from './usePhotoDrop';
 
 const td = strings.dock;
 
-/** One spread's photos under its number; drop a photo here to put it on the spread. */
+/**
+ * One spread as a small page under its number; the photos on it can be clicked, dragged to another
+ * spread, and a photo dropped here is put on it.
+ */
 const PhotoGroup = memo(function PhotoGroup(props: {
   spread: Spread;
   index: number;
@@ -24,12 +28,16 @@ const PhotoGroup = memo(function PhotoGroup(props: {
   selectedFrameId: string | undefined;
   photos: ReadonlyMap<string, Photo>;
   canvas: { w: number; h: number };
-  thumbHeight: number;
+  background: string;
+  side: Side | undefined;
+  height: number;
 }): JSX.Element {
-  const { spread, index, current, photos, canvas, thumbHeight } = props;
+  const { spread, index, current, photos, canvas, side } = props;
   const drop = usePhotoDrop(
     (photoId, fromSpreadId) => void addPhotoToSpread(spread.id, photoId, canvas, { fromSpreadId }),
   );
+  const k = props.height / canvas.h;
+  const open = (): void => useEditorStore.getState().setSpread(index);
   return (
     <li className="photo-group" data-testid="photo-group" data-current={current || undefined} {...drop}>
       <button
@@ -37,7 +45,7 @@ const PhotoGroup = memo(function PhotoGroup(props: {
         aria-current={current || undefined}
         aria-label={strings.toolbar.spread(index + 1)}
         data-testid="spread-thumb"
-        onClick={() => useEditorStore.getState().setSpread(index)}
+        onClick={open}
       >
         <strong>{index + 1}</strong>
         {props.pages}
@@ -45,12 +53,20 @@ const PhotoGroup = memo(function PhotoGroup(props: {
           <span className="spread-warning" title={strings.editor.lowDpi} data-testid="spread-low-dpi" />
         )}
       </button>
-      <div className="photo-group-photos">
-        {spread.frames.map((f) => {
+      <div
+        className="strip-page"
+        style={{
+          width: canvas.w * k,
+          height: props.height,
+          background: spread.background ?? props.background,
+        }}
+      >
+        {/* The paper between the photos; the number above is the same button for the keyboard. */}
+        <button className="strip-page-open" tabIndex={-1} aria-hidden="true" onClick={open} />
+        {stackOrder(spread.frames).map((f) => {
           const photo = f.photoId ? photos.get(f.photoId) : undefined;
           if (!photo) return null;
-          const k = thumbHeight / f.rect.h;
-          const size = { w: f.rect.w * k, h: thumbHeight };
+          const size = { w: f.rect.w * k, h: f.rect.h * k };
           return (
             <button
               key={f.id}
@@ -59,7 +75,7 @@ const PhotoGroup = memo(function PhotoGroup(props: {
               title={fileName(photo.path)}
               aria-pressed={f.id === props.selectedFrameId}
               data-testid="strip-photo"
-              style={{ width: size.w, height: size.h }}
+              style={{ left: f.rect.x * k, top: f.rect.y * k, width: size.w, height: size.h }}
               onClick={() => useEditorStore.getState().openFrame(index, f.id)}
               draggable
               onDragStart={(e) => {
@@ -72,18 +88,22 @@ const PhotoGroup = memo(function PhotoGroup(props: {
             </button>
           );
         })}
+        {side && <span className={`blank-page blank-page-${side === 'left' ? 'right' : 'left'}`} />}
       </div>
     </li>
   );
 });
 
-/** The album's photos in a row, grouped by spread; click a number or a photo to open its spread. */
+/** The album's spreads as small pages in a row; click a number, a page or a photo to open its spread. */
 export function SpreadStrip(props: { project: Project; canvas: { w: number; h: number } }): JSX.Element {
   const { project, canvas } = props;
   const current = useEditorStore((s) => s.spreadIndex);
   const selectedFrameId = useEditorStore((s) => s.selectedFrameId);
   const listRef = useRef<HTMLOListElement>(null);
-  const [thumbHeight] = useState(() => tokenPx('--size-group-photo', 58));
+  const [heights] = useState(() => ({
+    page: tokenPx('--size-strip-page', 52),
+    current: tokenPx('--size-strip-page-current', 78),
+  }));
   const photos = useMemo(
     () => new Map<string, Photo>(project.photos.map((p) => [p.id, p])),
     [project.photos],
@@ -117,11 +137,13 @@ export function SpreadStrip(props: { project: Project; canvas: { w: number; h: n
           selectedFrameId={i === current ? selectedFrameId : undefined}
           photos={photos}
           canvas={canvas}
-          thumbHeight={thumbHeight}
+          background={project.settings.background}
+          side={printedSide(i, count, project.settings)}
+          height={i === current ? heights.current : heights.page}
         />
       ))}
       <li className="strip-add" data-testid="strip-add" title={td.addSpreadHint} {...addDrop}>
-        <button className="button" onClick={() => addSpreadAfterCurrent(canvas)}>
+        <button className="button button-quiet" onClick={() => addSpreadAfterCurrent(canvas)}>
           <Icon name="plus" />
           {td.addSpread}
         </button>

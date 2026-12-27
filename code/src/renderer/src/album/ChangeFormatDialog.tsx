@@ -3,9 +3,29 @@ import { changeFormat } from '@shared/formatChange';
 import { CUSTOM_FORMAT_ID, getProduct, type LabProfile } from '@shared/lab';
 import { strings } from '@shared/strings';
 import { CustomSizeFields, parseSize, type SizeText } from '../project/CustomSizeFields';
+import { formatOptions } from '../project/formatOptions';
+import { ShapeChoice, ShapePreview } from '../project/SpreadShape';
 import { useProjectStore } from '../project/store';
+import { Icon } from '../shell/Icon';
 
 const t = strings.changeFormat;
+
+/** The spread size a choice gives, or undefined while there is none. */
+function sizeOf(
+  profile: LabProfile,
+  productId: string,
+  formatId: string,
+  customMm: readonly [number, number] | undefined,
+): readonly [number, number] | undefined {
+  if (formatId === CUSTOM_FORMAT_ID) return customMm;
+  return getProduct(profile, productId)?.formats.find((f) => f.id === formatId)?.spreadMm;
+}
+
+function nameOf(profile: LabProfile | undefined, productId: string, formatId: string): string {
+  if (formatId === CUSTOM_FORMAT_ID) return strings.customSize.name;
+  const product = profile && getProduct(profile, productId);
+  return `${product?.name ?? ''} ${product?.formats.find((f) => f.id === formatId)?.name ?? ''}`;
+}
 
 /** Moves the open project to another product or format (L4); one undo step. */
 export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): void }): JSX.Element | null {
@@ -32,6 +52,11 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
     productId === project.lab.productId &&
     formatId === project.lab.formatId &&
     customMm?.join() === project.lab.customMm?.join();
+
+  const nowMm = current && sizeOf(current, project.lab.productId, project.lab.formatId, project.lab.customMm);
+  const nextMm = profile && sizeOf(profile, productId, formatId, customMm);
+  // Both drawn at one scale, so a smaller album looks smaller.
+  const widest = Math.max(nowMm?.[0] ?? 1, nextMm?.[0] ?? 1);
 
   const chooseProduct = (p: LabProfile | undefined, next: string): void => {
     setProductId(next);
@@ -71,7 +96,7 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        className="dialog dialog-medium"
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
@@ -114,22 +139,27 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
                   </option>
                 ))}
               </select>
-              <label htmlFor={`${id}-format`}>{t.format}</label>
-              <select
-                id={`${id}-format`}
-                className="input"
+              <span id={`${id}-format`}>{t.format}</span>
+              <ShapeChoice
+                labelledBy={`${id}-format`}
+                options={formatOptions(product)}
                 value={formatId}
-                onChange={(e) => setFormatId(e.target.value)}
-              >
-                {product?.formats.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
-                  </option>
-                ))}
-              </select>
+                onChange={setFormatId}
+              />
             </>
           )}
         </div>
+        {nowMm && (
+          <div className="shape-change">
+            <ShapePreview size={nowMm} scaleTo={widest}>
+              {t.now} {nameOf(current, project.lab.productId, project.lab.formatId)}
+            </ShapePreview>
+            <Icon name="right" />
+            <ShapePreview size={nextMm} scaleTo={widest}>
+              <strong>{nameOf(profile, productId, formatId)}</strong>
+            </ShapePreview>
+          </div>
+        )}
         <p className="form-hint">{t.note}</p>
         {error && (
           <p className="form-error" role="alert">
@@ -137,7 +167,7 @@ export function ChangeFormatDialog(props: { profiles: LabProfile[]; onClose(): v
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={props.onClose}>
+          <button type="button" className="button button-quiet" onClick={props.onClose}>
             {t.cancel}
           </button>
           <button

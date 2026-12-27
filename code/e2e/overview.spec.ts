@@ -69,3 +69,20 @@ test('a saved layout applied to a spread with other photo shapes does not crop t
   }
   await app.close();
 });
+
+test('a spread with a photo that prints too coarsely is marked in the overview and the strip', async () => {
+  const { app, page } = await openAlbum([['0'], ['1']], {
+    edit: (project) => ({
+      ...project,
+      photos: project.photos.map((p) =>
+        p.path.endsWith('1.jpg') ? { ...p, widthPx: 400, heightPx: 600 } : p,
+      ),
+    }),
+  });
+  await expect(page.getByTestId('spread-low-dpi')).toHaveCount(1);
+  await page.getByTestId('module-review').click();
+  const low = page.getByTestId('overview-spread').nth(1).getByTestId('overview-low-dpi');
+  await expect(low).toHaveText(/^\d+ PPI$/);
+  await expect(page.getByTestId('overview-low-dpi')).toHaveCount(1);
+  await app.close();
+});

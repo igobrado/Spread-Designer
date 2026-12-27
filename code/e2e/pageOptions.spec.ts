@@ -24,7 +24,7 @@ test('a new album with an own size', async () => {
     await expect(dialog.getByLabel(label)).toHaveCount(0);
   await dialog.getByLabel('Lab').selectOption({ index: 0 });
   await expect(dialog.getByLabel('Product')).toBeVisible();
-  await expect(dialog.getByLabel('Format (cm)').locator('option', { hasText: 'Custom' })).toHaveCount(0);
+  await expect(dialog.getByRole('radio', { name: /Custom/ })).toHaveCount(0);
   await dialog.getByLabel('Lab').selectOption({ label: 'Custom size…' });
   await dialog.getByLabel('Spread width (mm)').fill('10');
   await expect(dialog.getByRole('button', { name: 'Create…' })).toBeDisabled();

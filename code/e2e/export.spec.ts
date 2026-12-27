@@ -124,7 +124,8 @@ test('a missing photo stops only its spread; text lands where the editor shows i
   rmSync(photo3);
 
   // Where the editor draws the text's ink, in mm of the spread: a screenshot zoomed in so one
-  // screen pixel is well under 0.5 mm.
+  // screen pixel is well under 0.5 mm, with the inspector hidden so it does not cover the text.
+  await clickMenu(app, 'view.toggleRightPanel');
   for (let i = 0; i < 6; i++) await clickMenu(app, 'view.zoomIn');
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);

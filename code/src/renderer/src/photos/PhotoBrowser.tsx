@@ -9,7 +9,7 @@ import { Icon } from '../shell/Icon';
 import { useBrowserStore } from './browserStore';
 import { useImportStore } from './importStore';
 import { PhotoCell } from './PhotoCell';
-import { PhotoFilters, UsageTabs } from './PhotoFilters';
+import { ClearFilters, FilterMenu, PhotoCount, UsageTabs } from './PhotoFilters';
 import { PhotosResizer } from './PhotosResizer';
 import { startImport } from './useImport';
 import { usePhotoBrowser } from './usePhotoBrowser';
@@ -19,7 +19,7 @@ import { VirtualFlow } from './VirtualFlow';
 const MAX_ASPECT = 2;
 
 /** Every photo under the spreads in Design (P4): drag one onto a spread, click a used one to go to it. */
-export function PhotoBrowser(props: { onAutoDesign?: (() => void) | undefined }): JSX.Element {
+export function PhotoBrowser(): JSX.Element {
   const { photos, visible, usage, onCellClick } = usePhotoBrowser();
   const importing = useImportStore((s) => s.active);
   const size = useBrowserStore((s) => s.designThumbSize);
@@ -30,7 +30,7 @@ export function PhotoBrowser(props: { onAutoDesign?: (() => void) | undefined })
   const [sizes] = useState(() => ({
     min: tokenPx('--size-thumb-min', 72),
     max: tokenPx('--size-thumb-max', 240),
-    initial: tokenPx('--size-design-thumb', 88),
+    initial: tokenPx('--size-design-thumb', 78),
     gap: tokenPx('--space-2', 8),
   }));
   const height = size ?? sizes.initial;
@@ -65,25 +65,10 @@ export function PhotoBrowser(props: { onAutoDesign?: (() => void) | undefined })
     >
       <PhotosResizer />
       <div className="photo-toolbar">
-        <button className="button" onClick={() => void startImport('files')} disabled={importing}>
-          <Icon name="plus" />
-          {strings.dock.importPhotos}
-        </button>
-        <button className="button" onClick={() => void startImport('folders')} disabled={importing}>
-          <Icon name="folder" />
-          {strings.dock.importFolder}
-        </button>
-        {props.onAutoDesign && (
-          <button className="button" onClick={props.onAutoDesign} data-testid="auto-design">
-            <Icon name="sparkle" />
-            {strings.shell.autoDesign}
-          </button>
-        )}
         {photos.length > 0 && (
           <>
-            <UsageTabs counts={counts} />
-            <span className="spacer" />
-            <PhotoFilters layout="bar" total={photos.length} shown={visible.length} />
+            <UsageTabs counts={counts} layout="row" />
+            <FilterMenu />
             <input
               className="design-thumb-size"
               type="range"
@@ -91,12 +76,31 @@ export function PhotoBrowser(props: { onAutoDesign?: (() => void) | undefined })
               title={strings.photos.thumbSize}
               min={sizes.min}
               max={sizes.max}
-              step={4}
+              step={2}
               value={height}
               onChange={(e) => useBrowserStore.getState().setDesignThumbSize(Number(e.target.value))}
             />
+            <PhotoCount total={photos.length} shown={visible.length} />
+            <ClearFilters />
           </>
         )}
+        <span className="spacer" />
+        <button
+          className="button button-quiet"
+          onClick={() => void startImport('files')}
+          disabled={importing}
+        >
+          <Icon name="plus" />
+          {strings.dock.importPhotos}
+        </button>
+        <button
+          className="button button-quiet"
+          onClick={() => void startImport('folders')}
+          disabled={importing}
+        >
+          <Icon name="folder" />
+          {strings.dock.importFolder}
+        </button>
       </div>
       {photos.length === 0 && !importing && <p className="empty library-empty">{strings.empty.photos}</p>}
       {photos.length > 0 && visible.length === 0 && (

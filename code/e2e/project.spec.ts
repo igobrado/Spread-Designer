@@ -22,7 +22,7 @@ test('new project → save → open in a fresh app', async () => {
   await dialog.getByLabel('Album name').fill('Ana & Marko');
   await dialog.getByLabel('Client').fill('Ana Horvat');
   await dialog.getByLabel('Product').selectOption({ label: 'Soft book' });
-  await dialog.getByLabel('Format (cm)').selectOption({ label: '30x20 — 574 × 216 mm' });
+  await dialog.getByRole('radio', { name: '30x20 — 574 × 216 mm' }).check();
   await expect(dialog.getByTestId('spread-range')).toHaveText('12–60');
 
   await stubSaveDialog(app, file);

@@ -51,15 +51,17 @@ The app has three parts, in the middle of the top bar: **Library** (viewing and 
 
 ![Creating a project and importing photos](docs/images/01-new-album.gif)
 
-**New Project…** → enter a name and choose the lab's product and format. If your format is not there, choose **Custom size…** in the **Lab** field: there is then no product to choose, and you enter the width and height of the whole spread including bleed, in millimetres.
+**New Project…** → enter a name and choose the lab's product and format; the formats are drawn in proportion, and the picture on the right shows the chosen spread. If your format is not there, choose **Custom size…** in the **Lab** field: there is then no product to choose, and you enter the width and height of the whole spread including bleed, in millimetres.
 
 Add photos with **Import Photos** (one or as many as you select) or **Import Folder**, or drag them into the window. You can add more at any time. The project saves itself.
+
+To find photos, use **All / Unused / Used** and **Filter** above the photo grid: rating, color label, orientation and sorting. In the **Library** the same filters are always open on the left.
 
 ### 2. Auto Design lays out the whole album
 
 ![Auto Design](docs/images/02-auto-design.gif)
 
-**Auto Design** arranges the photos in the order they were taken. You choose the number of spreads, the fewest and most photos per spread, the margin and the gap. Photos stay whole; they are not cropped.
+**Auto** (on the left of the spread) arranges the photos in the order they were taken. You choose the number of spreads, the fewest and most photos per spread, the margin and the gap. Photos stay whole; they are not cropped.
 
 By default the first spread uses only the right page and the last one only the left. If your lab prints the other two pages as well, turn on **Use both pages**.
 
@@ -69,11 +71,11 @@ You can also build the album yourself: drag a photo to the empty space in the mi
 
 ![Choosing a layout, swapping photos and moving a divider](docs/images/03-layouts.gif)
 
-- **Another layout:** step through them with the arrows above the spread, or click the grid button between the arrows to see them all and pick one. **Timeline order** keeps the photos in the order they were taken; **Rearranged** gives the large places to other photos.
-- **To the page edge:** the rows mix three kinds: whole photos inside the margin, some photos to the page edge and the others whole, and all photos to the edge. Photos at the edge are cropped to fit.
+- **Another layout:** a few are drawn above the spread; click one, or step through them with the arrows. The button beside them, for example **1 of 33**, opens all the layouts on the right. They stay open while you go through the spreads, until you click **Done**. **Timeline order** keeps the photos in the order they were taken; **Rearranged** gives the large places to other photos.
+- **To the page edge:** the layouts mix three kinds: whole photos inside the margin, some photos to the page edge and the others whole, and all photos to the edge. Photos at the edge are cropped to fit.
 - **Swap two photos:** drag one onto the other.
 - **Larger or smaller photo:** drag the divider between photos.
-- **Your own layout:** save it with **Save Layout as Template** and use it on other spreads; it appears in the **Saved layouts** row.
+- **Your own layout:** save it with **Save Layout as Template** and use it on other spreads; it appears under **Saved layouts**.
 
 ### 4. Fine-tune a photo
 
@@ -106,7 +108,7 @@ Drag the top edge of the photo grid down to give the spread more room.
 
 ![Album review and export](docs/images/07-export.gif)
 
-**Review** shows the whole album and warns about low PPI, unused or missing photos, and a number of spreads the product does not support. You can also reorder spreads here by dragging.
+**Review** shows the whole album, marks the spreads with a low PPI and warns about low PPI, unused or missing photos, and a number of spreads the product does not support. You can also reorder spreads here by dragging.
 
 **Export…** offers JPEG, TIFF or PDF for the lab and a smaller PDF for the client. JPEG and TIFF can be one file per spread or per page.
 
@@ -116,14 +118,14 @@ Drag the top edge of the photo grid down to give the spread more room.
 
 - The slides lie side by side on one canvas; red lines show where they are cut. Scroll sideways to move along them.
 - **Photos:** import them as for an album and drag one onto a slide. On an empty slide it fills the slide, on others it goes on top. Move and resize it freely; its edges snap to the cuts. Drag an edge onto the next slide and the photo continues across the swipe.
-- **Slides:** **+** and **−** above the canvas add a slide at the end or remove the last one, if it is empty.
+- **Slides:** **+** and **−** beside the number of slides add a slide at the end or remove the last one, if it is empty.
 - **Export…** writes one JPEG per slide, `name_01.jpg`, `name_02.jpg` and so on, 1080 px wide and in the order to post them.
 
 Auto Design, Grid layouts and Review are for albums only. A carousel has its own photos, so import them again if they are already in an album.
 
 ### More
 
-- **Text:** **Add Text** above the canvas, then double-click to type.
+- **Text:** **Text** on the left of the spread, then double-click to type.
 - **Background color:** the **Background** section, for one spread or the whole album; use the eyedropper to pick it from a photo.
 - **Key photo:** mark it as **hero** (the `H` key) and Auto Design gives it a whole page or spread.
 - **Photos edited in Lightroom:** **Photo → Replace with Edited Version** replaces the selected ones; the layout stays.

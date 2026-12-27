@@ -324,7 +324,7 @@ function ColourField(props: {
         data-testid={props.testId}
       />
       <button
-        className="button icon-button"
+        className="icon-button icon-button-sm"
         aria-pressed={picking}
         title={strings.background.pick}
         aria-label={strings.background.pick}
@@ -418,7 +418,7 @@ function TextProperties(props: Props): JSX.Element | null {
       <label className="field">
         <span className="field-label">{tt.font}</span>
         <select
-          className="input-sm"
+          className="input input-sm"
           value={box.fontFamily}
           onChange={(e) => set({ fontFamily: e.target.value })}
           data-testid="text-font"
@@ -433,7 +433,7 @@ function TextProperties(props: Props): JSX.Element | null {
       <label className="field">
         <span className="field-label">{tt.size}</span>
         <input
-          className="input-sm"
+          className="input input-sm"
           type="number"
           min={4}
           max={400}
@@ -446,7 +446,7 @@ function TextProperties(props: Props): JSX.Element | null {
       <label className="field">
         <span className="field-label">{tt.lineHeight}</span>
         <input
-          className="input-sm"
+          className="input input-sm"
           type="number"
           min={0.5}
           max={4}
@@ -458,10 +458,11 @@ function TextProperties(props: Props): JSX.Element | null {
       </label>
       <div className="field">
         <span className="field-label">{tt.align}</span>
-        <span className="segmented" role="group" aria-label={tt.align}>
+        <span className="tabs tabs-sm" role="group" aria-label={tt.align}>
           {(['left', 'center', 'right'] as const).map((a) => (
             <button
               key={a}
+              className="tab"
               aria-pressed={box.align === a}
               onClick={() => set({ align: a })}
               data-testid={`text-align-${a}`}

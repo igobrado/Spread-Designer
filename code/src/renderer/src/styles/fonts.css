@@ -1,0 +1,26 @@
+/*
+ * The interface font, Hanken Grotesk (SIL Open Font License, fonts/LICENSE.txt), bundled so the app
+ * looks the same offline. Its family name is our own: a text box on a spread that asks for a font of
+ * this computer must never get this file instead.
+ */
+@font-face {
+  font-family: 'Spread Designer UI';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./fonts/hanken-grotesk-latin.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022,
+    U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Spread Designer UI';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url('./fonts/hanken-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1D4, U+1E6-1E7, U+218-21B,
+    U+1E80-1E85, U+1E9E, U+1EF2-1EF9;
+}

@@ -95,7 +95,16 @@ test('layout variants cycle for the open spread only', async () => {
   await expect(page.getByTestId('editor-notice')).toHaveText(/Layout 1 of \d+/);
   await expect.poll(() => spreadIn(file).tree).toEqual(start.tree);
 
-  // The layouts are drawn above the spread; a click applies one as a single undo step.
+  // A few layouts are drawn beside the spread number; a click applies one as a single undo step.
+  const quick = page.getByTestId('layout-quick');
+  await expect(quick).toHaveCount(5);
+  await expect(quick.first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('layouts-toggle')).toHaveText(/^1 of \d+$/);
+  await quick.nth(1).click();
+  await expect(page.getByTestId('layouts-toggle')).toHaveText(/^2 of \d+$/);
+  await expectUndoTo(app, file, start);
+
+  // All of them are in the right panel, in place of the inspector.
   const variants = page.getByTestId('layout-variant');
   await expect(variants).toHaveCount(0); // hidden until asked for
   await page.getByTestId('layouts-toggle').click();
@@ -107,12 +116,12 @@ test('layout variants cycle for the open spread only', async () => {
   await app.close();
 });
 
-test('layouts above the spread: some photos to the page edge, all of them, and hidden', async () => {
+test('the layouts panel: some photos to the page edge, all of them, and closed', async () => {
   const { app, page, file } = await openGridSpread();
   const start = spreadIn(file);
-  const status = page.getByTestId('layouts-status');
-  await expect(status).toHaveText(/^Spread \d+: \d+ layouts$/);
   await page.getByTestId('layouts-toggle').click();
+  await expect(page.getByTestId('layouts-status')).toHaveText(/^\d+ layouts$/);
+  await expect(page.getByTestId('panel-inspector')).toHaveCount(0);
   await expect(page.getByTestId('layouts-in-order')).toBeVisible();
   await expect(page.getByTestId('layouts-rearranged')).toBeVisible();
 
@@ -129,11 +138,10 @@ test('layouts above the spread: some photos to the page edge, all of them, and h
   const all = page.locator('[data-testid="layout-variant"][data-edge="all"]').first();
   await all.click();
   await expect.poll(() => spreadIn(file).toEdge).toBe(true);
+  // Done brings the inspector back; without the panel the arrows still step through the layouts.
+  await page.getByTestId('layouts-done').click();
   await expect(page.getByTestId('page-to-edge')).toBeChecked();
   await expectUndoTo(app, file, start);
-
-  // Hidden, the arrows still step through the layouts.
-  await page.getByTestId('layouts-toggle').click();
   await expect(page.getByTestId('layout-variant')).toHaveCount(0);
   await page.getByTestId('layout-next').click();
   await expect(page.getByTestId('editor-notice')).toHaveText(/Layout 2 of \d+/);
@@ -208,6 +216,24 @@ test('photos move between spreads in the strip and on the canvas, in one undo st
       position: { x: (await peekWidth(page)) - 8, y: 60 },
     });
   await expect(page.getByTestId('spread-position')).toContainText('Spread 2');
+  await app.close();
+});
+
+test('the layouts panel stays open while going through the spreads', async () => {
+  const { app, page } = await openAlbum([
+    ['0', '1'],
+    ['2', '3', '4'],
+  ]);
+  await page.getByTestId('layouts-toggle').click();
+  const status = page.getByTestId('layouts-status');
+  const first = await status.textContent();
+  await page.getByTestId('spread-thumb').nth(1).click();
+  await expect(page.getByTestId('spread-position')).toHaveText('Spread 2 of 2');
+  await expect(status).not.toHaveText(first!);
+  await expect(page.getByTestId('layout-variant').first()).toBeVisible();
+  await page.getByTestId('layouts-done').click();
+  await expect(page.getByTestId('panel-layouts')).toHaveCount(0);
+  await expect(page.getByTestId('panel-inspector')).toBeVisible();
   await app.close();
 });
 

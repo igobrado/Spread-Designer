@@ -55,15 +55,30 @@ export const PhotoCell = memo(function PhotoCell(props: {
   onSpread?: boolean;
   /** The photo is in the selected frame. */
   active?: boolean;
+  /** Name, stars and label under the photo (Library) instead of marks on it. */
+  caption?: boolean;
   onClick(e: MouseEvent, id: string): void;
 }): JSX.Element {
   const { photo, uses } = props;
   const selected = useBrowserStore((s) => s.selected.has(photo.id));
   const missing = useFileStore((s) => s.missing.has(photo.id));
   const name = fileName(photo.path);
+  const marks = (
+    <>
+      {photo.color && (
+        <span className="thumb-label" data-color={photo.color} title={tp.colors[photo.color]} />
+      )}
+      {(photo.rating ?? 0) > 0 && (
+        <span className="thumb-rating" aria-label={`${photo.rating} ★`}>
+          {'★'.repeat(photo.rating ?? 0)}
+        </span>
+      )}
+    </>
+  );
   return (
     <div
       className="thumb-cell"
+      data-caption={props.caption || undefined}
       role="option"
       aria-selected={selected}
       aria-label={name}
@@ -79,36 +94,37 @@ export const PhotoCell = memo(function PhotoCell(props: {
         e.dataTransfer.effectAllowed = 'copy';
       }}
     >
-      <img
-        className="thumb"
-        src={`sdimg://thumb/${photo.quickHash}`}
-        alt=""
-        decoding="async"
-        draggable={false}
-      />
-      {import.meta.env.DEV && photo.faces.length > 0 && <FaceBoxes photo={photo} />}
-      {photo.hero && (
-        <span className="thumb-hero" title={tp.hero} data-testid="hero-flag">
-          <HeroFlag />
+      <span className="thumb-picture">
+        <img
+          className="thumb"
+          src={`sdimg://thumb/${photo.quickHash}`}
+          alt=""
+          decoding="async"
+          draggable={false}
+        />
+        {import.meta.env.DEV && photo.faces.length > 0 && <FaceBoxes photo={photo} />}
+        {photo.hero && (
+          <span className="thumb-hero" title={tp.hero} data-testid="hero-flag">
+            <HeroFlag />
+          </span>
+        )}
+        {missing && (
+          <span className="thumb-missing" title={strings.relink.missingBadge} data-testid="missing-badge">
+            !
+          </span>
+        )}
+        {uses > 0 && (
+          <span className="thumb-uses" title={tp.usedTimes} data-testid="usage-count">
+            {uses}
+          </span>
+        )}
+        {!props.caption && marks}
+      </span>
+      {props.caption && (
+        <span className="thumb-caption">
+          {marks}
+          <span className="thumb-name">{name}</span>
         </span>
-      )}
-      {missing && (
-        <span className="thumb-missing" title={strings.relink.missingBadge} data-testid="missing-badge">
-          !
-        </span>
-      )}
-      {uses > 0 && (
-        <span className="thumb-uses" title={tp.usedTimes} data-testid="usage-count">
-          {uses}
-        </span>
-      )}
-      {(photo.rating ?? 0) > 0 && (
-        <span className="thumb-rating" aria-label={`${photo.rating} ★`}>
-          {'★'.repeat(photo.rating ?? 0)}
-        </span>
-      )}
-      {photo.color && (
-        <span className="thumb-label" data-color={photo.color} title={tp.colors[photo.color]} />
       )}
     </div>
   );

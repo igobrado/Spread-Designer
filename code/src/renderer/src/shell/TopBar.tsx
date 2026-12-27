@@ -85,9 +85,6 @@ export function TopBar(props: {
   return (
     <header className="topbar">
       <div className="topbar-side">
-        <span className="topbar-mark">
-          <Icon name="album" />
-        </span>
         {project ? (
           <>
             <span className="topbar-project" data-testid="project-name">
@@ -131,7 +128,13 @@ export function TopBar(props: {
       <div className="topbar-side topbar-actions">
         {project && (
           <>
-            <span className="save-status" data-state={save.kind} data-testid="save-status" role="status">
+            <span
+              className="save-status"
+              data-state={save.kind}
+              data-testid="save-status"
+              title={saveLabel(save)}
+              role="status"
+            >
               {saveLabel(save)}
             </span>
             <button
@@ -152,7 +155,6 @@ export function TopBar(props: {
             >
               <Icon name="redo" />
             </button>
-            <span className="toolbar-separator" />
             {props.photosShown !== undefined && (
               <PanelToggle
                 icon="photosPanel"

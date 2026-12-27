@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { followTheme } from './lib/theme';
 import { AppShell } from './shell/AppShell';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/app.css';
 

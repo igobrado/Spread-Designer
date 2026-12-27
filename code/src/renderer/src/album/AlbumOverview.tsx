@@ -1,12 +1,14 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
+import { lowDpiFrames } from '@shared/albumCheck';
 import type { Photo, Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { photoCount } from '@shared/albumEdit';
 import { addSpreadAfterCurrent, deleteCurrentSpread, moveSpreadTo } from '../editor/commands';
 import { useEditorStore } from '../editor/editorStore';
-import { printedSide } from '@shared/layout';
+import { printedPages, printedSide } from '@shared/layout';
 import { SpreadThumbPaper } from '../editor/SpreadThumbPaper';
 import { isTyping } from '../lib/keys';
+import { Icon } from '../shell/Icon';
 
 const t = strings.overview;
 const SPREAD_DRAG_TYPE = 'application/x-sd-spread';
@@ -18,6 +20,19 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
   const { setSpread, setModule } = useEditorStore.getState();
   const [drop, setDrop] = useState<{ index: number; side: 'before' | 'after' }>();
   const photos = new Map<string, Photo>(project.photos.map((p) => [p.id, p]));
+  const count = project.spreads.length;
+  // First and last printed page: "pages 1–22".
+  const albumPages = [
+    printedPages(0, count, project.settings)[0] ?? 1,
+    printedPages(count - 1, count, project.settings).at(-1) ?? 1,
+  ];
+  /** The lowest resolution on each spread that has a photo below the limit. */
+  const lowest = useMemo(() => {
+    const out = new Map<number, number>();
+    for (const f of lowDpiFrames(project))
+      out.set(f.spreadIndex, Math.min(f.dpi, out.get(f.spreadIndex) ?? Infinity));
+    return out;
+  }, [project]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -35,19 +50,30 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
 
   return (
     <div className="overview" data-testid="album-overview">
-      <div className="view-toolbar">
-        <span className="view-title">{t.title}</span>
-        <span className="hint">{t.hint}</span>
-        <span className="spacer" />
-        <button className="button" onClick={() => addSpreadAfterCurrent(canvas)} data-testid="overview-add">
+      <div className="view-head">
+        <div className="big-count">
+          <span className="big-count-text">
+            <strong className="big-number">{count}</strong>
+            <span className="big-count-of"> {t.spreads(count)}</span>
+          </span>
+          {count > 0 && <span className="big-count-note">{strings.dock.pages(albumPages)}</span>}
+        </div>
+        <span className="overview-hint">{t.hint}</span>
+        <button
+          className="button button-quiet"
+          onClick={() => addSpreadAfterCurrent(canvas)}
+          data-testid="overview-add"
+        >
+          <Icon name="plus" />
           {t.addSpread}
         </button>
         <button
-          className="button"
+          className="button button-quiet"
           onClick={() => deleteCurrentSpread(canvas)}
           disabled={project.spreads.length === 0}
           data-testid="overview-delete"
         >
+          <Icon name="trash" />
           {t.deleteSpread}
         </button>
       </div>
@@ -100,7 +126,15 @@ export function AlbumOverview(props: { project: Project; canvas: { w: number; h:
                 background={project.settings.background}
               />
               <span className="overview-caption">
-                <span>{i + 1}</span>
+                <strong>{i + 1}</strong>
+                <span>{strings.dock.pages(printedPages(i, count, project.settings))}</span>
+                <span className="spacer" />
+                {lowest.has(i) && (
+                  <span className="overview-low" title={strings.editor.lowDpi} data-testid="overview-low-dpi">
+                    <Icon name="warning" />
+                    {lowest.get(i)} {strings.editor.ppi}
+                  </span>
+                )}
                 <span>{t.photos(photoCount(spread))}</span>
               </span>
             </button>

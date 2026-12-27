@@ -38,7 +38,7 @@ export function CameraClocksDialog({ onClose }: Props): JSX.Element {
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        className="dialog dialog-medium"
         role="dialog"
         aria-modal="true"
         aria-labelledby="camera-clocks-title"
@@ -89,7 +89,7 @@ export function CameraClocksDialog({ onClose }: Props): JSX.Element {
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={onClose}>
+          <button type="button" className="button button-quiet" onClick={onClose}>
             {t.cancel}
           </button>
           <button type="submit" className="button button-primary" disabled={invalid.length > 0}>

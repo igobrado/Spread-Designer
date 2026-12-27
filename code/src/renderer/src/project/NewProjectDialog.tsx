@@ -5,6 +5,8 @@ import type { Project } from '@shared/model';
 import { createProject } from '@shared/project';
 import { strings } from '@shared/strings';
 import { CustomSizeFields, parseSize, type SizeText } from './CustomSizeFields';
+import { formatOptions } from './formatOptions';
+import { ShapeChoice, ShapePreview } from './SpreadShape';
 
 interface Props {
   profiles: LabProfile[];
@@ -105,10 +107,36 @@ export function NewProjectDialog({ profiles: all, onCancel, onCreate }: Props): 
 
   const field = (key: string): string => `${id}-${key}`;
 
+  const slideFormat = slideProduct?.formats.find((f) => f.id === ratio);
+  const format = product?.formats.find((f) => f.id === formatId);
+  const paperMm = custom ? customMm : format?.spreadMm;
+  const slides = Number(slidesText);
+  const preview =
+    carousel && slideProduct && slideFormat ? (
+      <ShapePreview
+        size={slideFormat.spreadPx}
+        slides={Math.min(slideProduct.spreads.max, Math.max(1, Math.floor(slides) || 1))}
+      >
+        <strong>{tc.ratioOption(slideFormat.name, ...slideFormat.spreadPx)}</strong>
+        {tc.slideRange(slideProduct.spreads.min, slideProduct.spreads.max)}
+      </ShapePreview>
+    ) : (
+      profiles.length > 0 && (
+        <ShapePreview size={paperMm}>
+          {paperMm && <strong>{strings.inspector.sizeMm(...paperMm)}</strong>}
+          {!custom && product && (
+            <span>
+              <span data-testid="spread-range">{spreads}</span> {t.spreads}
+            </span>
+          )}
+        </ShapePreview>
+      )
+    );
+
   return (
     <div className="dialog-backdrop">
       <form
-        className="dialog"
+        className="dialog dialog-wide"
         role="dialog"
         aria-modal="true"
         aria-labelledby={field('title')}
@@ -121,7 +149,7 @@ export function NewProjectDialog({ profiles: all, onCancel, onCreate }: Props): 
           {t.title}
         </h2>
         {slideProduct && (
-          <div className="tabs" role="group" aria-label={tc.kind}>
+          <div className="tabs dialog-tabs" role="group" aria-label={tc.kind}>
             {[false, true].map((kind) => (
               <button
                 key={String(kind)}
@@ -138,159 +166,150 @@ export function NewProjectDialog({ profiles: all, onCancel, onCreate }: Props): 
             ))}
           </div>
         )}
-        {carousel && slideProduct ? (
-          <div className="form-grid">
-            <label htmlFor={field('name')}>{tc.name}</label>
-            <input
-              id={field('name')}
-              ref={nameRef}
-              className="input"
-              spellCheck={false}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-invalid={Boolean(error) && !name.trim()}
-              aria-describedby={error ? field('error') : undefined}
-            />
-            <label htmlFor={field('ratio')}>{tc.ratio}</label>
-            <select
-              id={field('ratio')}
-              className="input"
-              value={ratio}
-              onChange={(e) => setRatio(e.target.value)}
-            >
-              {slideProduct.formats.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {tc.ratioOption(f.name, ...f.spreadPx)}
-                </option>
-              ))}
-            </select>
-            <label htmlFor={field('slides')}>{tc.slides}</label>
-            <input
-              id={field('slides')}
-              className="input"
-              type="number"
-              min={slideProduct.spreads.min}
-              max={slideProduct.spreads.max}
-              value={slidesText}
-              onChange={(e) => setSlidesText(e.target.value)}
-            />
-          </div>
-        ) : profiles.length === 0 ? (
-          <p className="form-error">{t.noProfiles}</p>
-        ) : (
-          <div className="form-grid">
-            <label htmlFor={field('name')}>{t.name}</label>
-            <input
-              id={field('name')}
-              ref={nameRef}
-              className="input"
-              spellCheck={false}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? field('error') : undefined}
-            />
+        <div className="dialog-columns">
+          {carousel && slideProduct ? (
+            <div className="form-grid">
+              <label htmlFor={field('name')}>{tc.name}</label>
+              <input
+                id={field('name')}
+                ref={nameRef}
+                className="input"
+                spellCheck={false}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-invalid={Boolean(error) && !name.trim()}
+                aria-describedby={error ? field('error') : undefined}
+              />
+              <span id={field('ratio')}>{tc.ratio}</span>
+              <ShapeChoice
+                labelledBy={field('ratio')}
+                single
+                options={slideProduct.formats.map((f) => ({
+                  id: f.id,
+                  name: f.name,
+                  label: tc.ratioOption(f.name, ...f.spreadPx),
+                  size: f.spreadPx,
+                }))}
+                value={ratio}
+                onChange={setRatio}
+              />
+              <label htmlFor={field('slides')}>{tc.slides}</label>
+              <input
+                id={field('slides')}
+                className="input"
+                type="number"
+                min={slideProduct.spreads.min}
+                max={slideProduct.spreads.max}
+                value={slidesText}
+                onChange={(e) => setSlidesText(e.target.value)}
+              />
+            </div>
+          ) : profiles.length === 0 ? (
+            <p className="form-error">{t.noProfiles}</p>
+          ) : (
+            <div className="form-grid">
+              <label htmlFor={field('name')}>{t.name}</label>
+              <input
+                id={field('name')}
+                ref={nameRef}
+                className="input"
+                spellCheck={false}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? field('error') : undefined}
+              />
 
-            <label htmlFor={field('client')}>{t.client}</label>
-            <input
-              id={field('client')}
-              className="input"
-              spellCheck={false}
-              value={client}
-              onChange={(e) => setClient(e.target.value)}
-            />
+              <label htmlFor={field('client')}>{t.client}</label>
+              <input
+                id={field('client')}
+                className="input"
+                spellCheck={false}
+                value={client}
+                onChange={(e) => setClient(e.target.value)}
+              />
 
-            <label htmlFor={field('date')}>{t.weddingDate}</label>
-            <input
-              id={field('date')}
-              className="input"
-              spellCheck={false}
-              type="date"
-              value={weddingDate}
-              onChange={(e) => setWeddingDate(e.target.value)}
-            />
+              <label htmlFor={field('date')}>{t.weddingDate}</label>
+              <input
+                id={field('date')}
+                className="input"
+                spellCheck={false}
+                type="date"
+                value={weddingDate}
+                onChange={(e) => setWeddingDate(e.target.value)}
+              />
 
-            <label htmlFor={field('lab')}>{t.lab}</label>
-            <select
-              id={field('lab')}
-              className="input"
-              spellCheck={false}
-              value={custom ? CUSTOM_FORMAT_ID : profileId}
-              onChange={(e) => chooseLab(e.target.value)}
-            >
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.lab}
-                </option>
-              ))}
-              <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
-            </select>
+              <label htmlFor={field('lab')}>{t.lab}</label>
+              <select
+                id={field('lab')}
+                className="input"
+                spellCheck={false}
+                value={custom ? CUSTOM_FORMAT_ID : profileId}
+                onChange={(e) => chooseLab(e.target.value)}
+              >
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.lab}
+                  </option>
+                ))}
+                <option value={CUSTOM_FORMAT_ID}>{strings.customSize.option}</option>
+              </select>
 
-            {custom ? (
-              profile && <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
-            ) : (
-              <>
-                <label htmlFor={field('product')}>{t.product}</label>
-                <select
-                  id={field('product')}
-                  className="input"
-                  spellCheck={false}
-                  value={productId}
-                  onChange={(e) => chooseProduct(profile, e.target.value)}
-                >
-                  {profile?.products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+              {custom ? (
+                profile && <CustomSizeFields value={size} dpi={profile.dpi} onChange={setSize} />
+              ) : (
+                <>
+                  <label htmlFor={field('product')}>{t.product}</label>
+                  <select
+                    id={field('product')}
+                    className="input"
+                    spellCheck={false}
+                    value={productId}
+                    onChange={(e) => chooseProduct(profile, e.target.value)}
+                  >
+                    {profile?.products.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
 
-                <label htmlFor={field('format')}>{t.format}</label>
-                <select
-                  id={field('format')}
-                  className="input"
-                  spellCheck={false}
-                  value={formatId}
-                  onChange={(e) => setFormatId(e.target.value)}
-                >
-                  {product?.formats.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} — {f.spreadMm[0]} × {f.spreadMm[1]} mm
-                    </option>
-                  ))}
-                </select>
+                  <span id={field('format')}>{t.format}</span>
+                  <ShapeChoice
+                    labelledBy={field('format')}
+                    options={formatOptions(product)}
+                    value={formatId}
+                    onChange={setFormatId}
+                  />
 
-                <label htmlFor={field('paper')}>{t.paper}</label>
-                <select
-                  id={field('paper')}
-                  className="input"
-                  spellCheck={false}
-                  value={paper}
-                  onChange={(e) => setPaper(e.target.value)}
-                >
-                  <option value="">{t.noPaper}</option>
-                  {product?.papers.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-
-                <span>{t.spreads}</span>
-                <span className="form-hint" data-testid="spread-range">
-                  {spreads}
-                </span>
-              </>
-            )}
-          </div>
-        )}
+                  <label htmlFor={field('paper')}>{t.paper}</label>
+                  <select
+                    id={field('paper')}
+                    className="input"
+                    spellCheck={false}
+                    value={paper}
+                    onChange={(e) => setPaper(e.target.value)}
+                  >
+                    <option value="">{t.noPaper}</option>
+                    {product?.papers.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+            </div>
+          )}
+          {preview}
+        </div>
         {error && (
           <p id={field('error')} className="form-error" role="alert">
             {error}
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={onCancel}>
+          <button type="button" className="button button-quiet" onClick={onCancel}>
             {t.cancel}
           </button>
           <button

@@ -52,7 +52,7 @@ test('30×20 to 20×20: no frame or text outside the safe zone; one undo step', 
   const before = readProject(file);
   await clickMenu(app, 'album.changeFormat');
   const dialog = page.getByRole('dialog', { name: 'Change Format' });
-  await dialog.getByLabel('Format (cm)').selectOption({ label: '20x20 — 384 × 210 mm' });
+  await dialog.getByRole('radio', { name: '20x20 — 384 × 210 mm' }).check();
   await dialog.getByRole('button', { name: 'Change Format' }).click();
   await expect(dialog).toHaveCount(0);
 
