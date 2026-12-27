@@ -40,6 +40,7 @@ import { FrameView } from './FrameView';
 import { newGestureKey, PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
 import { GuidesView } from './GuidesView';
 import { pickColourAt } from './eyedropper';
+import { keepInView, scrollAxis, type Axis } from './scrollAxis';
 import { SpreadPeek } from './SpreadPeek';
 import { TextView } from './TextView';
 
@@ -240,24 +241,34 @@ export function SpreadCanvas(props: {
     return () => observer.disconnect();
   }, [onResize]);
 
-  /** Scrolls along the row of spreads; the one that reaches the middle of the view opens. */
+  /** Axis of the scroll gesture under way and the time of its last event. */
+  const scroll = useRef<{ axis?: Axis; at: number }>({ at: 0 });
+  /**
+   * Scrolls along the row of spreads, or up and down a spread taller than the view, never both at
+   * once. The spread that reaches the middle of the view opens.
+   */
   const scrollBy = useCallback(
-    (dx: number, dy: number): void => {
+    (dx: number, dy: number, time: number): void => {
       const host = hostRef.current;
       if (!host) return;
       const v = view.current;
+      const { axis: last, at: lastAt } = scroll.current;
+      const axis = scrollAxis(time - lastAt > WHEEL_BURST_MS ? undefined : last, dx, dy);
+      scroll.current = { axis, at: time };
+      const height = canvas.h * v.zoom;
       // While the whole height is in view there is nothing to scroll up or down: move along the row.
-      const along = canvas.h * v.zoom <= host.clientHeight && Math.abs(dy) > Math.abs(dx);
+      const along = axis === 'x' ? dx : height <= host.clientHeight ? dy : 0;
+      const down = axis === 'y' && height > host.clientHeight ? dy : 0;
       const middle = host.clientWidth / 2;
       const pitch = canvas.w + SPREAD_GAP;
       const first = -index * pitch;
-      const last = (count - 1 - index) * pitch + canvas.w;
-      const at = Math.min(last, Math.max(first, (middle - v.x + (along ? dy : dx)) / v.zoom));
+      const end = (count - 1 - index) * pitch + canvas.w;
+      const at = Math.min(end, Math.max(first, (middle - v.x + along) / v.zoom));
       const step = at > canvas.w + SPREAD_GAP / 2 ? 1 : at < -SPREAD_GAP / 2 ? -1 : 0;
       view.current = {
         ...v,
         x: middle - (at - step * pitch) * v.zoom,
-        y: along ? v.y : v.y - dy,
+        y: keepInView(v.y - down, height, host.clientHeight, tokenPx('--space-6', 32)),
         fit: false,
       };
       if (step === 0) return apply();
@@ -298,14 +309,15 @@ export function SpreadCanvas(props: {
       if (zooming) {
         zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX - box.left, e.clientY - box.top);
       } else {
-        scrollBy(e.deltaX, e.deltaY);
+        scrollBy(e.deltaX, e.deltaY, e.timeStamp);
       }
     };
     host.addEventListener('wheel', onWheel, { passive: false });
     return () => host.removeEventListener('wheel', onWheel);
   }, [index, scrollBy, zoomAt, zoomPhoto]);
 
-  // Middle button or Space + drag pans. Esc leaves cropping, then the selection; Delete removes.
+  // Middle button or Space + drag pans. Esc leaves cropping, then the selection; Delete removes;
+  // ← and → open the spread beside this one.
   const space = useRef(false);
   useEffect(() => {
     const down = (e: KeyboardEvent): void => {
@@ -329,6 +341,11 @@ export function SpreadCanvas(props: {
         const spreadId = useProjectStore.getState().project?.spreads[editor.spreadIndex]?.id;
         if (spreadId) useProjectStore.getState().update((p) => removeTextBox(p, spreadId, textId));
         editor.selectText(undefined);
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.shiftKey) {
+        // While cropping, the arrows belong to the photo; in a dialog, to the dialog.
+        if (e.defaultPrevented || editor.cropFrameId || document.querySelector('[role="dialog"]')) return;
+        e.preventDefault();
+        editor.step(e.key === 'ArrowLeft' ? -1 : 1, count);
       }
     };
     const up = (e: KeyboardEvent): void => {
@@ -340,7 +357,7 @@ export function SpreadCanvas(props: {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [canvas]);
+  }, [canvas, count]);
 
   const onPointerDown = (e: React.PointerEvent): void => {
     if (e.button === 0 && !space.current) {

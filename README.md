@@ -125,7 +125,7 @@ On a Mac, `Ctrl` is `Cmd`. The full list is in the app: **Help → Keyboard Shor
 | Action | Key |
 | --- | --- |
 | Library / Design / Review | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
-| Previous / next spread | `Page Up` / `Page Down` |
+| Previous / next spread | `←` / `→` or `Page Up` / `Page Down` |
 | Next / previous layout | `Ctrl+L` / `Ctrl+Shift+L` |
 | Auto Design | `Ctrl+Shift+D` |
 | Grid / Free | `Ctrl+Shift+F` |

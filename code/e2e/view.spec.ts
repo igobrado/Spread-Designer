@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { launchApp } from './launch';
-import { centre, dragMouse, expectUndoTo, openGridSpread, spreadIn } from './spreads';
+import { centre, dragMouse, expectUndoTo, openAlbum, openGridSpread, spreadIn } from './spreads';
 
 const viewZoom = async (page: Page): Promise<number> =>
   Number(await page.getByTestId('spread-stage').getAttribute('data-zoom'));
@@ -88,5 +88,51 @@ test('the height of the photos survives a restart', async () => {
   page = await app.firstWindow();
   await page.getByTestId('app-version').waitFor();
   expect(await stored(page)).toBe('123');
+  await app.close();
+});
+
+test('the arrow keys open the spread beside this one, but not while cropping', async () => {
+  const { app, page } = await openAlbum([['0'], ['1', '2'], ['3']]);
+  const position = page.getByTestId('spread-position');
+  await page.keyboard.press('ArrowRight');
+  await expect(position).toContainText('Spread 2');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(position).toContainText('Spread 3');
+  await page.keyboard.press('ArrowLeft');
+  await expect(position).toContainText('Spread 2');
+
+  await page.getByTestId('frame').first().dblclick();
+  await page.keyboard.press('ArrowRight');
+  await expect(position).toContainText('Spread 2');
+  await app.close();
+});
+
+test('a slanted swipe moves the spread along one axis and never out of view', async () => {
+  const { app, page } = await openAlbum([['0'], ['1', '2'], ['3']]);
+  const stage = page.getByTestId('spread-stage');
+  const at = (): Promise<{ x: number; y: number }> =>
+    stage.evaluate((el) => {
+      const m = new DOMMatrix(getComputedStyle(el).transform);
+      return { x: m.e, y: m.f };
+    });
+  const host = page.getByTestId('spread-host');
+  const c = await centre(host);
+  await page.mouse.move(c.x, c.y);
+  const start = await at();
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(10, 6);
+  await expect.poll(async () => (await at()).x).toBeCloseTo(start.x - 50, 0);
+  expect((await at()).y).toBeCloseTo(start.y, 0);
+
+  // Zoomed in, a swipe down moves only down, and stops at the edge of the spread.
+  for (let i = 0; i < 4; i++) await pinch(page, c);
+  await page.waitForTimeout(500);
+  const zoomed = await at();
+  for (let i = 0; i < 30; i++) await page.mouse.wheel(60, 200);
+  await expect.poll(async () => (await at()).y).toBeLessThan(zoomed.y - 100);
+  const end = await at();
+  expect(end.x).toBeCloseTo(zoomed.x, 0);
+  const box = (await host.boundingBox())!;
+  expect(end.y + 216 * (await viewZoom(page))).toBeGreaterThan(box.height - 40);
   await app.close();
 });
