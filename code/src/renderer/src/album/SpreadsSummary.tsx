@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { slidesOf } from '@shared/carousel';
 import type { AutoDesignWarning } from '@shared/layout';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
@@ -20,10 +21,11 @@ function warningText(w: AutoDesignWarning): string {
 /** Spread count, in the top bar. */
 export function SpreadsSummary(): JSX.Element | null {
   const count = useProjectStore((s) => s.project?.spreads.length ?? 0);
+  const slides = useProjectStore((s) => slidesOf(s.project));
   if (count === 0) return null;
   return (
     <span className="topbar-format" data-testid="spreads-summary">
-      {count} {t.summary}
+      {slides ? strings.carousel.count(slides) : `${count} ${t.summary}`}
     </span>
   );
 }

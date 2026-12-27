@@ -19,7 +19,7 @@ import { VirtualFlow } from './VirtualFlow';
 const MAX_ASPECT = 2;
 
 /** Every photo under the spreads in Design (P4): drag one onto a spread, click a used one to go to it. */
-export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
+export function PhotoBrowser(props: { onAutoDesign?: (() => void) | undefined }): JSX.Element {
   const { photos, visible, usage, onCellClick } = usePhotoBrowser();
   const importing = useImportStore((s) => s.active);
   const size = useBrowserStore((s) => s.designThumbSize);
@@ -73,10 +73,12 @@ export function PhotoBrowser(props: { onAutoDesign(): void }): JSX.Element {
           <Icon name="folder" />
           {strings.dock.importFolder}
         </button>
-        <button className="button" onClick={props.onAutoDesign} data-testid="auto-design">
-          <Icon name="sparkle" />
-          {strings.shell.autoDesign}
-        </button>
+        {props.onAutoDesign && (
+          <button className="button" onClick={props.onAutoDesign} data-testid="auto-design">
+            <Icon name="sparkle" />
+            {strings.shell.autoDesign}
+          </button>
+        )}
         {photos.length > 0 && (
           <>
             <UsageTabs counts={counts} />

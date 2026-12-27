@@ -9,6 +9,8 @@ export interface ExportStatus {
   /** The export as a whole failed, e.g. its PDF was not written. */
   jobError?: string;
   finished: boolean;
+  /** Set for a carousel: how many slides it has. */
+  slides?: number;
 }
 
 interface ExportState {
@@ -29,7 +31,14 @@ export const useExportStore = create<ExportState>((set) => ({
       if (event.type === 'started') {
         return {
           error: undefined,
-          status: { jobId: event.jobId, total: event.total, done: 0, failures: [], finished: false },
+          status: {
+            jobId: event.jobId,
+            total: event.total,
+            done: 0,
+            failures: [],
+            finished: false,
+            ...(event.slides ? { slides: event.slides } : {}),
+          },
         };
       }
       const status = state.status;

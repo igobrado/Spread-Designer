@@ -24,6 +24,8 @@ export interface Project {
     paper?: string;
     /** Own size of the whole spread with bleed: width and height. */
     customMm?: [Mm, Mm];
+    /** Instagram carousel: the format is one slide, and the only spread is this many side by side. */
+    slides?: number;
   };
   settings: ProjectSettings;
   photos: Photo[];

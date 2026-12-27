@@ -23,6 +23,8 @@ export interface LabProduct {
 export interface LabProfile {
   id: string;
   lab: string;
+  /** Not a lab: each format is one carousel slide and `spreads` is the number of slides allowed. */
+  carousel?: boolean;
   source?: string;
   dpi: number;
   units: 'mm';
@@ -73,11 +75,23 @@ export function customFormat(profile: Pick<LabProfile, 'dpi'>, size: readonly [M
   };
 }
 
-export type FormatChoice = Pick<Project['lab'], 'productId' | 'formatId' | 'customMm'>;
+export type FormatChoice = Pick<Project['lab'], 'productId' | 'formatId' | 'customMm' | 'slides'>;
+
+/** `slides` slides side by side as one format. */
+function carouselFormat(slide: LabFormat, slides: number): LabFormat {
+  return {
+    ...slide,
+    spreadPx: [slide.spreadPx[0] * slides, slide.spreadPx[1]],
+    spreadMm: [slide.spreadMm[0] * slides, slide.spreadMm[1]],
+  };
+}
 
 /** The format of a project: its own size, or the one it names in the profile. */
 export function chosenFormat(profile: LabProfile, choice: FormatChoice): LabFormat | undefined {
-  if (choice.formatId !== CUSTOM_FORMAT_ID) return getFormat(profile, choice.productId, choice.formatId);
+  if (choice.formatId !== CUSTOM_FORMAT_ID) {
+    const format = getFormat(profile, choice.productId, choice.formatId);
+    return format && choice.slides ? carouselFormat(format, choice.slides) : format;
+  }
   return choice.customMm && isValidCustomSize(choice.customMm)
     ? customFormat(profile, choice.customMm)
     : undefined;
@@ -192,6 +206,8 @@ export function validateLabProfile(raw: unknown): ValidationResult<LabProfile> {
   c.string(root['id'], ['id']);
   c.string(root['lab'], ['lab']);
   c.positive(root['dpi'], ['dpi']);
+  if (root['carousel'] !== undefined && typeof root['carousel'] !== 'boolean')
+    c.custom(['carousel'], 'expected true or false');
   if (root['units'] !== 'mm') c.custom(['units'], 'expected "mm"');
 
   const defaults = c.object(root['defaults'], ['defaults']);

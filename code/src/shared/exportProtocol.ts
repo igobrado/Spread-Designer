@@ -79,6 +79,8 @@ export interface SpreadPlan {
   /** Bottom to top. */
   frames: FramePlan[];
   files: FilePlan[];
+  /** Carousel: number of slides, one file each. */
+  slides?: number;
   /** Text drawn by the renderer: a transparent PNG of the whole spread (X1). */
   text?: Uint8Array;
 }
@@ -105,7 +107,7 @@ export interface ExportRequest {
 }
 
 export type ExportEvent =
-  | { type: 'started'; jobId: number; total: number; folder: string }
+  | { type: 'started'; jobId: number; total: number; folder: string; slides?: number }
   | { type: 'spread-done'; jobId: number; spreadId: string; number: number; files: string[] }
   | { type: 'spread-failed'; jobId: number; spreadId: string; number: number; message: string }
   /** The export as a whole failed (e.g. the PDF could not be written). */

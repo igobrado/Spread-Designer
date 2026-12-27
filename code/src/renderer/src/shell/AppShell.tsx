@@ -1,6 +1,7 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { labProfiles, slidesOf } from '@shared/carousel';
 import { exportSize } from '@shared/exportPlan';
-import { chosenSizeMm, type LabProfile } from '@shared/lab';
+import { chosenProduct, chosenSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
@@ -13,7 +14,12 @@ import { listenToExports } from '../export/exportStore';
 import { ExportStatus } from '../export/ExportStatus';
 import { CanvasToolbar } from '../editor/CanvasToolbar';
 import { useEditorStore } from '../editor/editorStore';
-import { addSpreadAfterCurrent, deleteCurrentSpread, saveCurrentTemplate } from '../editor/commands';
+import {
+  addSpreadAfterCurrent,
+  albumOnly,
+  deleteCurrentSpread,
+  saveCurrentTemplate,
+} from '../editor/commands';
 import { loadFonts } from '../editor/fonts';
 import { EmptyAlbum } from '../editor/EmptyAlbum';
 import { LayoutBrowser } from '../editor/LayoutBrowser';
@@ -111,6 +117,7 @@ export function AppShell(): JSX.Element {
       return undefined;
     }
   })();
+  const carousel = slidesOf(project) !== undefined;
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spreadCount = project?.spreads.length ?? 0;
   const openIndex = Math.min(spreadIndex, Math.max(0, spreadCount - 1));
@@ -131,7 +138,7 @@ export function AppShell(): JSX.Element {
     'view.toggleBottomPanel': () => setSpreadsShown((v) => !v),
     'view.library': () => project && setModule('library'),
     'view.design': () => project && setModule('design'),
-    'view.review': () => project && setModule('review'),
+    'view.review': () => project && !albumOnly() && setModule('review'),
     'help.shortcuts': () => setShortcutsOpen(true),
     'file.new': () => setNewOpen(true),
     'file.open': () => void file.open(),
@@ -142,7 +149,7 @@ export function AppShell(): JSX.Element {
     'photo.cameraClocks': () => project && setClocksOpen(true),
     'photo.relink': () => void relinkMissing(),
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
-    'album.autoDesign': () => project && setDesignOpen(true),
+    'album.autoDesign': () => project && !albumOnly() && setDesignOpen(true),
     'edit.undo': () =>
       isEditingText(document.activeElement)
         ? document.execCommand('undo')
@@ -153,11 +160,11 @@ export function AppShell(): JSX.Element {
         : useProjectStore.getState().redo(),
     'view.prevSpread': () => useEditorStore.getState().step(-1, project?.spreads.length ?? 0),
     'view.nextSpread': () => useEditorStore.getState().step(1, project?.spreads.length ?? 0),
-    'view.overview': () => project && setModule(module === 'review' ? 'design' : 'review'),
+    'view.overview': () => project && !albumOnly() && setModule(module === 'review' ? 'design' : 'review'),
     'album.addSpread': () => canvas && addSpreadAfterCurrent(canvas),
     'album.deleteSpread': () => canvas && deleteCurrentSpread(canvas),
     'layout.saveTemplate': () => project && saveCurrentTemplate(),
-    'album.changeFormat': () => project && setFormatOpen(true),
+    'album.changeFormat': () => project && !albumOnly() && setFormatOpen(true),
     'lab.profiles': () => setLabOpen(true),
     'file.export': () => project && setExportOpen(true),
     'file.exportPackage': () => project && void createPackage(strings.package.written),
@@ -263,8 +270,14 @@ export function AppShell(): JSX.Element {
     return (
       <>
         <main className="workspace workspace-design" aria-label={strings.panels.spread}>
-          {canvas && <CanvasToolbar project={project} canvas={canvas} />}
-          {canvas && spreadCount > 0 && <LayoutBrowser project={project} canvas={canvas} />}
+          {canvas && (
+            <CanvasToolbar
+              project={project}
+              canvas={canvas}
+              slideRange={projectProfile && chosenProduct(projectProfile, project.lab)?.spreads}
+            />
+          )}
+          {canvas && !carousel && spreadCount > 0 && <LayoutBrowser project={project} canvas={canvas} />}
           <div className="canvas-area">
             {canvas && spreadCount > 0 && (
               <SpreadCanvas project={project} canvas={canvas} index={openIndex} />
@@ -274,13 +287,13 @@ export function AppShell(): JSX.Element {
             )}
             {overlays}
           </div>
-          {spreadsShown && canvas && spreadCount > 0 && (
+          {spreadsShown && canvas && !carousel && spreadCount > 0 && (
             <>
               <AlbumWarnings />
               <SpreadStrip project={project} canvas={canvas} />
             </>
           )}
-          {photosShown && <PhotoBrowser onAutoDesign={() => setDesignOpen(true)} />}
+          {photosShown && <PhotoBrowser onAutoDesign={carousel ? undefined : () => setDesignOpen(true)} />}
         </main>
         {inspectorShown && (
           <SidePanel side="right" label={strings.panels.properties} testId="panel-inspector">
@@ -329,11 +342,11 @@ export function AppShell(): JSX.Element {
       )}
       {clocksOpen && project && <CameraClocksDialog onClose={() => setClocksOpen(false)} />}
       {formatOpen && profiles && (
-        <ChangeFormatDialog profiles={profiles} onClose={() => setFormatOpen(false)} />
+        <ChangeFormatDialog profiles={labProfiles(profiles)} onClose={() => setFormatOpen(false)} />
       )}
       {labOpen && profiles && (
         <LabProfilesDialog
-          profiles={profiles}
+          profiles={labProfiles(profiles)}
           onSaved={() => void window.api.lab.listProfiles().then(setProfiles)}
           onClose={() => setLabOpen(false)}
         />

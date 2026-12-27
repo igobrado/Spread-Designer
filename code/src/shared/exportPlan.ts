@@ -135,8 +135,10 @@ export function planSpread(
     width,
   });
   const half = Math.round(size.width / 2);
-  const files =
-    settings.split === 'page' && !isPdf(settings.fileType)
+  const slides = isPdf(settings.fileType) ? undefined : project.lab.slides;
+  const files = slides
+    ? Array.from({ length: slides }, (_, i) => file(i + 1, (i * size.width) / slides, size.width / slides))
+    : settings.split === 'page' && !isPdf(settings.fileType)
       ? [file(2 * number - 1, 0, half), file(2 * number, half, size.width - half)]
       : [file(number, 0, size.width)];
 
@@ -154,6 +156,7 @@ export function planSpread(
       : {}),
     frames,
     files,
+    ...(slides ? { slides } : {}),
   };
 }
 

@@ -41,6 +41,8 @@ The pictures and photos in this guide are drawn as examples.
 | **Effective PPI** | How many pixels of the photo go into one inch of print. The larger the photo is on the page, or the more it is zoomed, the lower the number. The app warns you when it gets too low. |
 | **Grid / Free** | In Grid mode the app arranges the photos and keeps the gaps equal. In Free mode you move every frame yourself. |
 
+An **Instagram carousel** is a separate kind of project: one wide spread that is cut into slides on export. See [Instagram carousel](#instagram-carousel).
+
 The app has three parts, in the middle of the top bar: **Library** (viewing and rating photos), **Design** (laying out) and **Review** (the whole album and a check before export).
 
 ## How to use it
@@ -107,6 +109,17 @@ Drag the top edge of the photo grid down to give the spread more room.
 **Review** shows the whole album and warns about low PPI, unused or missing photos, and a number of spreads the product does not support. You can also reorder spreads here by dragging.
 
 **Export…** offers JPEG, TIFF or PDF for the lab and a smaller PDF for the client. JPEG and TIFF can be one file per spread or per page.
+
+### Instagram carousel
+
+**New Project…** → **Instagram Carousel**: enter a name and choose the slide shape (4:5 or 1:1) and the number of slides, 2 to 20.
+
+- The slides lie side by side on one canvas; red lines show where they are cut. Scroll sideways to move along them.
+- **Photos:** import them as for an album and drag one onto a slide. On an empty slide it fills the slide, on others it goes on top. Move and resize it freely; its edges snap to the cuts. Drag an edge onto the next slide and the photo continues across the swipe.
+- **Slides:** **+** and **−** above the canvas add a slide at the end or remove the last one, if it is empty.
+- **Export…** writes one JPEG per slide, `name_01.jpg`, `name_02.jpg` and so on, 1080 px wide and in the order to post them.
+
+Auto Design, Grid layouts and Review are for albums only. A carousel has its own photos, so import them again if they are already in an album.
 
 ### More
 

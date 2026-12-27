@@ -1,5 +1,6 @@
 import { useMemo, useRef, type JSX } from 'react';
 import { frameDpi } from '@shared/albumCheck';
+import { slidesOf } from '@shared/carousel';
 import { LOW_DPI } from '@shared/layout';
 import { drawnLook, MAX_BORDER_MM, MAX_RADIUS_MM, type LookChange } from '@shared/frameLook';
 import type { Frame, Photo, Project, Spread } from '@shared/model';
@@ -38,6 +39,7 @@ type Props = { project: Project; canvas: { w: number; h: number } };
 export function SpreadProperties(props: Props): JSX.Element | null {
   const spreadIndex = useEditorStore((s) => s.spreadIndex);
   const spread = props.project.spreads[spreadIndex];
+  const carousel = slidesOf(props.project) !== undefined;
   if (!spread) return <p className="empty panel-empty">{strings.editor.noSpreads}</p>;
   return (
     <div className="panel-sections">
@@ -45,10 +47,10 @@ export function SpreadProperties(props: Props): JSX.Element | null {
       <StyleSection {...props} />
       <TextProperties {...props} />
       <SelectHint />
-      <PageSection {...props} />
+      {!carousel && <PageSection {...props} />}
       <BackgroundSection {...props} />
       <PhotoInformation {...props} />
-      <SpreadSection {...props} />
+      {!carousel && <SpreadSection {...props} />}
     </div>
   );
 }
@@ -356,30 +358,35 @@ function BackgroundSection(props: Props): JSX.Element | null {
   const spread = props.project.spreads[spreadIndex];
   if (!spread) return null;
   const tb = strings.background;
+  const carousel = slidesOf(props.project) !== undefined;
   const album = props.project.settings.background;
   const update = useProjectStore.getState().update;
   return (
     <PanelSection id="background" title={tb.title}>
+      {!carousel && (
+        <>
+          <ColourField
+            label={tb.spread}
+            value={spread.background ?? album}
+            target="spread"
+            testId="background-spread"
+            onChange={(c, merge) => update((p) => setSpreadBackground(p, spread.id, c), { merge })}
+          />
+          <label className="field-inline">
+            <input
+              type="checkbox"
+              checked={spread.background === undefined}
+              onChange={(e) =>
+                update((p) => setSpreadBackground(p, spread.id, e.target.checked ? undefined : album))
+              }
+              data-testid="background-same"
+            />
+            {tb.sameAsAlbum}
+          </label>
+        </>
+      )}
       <ColourField
-        label={tb.spread}
-        value={spread.background ?? album}
-        target="spread"
-        testId="background-spread"
-        onChange={(c, merge) => update((p) => setSpreadBackground(p, spread.id, c), { merge })}
-      />
-      <label className="field-inline">
-        <input
-          type="checkbox"
-          checked={spread.background === undefined}
-          onChange={(e) =>
-            update((p) => setSpreadBackground(p, spread.id, e.target.checked ? undefined : album))
-          }
-          data-testid="background-same"
-        />
-        {tb.sameAsAlbum}
-      </label>
-      <ColourField
-        label={tb.album}
+        label={carousel ? tb.carousel : tb.album}
         value={album}
         target="project"
         testId="background-album"

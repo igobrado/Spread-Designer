@@ -74,7 +74,14 @@ export class ExportService {
     const jobId = this.nextJobId++;
     const job: Job = { remaining: plans.length, done: 0, failed: 0, images: new Map(), pdf };
     this.jobs.set(jobId, job);
-    this.options.emit({ type: 'started', jobId, total: plans.length, folder });
+    const slides = plans[0]?.slides;
+    this.options.emit({
+      type: 'started',
+      jobId,
+      total: plans.length,
+      folder,
+      ...(slides ? { slides } : {}),
+    });
     if (plans.length === 0) void this.spreadsSettled(jobId);
     for (const plan of plans) {
       this.queue.push({

@@ -1,11 +1,13 @@
 import { useId, useState, type FormEvent, type JSX } from 'react';
 import { DEFAULT_EXPORT_SETTINGS, isPdf, type ExportSettings } from '@shared/exportProtocol';
+import { slidesOf } from '@shared/carousel';
 import { outputSize, type ExportSize } from '@shared/exportPlan';
 import type { Project } from '@shared/model';
 import { strings } from '@shared/strings';
 import { runExport } from './runExport';
 
 const t = strings.export;
+const tc = strings.carousel;
 
 /** Export for the lab (X1–X3): file type and split, then a folder; the export runs in the background. */
 export function ExportDialog(props: { project: Project; size: ExportSize; onClose(): void }): JSX.Element {
@@ -15,6 +17,7 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
   const empty = props.project.spreads.length === 0;
   const pdf = isPdf(settings.fileType);
   const size = outputSize(props.size, settings);
+  const slides = slidesOf(props.project);
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
@@ -37,37 +40,43 @@ export function ExportDialog(props: { project: Project; size: ExportSize; onClos
         noValidate
       >
         <h2 id={`${id}-title`} className="dialog-title">
-          {t.title}
+          {slides ? tc.exportTitle : t.title}
         </h2>
-        <div className="form-grid">
-          <label htmlFor={`${id}-type`}>{t.fileType}</label>
-          <select
-            id={`${id}-type`}
-            className="input"
-            value={settings.fileType}
-            onChange={(e) =>
-              setSettings({ ...settings, fileType: e.target.value as ExportSettings['fileType'] })
-            }
-          >
-            <option value="jpg">{t.jpg}</option>
-            <option value="tiff">{t.tiff}</option>
-            <option value="pdf">{t.pdf}</option>
-            <option value="client-pdf">{t.clientPdf}</option>
-          </select>
-          <label htmlFor={`${id}-split`}>{t.split}</label>
-          <select
-            id={`${id}-split`}
-            className="input"
-            value={pdf ? 'spread' : settings.split}
-            disabled={pdf}
-            onChange={(e) => setSettings({ ...settings, split: e.target.value as ExportSettings['split'] })}
-          >
-            <option value="spread">{t.perSpread}</option>
-            <option value="page">{t.perPage}</option>
-          </select>
-        </div>
+        {!slides && (
+          <div className="form-grid">
+            <label htmlFor={`${id}-type`}>{t.fileType}</label>
+            <select
+              id={`${id}-type`}
+              className="input"
+              value={settings.fileType}
+              onChange={(e) =>
+                setSettings({ ...settings, fileType: e.target.value as ExportSettings['fileType'] })
+              }
+            >
+              <option value="jpg">{t.jpg}</option>
+              <option value="tiff">{t.tiff}</option>
+              <option value="pdf">{t.pdf}</option>
+              <option value="client-pdf">{t.clientPdf}</option>
+            </select>
+            <label htmlFor={`${id}-split`}>{t.split}</label>
+            <select
+              id={`${id}-split`}
+              className="input"
+              value={pdf ? 'spread' : settings.split}
+              disabled={pdf}
+              onChange={(e) => setSettings({ ...settings, split: e.target.value as ExportSettings['split'] })}
+            >
+              <option value="spread">{t.perSpread}</option>
+              <option value="page">{t.perPage}</option>
+            </select>
+          </div>
+        )}
         <p className="form-hint" data-testid="export-size">
-          {empty ? t.noSpreads : t.note(size.width, size.height, size.dpi)}
+          {slides
+            ? tc.exportNote(slides, size.width / slides, size.height)
+            : empty
+              ? t.noSpreads
+              : t.note(size.width, size.height, size.dpi)}
         </p>
         <div className="dialog-actions">
           <button type="button" className="button" onClick={props.onClose}>

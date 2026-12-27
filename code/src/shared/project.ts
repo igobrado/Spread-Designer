@@ -13,6 +13,8 @@ export interface NewProjectInput {
   paper?: string;
   /** Spread size when `formatId` is CUSTOM_FORMAT_ID. */
   customMm?: [number, number];
+  /** Number of slides of an Instagram carousel; `formatId` is then one slide. */
+  slides?: number;
 }
 
 /** Spacing between photos: SmartAlbums' "thin" gap is 8 pt ≈ 2.8 mm. */
@@ -42,6 +44,7 @@ export function createProject(input: NewProjectInput, id: string = crypto.random
       formatId: input.formatId,
       ...(input.paper ? { paper: input.paper } : {}),
       ...(input.formatId === CUSTOM_FORMAT_ID && input.customMm ? { customMm: input.customMm } : {}),
+      ...(input.slides ? { slides: input.slides } : {}),
     },
     settings: {
       marginMm: defaults.marginMm,
@@ -50,9 +53,11 @@ export function createProject(input: NewProjectInput, id: string = crypto.random
       gutterZoneMm: defaults.gutterZoneMm[product.binding],
       background: DEFAULT_BACKGROUND,
       photosPerSpread: { ...DEFAULT_PHOTOS_PER_SPREAD },
+      // A carousel has no cover, so no half of its spread stays blank.
+      ...(input.slides ? { firstSpreadFull: true, lastSpreadFull: true } : {}),
     },
     photos: [],
-    spreads: [],
+    spreads: input.slides ? [{ id: crypto.randomUUID(), mode: 'free', frames: [], texts: [] }] : [],
     savedLayouts: [],
   };
 }

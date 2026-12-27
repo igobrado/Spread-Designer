@@ -9,6 +9,7 @@ import {
   type Handle,
   type Snapped,
 } from '@shared/freeEdit';
+import { slidesOf } from '@shared/carousel';
 import { guidesFor } from '@shared/guides';
 import { layoutByRatios, moveDivider, photoPlacement, printedSide, type Divider } from '@shared/layout';
 import type { Frame, Project, RectMm, Spread, TextBox } from '@shared/model';
@@ -35,6 +36,7 @@ import {
   toggleSelectedLock,
   toggleSpreadMode,
 } from './commands';
+import { canvasView } from './canvasView';
 import { useEditorStore } from './editorStore';
 import { FrameView } from './FrameView';
 import { newGestureKey, PHOTO_DRAG_TYPE, SPREAD_DRAG_TYPE } from './gestures';
@@ -58,9 +60,6 @@ interface View {
   /** While true, the spread is refitted when the window or spread changes. */
   fit: boolean;
 }
-
-/** Zoom of the open spread, for the canvas toolbar; set while a spread is shown. */
-export const canvasZoom: { zoomIn?(): void; zoomOut?(): void; fit?(): void } = {};
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 20;
@@ -109,7 +108,9 @@ export function SpreadCanvas(props: {
   const keepView = useRef(false);
   const photos = useMemo(() => new Map(project.photos.map((p) => [p.id, p])), [project.photos]);
 
-  const guides = guidesFor(canvas, project.settings, printedSide(index, count, project.settings));
+  const slides = slidesOf(project);
+  const carousel = slides !== undefined;
+  const guides = guidesFor(canvas, project.settings, printedSide(index, count, project.settings), slides);
 
   /** Screen pixels to mm at the current zoom. */
   const toMm = (px: number): number => px / view.current.zoom;
@@ -138,13 +139,14 @@ export function SpreadCanvas(props: {
 
   /** Size of the view the last time it was laid out, to see how much it grew. */
   const hostSize = useRef({ w: 0, h: 0 });
-  /** Zoom that shows the whole spread in a view of `w` × `h`. */
+  const slideW = canvas.w / (slides ?? 1);
+  /** Zoom that shows the whole spread in a view of `w` × `h`; of a carousel, one slide. */
   const fitZoom = useCallback(
     (w: number, h: number): number => {
       const pad = tokenPx('--space-6', 32);
-      return Math.max(MIN_ZOOM, Math.min((w - 2 * pad) / canvas.w, (h - 2 * pad) / canvas.h));
+      return Math.max(MIN_ZOOM, Math.min((w - 2 * pad) / slideW, (h - 2 * pad) / canvas.h));
     },
-    [canvas.w, canvas.h],
+    [slideW, canvas.h],
   );
 
   const fit = useCallback(() => {
@@ -154,12 +156,13 @@ export function SpreadCanvas(props: {
     hostSize.current = { w: host.clientWidth, h: host.clientHeight };
     view.current = {
       zoom,
-      x: (host.clientWidth - canvas.w * zoom) / 2,
+      // A carousel wider than the view starts at its first slide.
+      x: Math.max((host.clientWidth - canvas.w * zoom) / 2, carousel ? tokenPx('--space-6', 32) : -Infinity),
       y: (host.clientHeight - canvas.h * zoom) / 2,
       fit: true,
     };
     apply();
-  }, [apply, canvas.w, canvas.h, fitZoom]);
+  }, [apply, canvas.w, canvas.h, fitZoom, carousel]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
@@ -181,13 +184,18 @@ export function SpreadCanvas(props: {
   );
 
   useEffect(() => {
-    canvasZoom.zoomIn = () => zoomCentre(STEP);
-    canvasZoom.zoomOut = () => zoomCentre(1 / STEP);
-    canvasZoom.fit = fit;
+    canvasView.zoomIn = () => zoomCentre(STEP);
+    canvasView.zoomOut = () => zoomCentre(1 / STEP);
+    canvasView.fit = fit;
+    canvasView.middle = () => {
+      const v = view.current;
+      return ((hostRef.current?.clientWidth ?? 0) / 2 - v.x) / v.zoom;
+    };
     return () => {
-      delete canvasZoom.zoomIn;
-      delete canvasZoom.zoomOut;
-      delete canvasZoom.fit;
+      delete canvasView.zoomIn;
+      delete canvasView.zoomOut;
+      delete canvasView.fit;
+      delete canvasView.middle;
     };
   }, [fit, zoomCentre]);
 
@@ -227,12 +235,17 @@ export function SpreadCanvas(props: {
     apply();
   }, [apply, fit, fitZoom]);
 
-  // Fit when the spread opens; follow the size of the view after that.
+  // Fit when the spread opens; follow the size of the view after that. A carousel that gets or
+  // loses a slide stays where it was scrolled to.
+  const fitted = useRef<string>(undefined);
+  const spreadId = spread?.id;
   useLayoutEffect(() => {
-    if (keepView.current) apply();
+    const resized = carousel && fitted.current === spreadId && !view.current.fit;
+    if (keepView.current || resized) apply();
     else fit();
     keepView.current = false;
-  }, [apply, fit, index]);
+    fitted.current = spreadId;
+  }, [apply, fit, index, carousel, spreadId]);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;

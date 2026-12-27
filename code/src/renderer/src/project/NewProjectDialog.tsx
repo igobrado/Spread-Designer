@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type JSX } from 'react';
+import { carouselProfile, labProfiles } from '@shared/carousel';
 import { CUSTOM_FORMAT_ID, getProduct, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
 import { createProject } from '@shared/project';
@@ -13,8 +14,13 @@ interface Props {
 }
 
 const t = strings.newProject;
+const tc = strings.carousel;
+const DEFAULT_SLIDES = 5;
 
-export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.Element {
+export function NewProjectDialog({ profiles: all, onCancel, onCreate }: Props): JSX.Element {
+  const profiles = labProfiles(all);
+  const instagram = carouselProfile(all);
+  const slideProduct = instagram?.products[0];
   const id = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
@@ -25,6 +31,9 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
   const [formatId, setFormatId] = useState(profiles[0]?.products[0]?.formats[0]?.id ?? '');
   const [size, setSize] = useState<SizeText>(['', '']);
   const [paper, setPaper] = useState('');
+  const [carousel, setCarousel] = useState(false);
+  const [ratio, setRatio] = useState(slideProduct?.formats[0]?.id ?? '');
+  const [slidesText, setSlidesText] = useState(String(DEFAULT_SLIDES));
   const [error, setError] = useState<string>();
 
   const profile = profiles.find((p) => p.id === profileId);
@@ -65,9 +74,19 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     if (!name.trim()) {
-      setError(t.nameRequired);
+      setError(carousel ? tc.nameRequired : t.nameRequired);
       nameRef.current?.focus();
       return;
+    }
+    if (carousel) {
+      if (!instagram || !slideProduct) return;
+      const { min, max } = slideProduct.spreads;
+      const slides = Number(slidesText);
+      if (!Number.isInteger(slides) || slides < min || slides > max)
+        return setError(tc.slidesRange(min, max));
+      return onCreate(
+        createProject({ name, profile: instagram, productId: slideProduct.id, formatId: ratio, slides }),
+      );
     }
     if (!profile || sizeMissing) return;
     onCreate(
@@ -101,7 +120,62 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
         <h2 id={field('title')} className="dialog-title">
           {t.title}
         </h2>
-        {profiles.length === 0 ? (
+        {slideProduct && (
+          <div className="tabs" role="group" aria-label={tc.kind}>
+            {[false, true].map((kind) => (
+              <button
+                key={String(kind)}
+                type="button"
+                className="tab"
+                aria-pressed={carousel === kind}
+                onClick={() => {
+                  setCarousel(kind);
+                  setError(undefined);
+                }}
+              >
+                {kind ? tc.carousel : tc.album}
+              </button>
+            ))}
+          </div>
+        )}
+        {carousel && slideProduct ? (
+          <div className="form-grid">
+            <label htmlFor={field('name')}>{tc.name}</label>
+            <input
+              id={field('name')}
+              ref={nameRef}
+              className="input"
+              spellCheck={false}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={Boolean(error) && !name.trim()}
+              aria-describedby={error ? field('error') : undefined}
+            />
+            <label htmlFor={field('ratio')}>{tc.ratio}</label>
+            <select
+              id={field('ratio')}
+              className="input"
+              value={ratio}
+              onChange={(e) => setRatio(e.target.value)}
+            >
+              {slideProduct.formats.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {tc.ratioOption(f.name, ...f.spreadPx)}
+                </option>
+              ))}
+            </select>
+            <label htmlFor={field('slides')}>{tc.slides}</label>
+            <input
+              id={field('slides')}
+              className="input"
+              type="number"
+              min={slideProduct.spreads.min}
+              max={slideProduct.spreads.max}
+              value={slidesText}
+              onChange={(e) => setSlidesText(e.target.value)}
+            />
+          </div>
+        ) : profiles.length === 0 ? (
           <p className="form-error">{t.noProfiles}</p>
         ) : (
           <div className="form-grid">
@@ -222,7 +296,7 @@ export function NewProjectDialog({ profiles, onCancel, onCreate }: Props): JSX.E
           <button
             type="submit"
             className="button button-primary"
-            disabled={profiles.length === 0 || sizeMissing}
+            disabled={!carousel && (profiles.length === 0 || sizeMissing)}
           >
             {t.create}
           </button>

@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { slidesOf } from '@shared/carousel';
 import type { LabProfile } from '@shared/lab';
 import { chosenFormat, chosenProduct } from '@shared/lab';
 import { strings } from '@shared/strings';
@@ -112,7 +113,7 @@ export function TopBar(props: {
       <nav className="topbar-centre" aria-label={strings.shell.modules}>
         {project && (
           <div className="tabs">
-            {MODULES.map((m) => (
+            {MODULES.filter((m) => m !== 'review' || !slidesOf(project)).map((m) => (
               <button
                 key={m}
                 className="tab"

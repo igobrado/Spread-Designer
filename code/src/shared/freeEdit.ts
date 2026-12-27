@@ -103,7 +103,7 @@ export function setLocked(project: Project, spreadId: string, frameId: string, l
 
 /**
  * Adds a photo to a free spread as a new top frame centred at `at` (mm): half the safe zone's
- * height, in the photo's shape, kept inside the safe zone.
+ * height, in the photo's shape, kept inside the safe zone. With `fill` it covers that rectangle.
  */
 export function addFreeFrame(
   project: Project,
@@ -112,6 +112,7 @@ export function addFreeFrame(
   at: { x: number; y: number },
   safe: RectMm,
   newId: () => string = () => crypto.randomUUID(),
+  fill?: RectMm,
 ): Project {
   const photo = photoMap(project).get(photoId);
   if (!photo) return project;
@@ -130,8 +131,8 @@ export function addFreeFrame(
     const frame: Frame = {
       id: newId(),
       photoId,
-      rect: { x, y, w, h },
-      crop: cropForCell(photo, w / h),
+      rect: fill ? { ...fill } : { x, y, w, h },
+      crop: cropForCell(photo, fill ? fill.w / fill.h : w / h),
       z: spread.frames.length ? top + 1 : 0,
     };
     return { ...spread, frames: [...spread.frames, frame] };
@@ -143,19 +144,15 @@ export interface SnapLines {
   y: number[];
 }
 
-/** Lines a frame snaps to: the other frames' edges, the middle and the edges of the spread, and the safe zone. */
+/** Lines a frame snaps to: the other frames' edges, the middle and the edges of the spread (or of every slide), and the safe zone. */
 export function snapLines(spread: Spread, frameId: string, guides: Guides): SnapLines {
   const others = spread.frames.filter((f) => f.id !== frameId).map((f) => f.rect);
   const { safe, trim } = guides;
+  const middle = guides.slides
+    ? guides.slides.flatMap((s) => [s.rect.x, s.rect.x + s.rect.w / 2, s.safe.x, s.safe.x + s.safe.w])
+    : [guides.centreX, safe.x, safe.x + safe.w];
   return {
-    x: [
-      ...others.flatMap((r) => [r.x, r.x + r.w]),
-      guides.centreX,
-      safe.x,
-      safe.x + safe.w,
-      trim.x,
-      trim.x + trim.w,
-    ],
+    x: [...others.flatMap((r) => [r.x, r.x + r.w]), ...middle, trim.x, trim.x + trim.w],
     y: [
       ...others.flatMap((r) => [r.y, r.y + r.h]),
       trim.y + trim.h / 2,

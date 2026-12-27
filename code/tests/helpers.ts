@@ -7,9 +7,12 @@ export function tempDir(prefix = 'sd-test-'): string {
   return mkdtempSync(join(tmpdir(), prefix));
 }
 
-export function fraveroProfile(): LabProfile {
+export const fraveroProfile = (): LabProfile => preset('fravero-prophoto');
+export const instagramProfile = (): LabProfile => preset('instagram');
+
+function preset(id: string): LabProfile {
   const raw: unknown = JSON.parse(
-    readFileSync(resolve(__dirname, '../resources/presets/fravero-prophoto.json'), 'utf-8'),
+    readFileSync(resolve(__dirname, `../resources/presets/${id}.json`), 'utf-8'),
   );
   const result = validateLabProfile(raw);
   if (!result.ok) throw new Error(result.errors.join('\n'));

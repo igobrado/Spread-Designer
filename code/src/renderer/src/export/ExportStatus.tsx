@@ -3,6 +3,7 @@ import { strings } from '@shared/strings';
 import { useExportStore } from './exportStore';
 
 const t = strings.export;
+const tc = strings.carousel;
 
 /** Progress and per-spread errors of the background export (X4); editing goes on meanwhile. */
 export function ExportStatus(): JSX.Element | null {
@@ -25,6 +26,7 @@ export function ExportStatus(): JSX.Element | null {
   }
 
   const settled = status.done + status.failures.length;
+  const { slides } = status;
   return (
     <div
       className="export-status"
@@ -35,11 +37,15 @@ export function ExportStatus(): JSX.Element | null {
       }
     >
       <p className="export-title" data-testid="export-progress">
-        {status.finished
-          ? t.finished(status.done, status.total)
-          : settled === status.total
-            ? t.writingPdf
-            : t.progress(settled, status.total)}
+        {slides
+          ? status.finished
+            ? tc.exported(status.done ? slides : 0, slides)
+            : tc.exporting(slides)
+          : status.finished
+            ? t.finished(status.done, status.total)
+            : settled === status.total
+              ? t.writingPdf
+              : t.progress(settled, status.total)}
       </p>
       {!status.finished && (
         <progress className="export-bar" max={status.total} value={settled} aria-label={t.title} />
@@ -53,7 +59,7 @@ export function ExportStatus(): JSX.Element | null {
         <ul className="export-errors">
           {status.failures.map((f) => (
             <li key={f.number} className="export-error" data-testid="export-error">
-              {t.spreadFailed(f.number, f.message)}
+              {slides ? f.message : t.spreadFailed(f.number, f.message)}
             </li>
           ))}
         </ul>

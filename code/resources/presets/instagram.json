@@ -1,0 +1,42 @@
+{
+  "id": "instagram",
+  "lab": "Instagram",
+  "source": "1080 px wide slides, 2-20 per carousel; third-party size guides checked December 2026",
+  "carousel": true,
+  "dpi": 300,
+  "units": "mm",
+  "defaults": {
+    "marginMm": 5,
+    "safeZoneMm": 5,
+    "gutterZoneMm": {
+      "magazine": 0,
+      "layflat": 0
+    }
+  },
+  "products": [
+    {
+      "id": "carousel",
+      "name": "Instagram carousel",
+      "binding": "layflat",
+      "spreads": {
+        "min": 2,
+        "max": 20
+      },
+      "papers": [],
+      "formats": [
+        {
+          "id": "4x5",
+          "name": "4:5",
+          "spreadPx": [1080, 1350],
+          "spreadMm": [91.44, 114.3]
+        },
+        {
+          "id": "1x1",
+          "name": "1:1",
+          "spreadPx": [1080, 1080],
+          "spreadMm": [91.44, 91.44]
+        }
+      ]
+    }
+  ]
+}

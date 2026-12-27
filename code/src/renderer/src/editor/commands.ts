@@ -14,6 +14,7 @@ import {
 } from '@shared/albumEdit';
 import { setSpreadFull, settleEnds } from '@shared/albumEnds';
 import { addFreeFrame, moveLayer, setLocked, toFreeMode, toGridMode } from '@shared/freeEdit';
+import { hasItemsPast, isSlideEmpty, setSlides, slideAt, slidesOf } from '@shared/carousel';
 import { guidesFor } from '@shared/guides';
 import { addTextBox, DEFAULT_TEXT } from '@shared/text';
 import {
@@ -27,12 +28,38 @@ import {
 } from '@shared/spreadEdit';
 import { strings } from '@shared/strings';
 import { useProjectStore } from '../project/store';
+import { canvasView } from './canvasView';
 import { useEditorStore } from './editorStore';
 import { useFonts } from './fonts';
 import { findBest, findChoices } from './layoutWorker';
 
 const t = strings.editor;
 type Canvas = { w: number; h: number };
+
+/** True, with a notice, when the open project is a carousel, which has one free spread. */
+export function albumOnly(): boolean {
+  if (!slidesOf(useProjectStore.getState().project)) return false;
+  useEditorStore.getState().showNotice(strings.carousel.albumOnly);
+  return true;
+}
+
+/** The slide of a carousel at `x` (mm). */
+function slideUnder(project: Project, canvas: Canvas, x: number) {
+  const slides = slidesOf(project);
+  if (!slides) return undefined;
+  return guidesFor(canvas, project.settings, undefined, slides).slides?.[slideAt(canvas, slides, x)];
+}
+
+/** Adds a slide at the end of the carousel, or removes the last one if nothing would be lost. */
+export function changeSlides(delta: 1 | -1, canvas: Canvas): void {
+  const { project, update } = useProjectStore.getState();
+  const slides = slidesOf(project);
+  if (!project || !slides) return;
+  const next = slides + delta;
+  if (delta < 0 && hasItemsPast(project, (canvas.w / slides) * next))
+    return useEditorStore.getState().showNotice(strings.carousel.notEmpty);
+  update((p) => setSlides(p, next));
+}
 
 /** The best layout of a grid spread's photos, with `addPhotoId` among them. */
 async function bestFor(spreadId: string, canvas: Canvas, addPhotoId?: string) {
@@ -67,7 +94,10 @@ export async function addPhotoToSpread(
   if (spread.mode === 'free') {
     const safe = guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
     const at = drop.at ?? { x: safe.x + safe.w / 2, y: safe.y + safe.h / 2 };
-    place = (p) => addFreeFrame(p, spreadId, photoId, at, safe);
+    // On a carousel the photo goes to the slide under it, and fills it if the slide is empty.
+    const slide = slideUnder(project, canvas, at.x);
+    const fill = slide && isSlideEmpty(spread, slide.rect) ? slide.rect : undefined;
+    place = (p) => addFreeFrame(p, spreadId, photoId, at, slide?.safe ?? safe, undefined, fill);
   } else {
     if (spread.frames.length >= MAX_PHOTOS_PER_SPREAD) return notice(t.spreadFull(MAX_PHOTOS_PER_SPREAD));
     const best = await bestFor(spreadId, canvas, photoId);
@@ -190,7 +220,7 @@ const openSpread = () => {
 export async function toggleSpreadMode(canvas: Canvas): Promise<void> {
   const spread = openSpread();
   const project = useProjectStore.getState().project;
-  if (!spread || !project) return;
+  if (!spread || !project || albumOnly()) return;
   const { update } = useProjectStore.getState();
   if (spread.mode === 'grid') return update((p) => toFreeMode(p, spread.id));
   const photos = spreadPhotos(project, spread.id);
@@ -232,7 +262,7 @@ export function toggleSelectedLock(): void {
 /** Adds an empty spread after the open one and opens it (E8). */
 export function addSpreadAfterCurrent(canvas: Canvas): void {
   const { project, update } = useProjectStore.getState();
-  if (!project) return;
+  if (!project || albumOnly()) return;
   const editor = useEditorStore.getState();
   const at = project.spreads.length === 0 ? 0 : editor.spreadIndex + 1;
   update((p) => settleEnds(p, addSpread(p, at), canvas));
@@ -270,7 +300,7 @@ export async function addSpreadWithPhoto(
 /** Deletes the open spread; the next one (or the new last one) opens. */
 export function deleteCurrentSpread(canvas: Canvas): void {
   const spread = openSpread();
-  if (!spread) return;
+  if (!spread || albumOnly()) return;
   useProjectStore.getState().update((p) => settleEnds(p, deleteSpread(p, spread.id), canvas));
   const count = useProjectStore.getState().project?.spreads.length ?? 0;
   const editor = useEditorStore.getState();
@@ -287,7 +317,7 @@ export function moveSpreadTo(from: number, to: number, canvas: Canvas): void {
 export function saveCurrentTemplate(): void {
   const spread = openSpread();
   const project = useProjectStore.getState().project;
-  if (!spread || !project) return;
+  if (!spread || !project || albumOnly()) return;
   if (!canSaveTemplate(project, spread.id))
     return useEditorStore.getState().showNotice(strings.templates.cannotSave);
   const count = photoCount(spread);
@@ -314,7 +344,10 @@ export function addTextToSpread(canvas: Canvas): void {
   const project = useProjectStore.getState().project;
   if (!spread || !project) return;
   const id = crypto.randomUUID();
-  const safe = guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
+  // On a carousel, on the slide in the middle of the view.
+  const safe =
+    slideUnder(project, canvas, canvasView.middle?.() ?? 0)?.safe ??
+    guidesFor(canvas, project.settings, spreadSide(project, spread.id)).safe;
   // The default font where it is installed, otherwise the first installed one.
   const { loaded, installed, families } = useFonts.getState();
   const fontFamily =
