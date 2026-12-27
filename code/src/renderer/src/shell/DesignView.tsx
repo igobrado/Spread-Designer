@@ -27,6 +27,7 @@ export function DesignView(props: {
   inspectorShown: boolean;
   spreadsShown: boolean;
   onAutoDesign(): void;
+  onRemovePhotos(): void;
   /** Notices drawn over the spread. */
   overlays: ReactNode;
 }): JSX.Element {
@@ -75,7 +76,7 @@ export function DesignView(props: {
           <SpreadStrip project={project} canvas={canvas} />
         </>
       )}
-      {props.photosShown && <PhotoBrowser />}
+      {props.photosShown && <PhotoBrowser onRemove={props.onRemovePhotos} />}
     </main>
   );
 }

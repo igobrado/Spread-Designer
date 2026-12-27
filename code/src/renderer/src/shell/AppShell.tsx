@@ -3,6 +3,7 @@ import { labProfiles, slidesOf } from '@shared/carousel';
 import { exportSize } from '@shared/exportPlan';
 import { chosenProduct, chosenSizeMm, type LabProfile } from '@shared/lab';
 import type { Project } from '@shared/model';
+import { photoUsage } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
 import { AlbumOverview } from '../album/AlbumOverview';
 import { AutoDesignDialog } from '../album/AutoDesignDialog';
@@ -23,6 +24,8 @@ import { CameraClocksDialog } from '../photos/CameraClocksDialog';
 import { checkMissing, relinkMissing, replaceSelectedWithEdited } from '../photos/fileOps';
 import { LibraryPanel, PhotoInfo, PhotoLibrary } from '../photos/PhotoLibrary';
 import { PhotoNotices } from '../photos/PhotoNotices';
+import { RemovePhotosDialog } from '../photos/RemovePhotos';
+import { removeFromProject, selectedPhotos } from '../photos/removal';
 import { usePhotoMarkKeys } from '../photos/usePhotoBrowser';
 import { useFaces } from '../photos/useFaces';
 import { startImport, useImport } from '../photos/useImport';
@@ -54,6 +57,7 @@ export function AppShell(): JSX.Element {
   const [formatOpen, setFormatOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [removing, setRemoving] = useState<{ ids: ReadonlySet<string>; used: number }>();
   const project = useProjectStore((s) => s.project);
   const loads = useProjectStore((s) => s.loads);
   const file = useProjectFile();
@@ -120,6 +124,19 @@ export function AppShell(): JSX.Element {
     setInspectorShown(!rightShown);
   };
 
+  /** Removes the selected photos from the project; asks first when the album would change. */
+  const askRemovePhotos = (): void => {
+    // Only where the photos, and so the selection, can be seen.
+    if (!project || !canvas || !(module === 'library' || (module === 'design' && photosShown))) return;
+    const photos = selectedPhotos();
+    if (photos.length === 0) return useEditorStore.getState().showNotice(strings.removePhotos.selectFirst);
+    const usage = photoUsage(project);
+    const ids = new Set(photos.map((p) => p.id));
+    const used = photos.filter((p) => usage.has(p.id)).length;
+    if (used > 0) setRemoving({ ids, used });
+    else removeFromProject(ids, canvas);
+  };
+
   useActions({
     'view.toggleLeftPanel': () => setPhotosShown((v) => !v),
     'view.toggleRightPanel': toggleRightPanel,
@@ -137,6 +154,7 @@ export function AppShell(): JSX.Element {
     'photo.cameraClocks': () => project && setClocksOpen(true),
     'photo.relink': () => void relinkMissing(),
     'photo.replaceEdited': () => void replaceSelectedWithEdited(),
+    'photo.remove': askRemovePhotos,
     'album.autoDesign': () => project && !albumOnly() && setDesignOpen(true),
     'edit.undo': () =>
       isEditingText(document.activeElement)
@@ -218,7 +236,7 @@ export function AppShell(): JSX.Element {
             </SidePanel>
           )}
           <main className="workspace" aria-label={strings.panels.photos}>
-            <PhotoLibrary />
+            <PhotoLibrary onRemove={askRemovePhotos} />
             {overlays}
           </main>
           {inspectorShown && (
@@ -262,6 +280,7 @@ export function AppShell(): JSX.Element {
         inspectorShown={inspectorShown}
         spreadsShown={spreadsShown}
         onAutoDesign={() => setDesignOpen(true)}
+        onRemovePhotos={askRemovePhotos}
         overlays={overlays}
       />
     );
@@ -319,6 +338,16 @@ export function AppShell(): JSX.Element {
           project={project}
           size={exportSize(projectProfile, project)}
           onClose={() => setExportOpen(false)}
+        />
+      )}
+      {removing && canvas && (
+        <RemovePhotosDialog
+          {...removing}
+          onClose={() => setRemoving(undefined)}
+          onRemove={() => {
+            removeFromProject(removing.ids, canvas);
+            setRemoving(undefined);
+          }}
         />
       )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}

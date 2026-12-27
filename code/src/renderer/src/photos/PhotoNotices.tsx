@@ -1,7 +1,7 @@
 import { useState, type JSX } from 'react';
 import { fileName } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
-import { relinkMissing, useFileStore } from './fileOps';
+import { relinkMissing, useFileStore, useMissingCount } from './fileOps';
 import { useImportStore } from './importStore';
 
 const t = strings.import;
@@ -10,7 +10,7 @@ const t = strings.import;
 export function PhotoNotices(): JSX.Element {
   const { active, done, total, failures } = useImportStore();
   const [showErrors, setShowErrors] = useState(false);
-  const missingCount = useFileStore((s) => s.missing.size);
+  const missingCount = useMissingCount();
   const fileMessage = useFileStore((s) => s.message);
   const fileBusy = useFileStore((s) => s.busy);
   return (

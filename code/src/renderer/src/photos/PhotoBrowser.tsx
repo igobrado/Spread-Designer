@@ -11,6 +11,7 @@ import { useImportStore } from './importStore';
 import { PhotoCell } from './PhotoCell';
 import { ClearFilters, FilterMenu, PhotoCount, UsageTabs } from './PhotoFilters';
 import { PhotosResizer } from './PhotosResizer';
+import { onGridDelete, RemovePhotosButton } from './RemovePhotos';
 import { startImport } from './useImport';
 import { usePhotoBrowser } from './usePhotoBrowser';
 import { VirtualFlow } from './VirtualFlow';
@@ -19,7 +20,7 @@ import { VirtualFlow } from './VirtualFlow';
 const MAX_ASPECT = 2;
 
 /** Every photo under the spreads in Design (P4): drag one onto a spread, click a used one to go to it. */
-export function PhotoBrowser(): JSX.Element {
+export function PhotoBrowser(props: { onRemove(): void }): JSX.Element {
   const { photos, visible, usage, onCellClick } = usePhotoBrowser();
   const importing = useImportStore((s) => s.active);
   const size = useBrowserStore((s) => s.designThumbSize);
@@ -82,6 +83,7 @@ export function PhotoBrowser(): JSX.Element {
             />
             <PhotoCount total={photos.length} shown={visible.length} />
             <ClearFilters />
+            <RemovePhotosButton visible={visible} onRemove={props.onRemove} />
           </>
         )}
         <span className="spacer" />
@@ -129,6 +131,8 @@ export function PhotoBrowser(): JSX.Element {
             'aria-multiselectable': true,
             'data-testid': 'photo-grid',
             onClick: () => useBrowserStore.getState().clearSelection(),
+            tabIndex: 0,
+            onKeyDown: onGridDelete(props.onRemove),
           }}
         />
       )}

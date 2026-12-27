@@ -26,6 +26,13 @@ export const useFileStore = create<FileState>((set) => ({
   dismiss: () => set({ message: undefined }),
 }));
 
+/** How many of the project's photos are missing: a removed one no longer counts. */
+export function useMissingCount(): number {
+  const photos = useProjectStore((s) => s.project?.photos);
+  const missing = useFileStore((s) => s.missing);
+  return missing.size && photos ? photos.filter((p) => missing.has(p.id)).length : 0;
+}
+
 const refOf = (p: Photo): PhotoFileRef => ({ id: p.id, path: p.path, size: p.size });
 
 /** Checks every photo's file and remembers which are missing. */
@@ -57,7 +64,7 @@ export function relinkMissing(): Promise<void> {
     const { project, update } = useProjectStore.getState();
     const { missing } = useFileStore.getState();
     if (!project) return undefined;
-    if (missing.size === 0) return t.noneMissing;
+    if (!project.photos.some((p) => missing.has(p.id))) return t.noneMissing;
     const found = await window.api.photos.relink(project.photos.filter((p) => missing.has(p.id)).map(refOf));
     if (!found) return undefined;
     update((p) => relinkPhotos(p, found));

@@ -45,6 +45,7 @@ export const strings = {
     'photo.cameraClocks': 'Camera Clocks…',
     'photo.relink': 'Relink Missing Photos…',
     'photo.replaceEdited': 'Replace with Edited Version',
+    'photo.remove': 'Remove Photos from Project',
     'album.autoDesign': 'Auto Design Album…',
     'layout.nextVariant': 'Next Layout Variant',
     'layout.prevVariant': 'Previous Layout Variant',
@@ -265,6 +266,24 @@ export const strings = {
     missingBadge: 'File not found',
     dismiss: 'Dismiss',
     exportBlocked: 'Photos in the album are missing. Relink them before exporting:',
+  },
+  removePhotos: {
+    button: (n: number) => (n === 1 ? 'Remove' : `Remove ${n}`),
+    hint: 'Remove the selected photos from the project (Delete). The files stay where they are.',
+    selectFirst: 'Select the photos to remove first.',
+    title: (n: number) => (n === 1 ? 'Remove Photo' : `Remove ${n} Photos`),
+    used: (n: number, total: number, spreads: string) =>
+      `${total === 1 ? 'This photo is' : n === total ? 'These photos are' : `${n} of these photos ${n === 1 ? 'is' : 'are'}`} in the album (${spreads}) and will be removed from there too.`,
+    onSpreads: (list: string, n: number) => `${n === 1 ? 'spread' : 'spreads'} ${list}`,
+    files: 'The files stay where they are.',
+    cancel: 'Cancel',
+    apply: 'Remove',
+    done: (n: number) =>
+      n === 1 ? 'Photo removed. Undo brings it back.' : `${n} photos removed. Undo brings them back.`,
+    locked: (n: number) =>
+      n === 1
+        ? 'A photo in a locked frame stays. Unlock it first.'
+        : `${n} photos in locked frames stay. Unlock them first.`,
   },
   editor: {
     noSpreads: 'The album has no spreads yet.',

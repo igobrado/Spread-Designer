@@ -6,7 +6,7 @@ import type { Project } from '@shared/model';
 import { photoUsage } from '@shared/photoBrowser';
 import { strings } from '@shared/strings';
 import { useEditorStore } from '../editor/editorStore';
-import { useFileStore } from '../photos/fileOps';
+import { useMissingCount } from '../photos/fileOps';
 import { Icon, type IconName } from '../shell/Icon';
 
 const tr = strings.review;
@@ -33,7 +33,7 @@ export function ReviewPanel(props: {
   onChangeFormat(): void;
 }): JSX.Element {
   const { project, profile } = props;
-  const missing = useFileStore((s) => s.missing.size);
+  const missing = useMissingCount();
   const product = profile ? chosenProduct(profile, project.lab) : undefined;
   const format = profile ? chosenFormat(profile, project.lab) : undefined;
   const count = project.spreads.length;

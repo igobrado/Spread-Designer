@@ -52,6 +52,7 @@ export const actions: readonly ActionDef[] = [
   { id: 'photo.cameraClocks', menu: 'photo' },
   { id: 'photo.relink', menu: 'photo' },
   { id: 'photo.replaceEdited', menu: 'photo' },
+  { id: 'photo.remove', menu: 'photo', rendererKey: 'Delete' },
   { id: 'album.autoDesign', menu: 'album', accelerator: 'CmdOrCtrl+Shift+D' },
   { id: 'layout.nextVariant', menu: 'album', accelerator: 'CmdOrCtrl+L' },
   { id: 'layout.prevVariant', menu: 'album', accelerator: 'CmdOrCtrl+Shift+L' },

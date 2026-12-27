@@ -67,6 +67,35 @@ export function deleteSpread(project: Project, spreadId: string): Project {
   return spreads.length === project.spreads.length ? project : { ...project, spreads };
 }
 
+/** Of these photos, the ones in a locked frame somewhere in the album: they cannot be removed. */
+export function lockedPhotos(project: Project, ids: ReadonlySet<string>): Set<string> {
+  const locked = project.spreads.flatMap((s) => s.frames.filter((f) => f.locked).map((f) => f.photoId));
+  return new Set(locked.filter((id): id is string => id !== undefined && ids.has(id)));
+}
+
+/**
+ * Removes photos from the project and from every spread they are on; the files are not touched.
+ * Photos in a locked frame stay. Returns the same project when nothing was removed.
+ */
+export function removePhotos(
+  project: Project,
+  ids: ReadonlySet<string>,
+  canvas: { w: number; h: number },
+): Project {
+  const locked = lockedPhotos(project, ids);
+  const gone = (id: string | undefined): boolean => id !== undefined && ids.has(id) && !locked.has(id);
+  const photos = project.photos.filter((p) => !gone(p.id));
+  if (photos.length === project.photos.length) return project;
+  let next = project;
+  for (const spread of project.spreads) {
+    for (const frame of spread.frames) {
+      if (gone(frame.photoId))
+        next = removeFrame(next, spread.id, frame.id, gridContext(next, canvas, spread.id));
+    }
+  }
+  return { ...next, photos };
+}
+
 /** Number of photos on a spread. */
 export const photoCount = (spread: Spread): number => spread.frames.filter((f) => f.photoId).length;
 

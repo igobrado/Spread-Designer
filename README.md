@@ -57,6 +57,8 @@ Add photos with **Import Photos** (one or as many as you select) or **Import Fol
 
 To find photos, use **All / Unused / Used** and **Filter** above the photo grid: rating, color label, orientation and sorting. In the **Library** the same filters are always open on the left.
 
+To take photos out of the project, select them in the photo grid or in the **Library** and press `Delete`, or click **Remove**. If they are on spreads, the app asks first, because they leave those too. **Undo** brings them back, and the files on your disk are never deleted.
+
 ### 2. Auto Design lays out the whole album
 
 ![Auto Design](docs/images/02-auto-design.gif)
@@ -147,7 +149,8 @@ On a Mac, `Ctrl` is `Cmd`. The full list is in the app: **Help → Keyboard Shor
 | Add text | `Ctrl+T` |
 | Add spread | `Ctrl+Shift+N` |
 | Rating, color label, hero | `0–5`, `6–9`, `H` |
-| Remove photo from spread | `Delete` |
+| Remove the photo selected on the spread | `Delete` |
+| Remove the photos selected in the photo grid from the project | `Delete` |
 | Fit the whole spread in the window | `Ctrl+0` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Import / export | `Ctrl+Shift+I` / `Ctrl+E` |

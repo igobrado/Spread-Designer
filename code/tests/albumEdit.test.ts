@@ -7,6 +7,7 @@ import {
   deleteTemplate,
   movePhoto,
   moveSpread,
+  removePhotos,
   saveTemplate,
   templatesFor,
 } from '@shared/albumEdit';
@@ -14,6 +15,7 @@ import { History } from '@shared/history';
 import { layoutSpread, printedPages } from '@shared/layout';
 import type { Photo, Project, RectMm, Spread } from '@shared/model';
 import { createProject } from '@shared/project';
+import { addImportedPhotos } from '@shared/photos';
 import { applyCandidate, gridContext, gridPhotos, setFrameLook } from '@shared/spreadEdit';
 import { fraveroProfile } from './helpers';
 
@@ -194,4 +196,64 @@ describe('moving a photo to another spread', () => {
 
 it('numbers printed pages from the right page of the first spread', () => {
   expect([0, 1, 2, 3].map((i) => printedPages(i, 4, {}))).toEqual([[1], [2, 3], [4, 5], [6]]);
+});
+
+describe('removing photos from the project', () => {
+  const ids = (p: Project): string[] => p.photos.map((x) => x.id);
+  const onSpreads = (p: Project): (string | undefined)[][] =>
+    p.spreads.map((s) => s.frames.map((f) => f.photoId).sort());
+
+  it('takes them off every spread too, and the grid closes the gap', () => {
+    const before = setup();
+    const after = removePhotos(before, new Set(['p1', 'p3']), canvas);
+    expect(ids(after)).toEqual(['p0', 'p2', 'p4', 'p5']);
+    expect(onSpreads(after)).toEqual([['p0', 'p2'], ['p4', 'p5'], []]);
+    const ctx = gridContext(after, canvas, 's1');
+    for (const f of after.spreads[0]!.frames) {
+      expect(f.rect.x).toBeGreaterThanOrEqual(ctx.zone.x - 0.01);
+      expect(f.rect.x + f.rect.w).toBeLessThanOrEqual(ctx.zone.x + ctx.zone.w + 0.01);
+    }
+  });
+
+  it('keeps photos in locked frames, and returns the same project when nothing is removed', () => {
+    const p = setup();
+    const locked: Project = {
+      ...p,
+      spreads: p.spreads.map((s) => ({
+        ...s,
+        frames: s.frames.map((f) => (f.photoId === 'p0' ? { ...f, locked: true } : f)),
+      })),
+    };
+    expect(removePhotos(locked, new Set(['p0']), canvas)).toBe(locked);
+    expect(removePhotos(locked, new Set(['nope']), canvas)).toBe(locked);
+    expect(ids(removePhotos(locked, new Set(['p0', 'p1']), canvas))).toEqual(['p0', 'p2', 'p3', 'p4', 'p5']);
+  });
+
+  it('undo and redo stay right when photos and faces arrive in between', () => {
+    const history = new History<Project>();
+    const start = setup();
+    const { id: _, ...late } = photo(9, 6000, 4000);
+    const faces = [{ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }];
+    const arrive = (p: Project): Project => addImportedPhotos(p, [late], () => 'p9');
+
+    let p = history.change(start, (x) => removePhotos(x, new Set(['p0', 'p3']), canvas));
+    p = history.change(p, arrive, { record: false });
+    p = history.change(
+      p,
+      (x) => ({ ...x, photos: x.photos.map((q) => (q.id === 'p1' ? { ...q, faces } : q)) }),
+      { record: false },
+    );
+    p = history.undo(p)!;
+    expect(ids(p)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p9']);
+    expect(p.photos.map((x) => x.path)).toEqual([...start.photos.map((x) => x.path), late.path]);
+    expect(p.photos.filter((x) => x.faces.length).map((x) => x.id)).toEqual(['p1']);
+    expect(p.spreads).toEqual(start.spreads);
+
+    p = history.change(p, (x) => addImportedPhotos(x, [{ ...late, path: '/s/10.jpg' }], () => 'p10'), {
+      record: false,
+    });
+    p = history.redo(p)!;
+    expect(ids(p)).toEqual(['p1', 'p2', 'p4', 'p5', 'p9', 'p10']);
+    expect(onSpreads(p)).toEqual([['p1', 'p2'], ['p4', 'p5'], []]);
+  });
 });

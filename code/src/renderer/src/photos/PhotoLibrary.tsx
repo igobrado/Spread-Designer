@@ -12,6 +12,7 @@ import { useBrowserStore } from './browserStore';
 import { useImportStore } from './importStore';
 import { PhotoCell } from './PhotoCell';
 import { ClearFilters, PhotoCount, PhotoFilterFields, UsageTabs } from './PhotoFilters';
+import { onGridDelete, RemovePhotosButton } from './RemovePhotos';
 import { startImport } from './useImport';
 import { usePhotoBrowser } from './usePhotoBrowser';
 import { VirtualFlow } from './VirtualFlow';
@@ -44,7 +45,7 @@ export function LibraryPanel(props: { onCameraClocks(): void }): JSX.Element {
 }
 
 /** Library centre: every photo large, in rows that fill the width (P4). */
-export function PhotoLibrary(): JSX.Element {
+export function PhotoLibrary(props: { onRemove(): void }): JSX.Element {
   const { photos, visible, usage, onCellClick } = usePhotoBrowser();
   const sort = useBrowserStore((s) => s.sort);
   const thumbSize = useBrowserStore((s) => s.thumbSize);
@@ -73,6 +74,7 @@ export function PhotoLibrary(): JSX.Element {
         </div>
         <ClearFilters />
         <div className="view-head-end">
+          <RemovePhotosButton visible={visible} onRemove={props.onRemove} />
           <input
             className="design-thumb-size"
             type="range"
@@ -137,6 +139,8 @@ export function PhotoLibrary(): JSX.Element {
             'aria-multiselectable': true,
             'data-testid': 'photo-grid',
             onClick: () => useBrowserStore.getState().clearSelection(),
+            tabIndex: 0,
+            onKeyDown: onGridDelete(props.onRemove),
           }}
         />
       )}

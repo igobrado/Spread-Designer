@@ -416,6 +416,7 @@ p {
 
 /* Photos under the spreads in Design. */
 .photo-browser {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex: 1 1 0;
@@ -484,6 +485,17 @@ p {
 
 .design-thumb-size {
   width: var(--size-thumb-slider);
+}
+
+/* In a narrow window everything still fits in one row, also with photos selected and filtered. */
+@container (max-width: 72rem) {
+  .photo-toolbar {
+    column-gap: var(--space-2);
+  }
+
+  .photo-toolbar .design-thumb-size {
+    width: calc(var(--size-thumb-slider) / 2);
+  }
 }
 
 .photo-count {
